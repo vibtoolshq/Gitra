@@ -1,5 +1,7 @@
 # Gitra — production forensic findings and patch references
 
+**Current disposition:** P01 RECOVERY-02 ACCEPTED (mandatory qualification), [Run 46459496986](https://github.com/vibtoolshq/Gitra/actions/runs/46459496986), attempt 1, completed 2026-11-30 16:16:31 UTC / 22:16:31 Asia/Dhaka. Published qualification commit `d3bc36194f34bf309a9cb1dc5ee898f9ad7746a4`, exact CI-qualified Git tree `55442c5bd630cf5a34a50ca77b6a4cfe05b297cf`. QA-F01, QA-F02 and P01-R01 closed for this qualification; QA-F03 and CF-02 remain OPEN. No merge or deployment. 1/8 production phases accepted; P02–P08 not started. The original finding table and failed-run evidence below are historical; the current resolution is recorded in the execution ledger.
+
 Evidence anchor: pre-plan candidate `26edc1279cbdce194d146317faeb5f2edb6f4051` (all application paths unchanged from main). See [freeze](08-PRODUCTION-BASELINE-FREEZE.md), [roadmap](10-PRODUCTION-PHASE-ROADMAP.md). Status labels: REPRODUCED (fresh CI), STATIC (code observation), QUALIFICATION GAP (not proven defect), HISTORICAL (not reopened). No patch applied.
 
 | ID     | Priority / class                              | Evidence                                                          | Phase                                  |
@@ -124,3 +126,9 @@ interface ExecutionContext<Props = unknown> {
 Observed at 16:06:01 UTC in prepare logs. Both mapVirtualHost and abort absent; tracing optional. git grep mapVirtualHost -- src found only resolve/index.ts:659. The previous proposed removal of mapVirtualHost alone is insufficient as a complete contract repair; abort is also unsupported by the generated interface. A future approval should authorize removal of both exact fallback members only, retaining tracing and other fields, after checking abort usage of the context and confirming typecheck. No claim of a reproduced second compiler error: tsc did not run in this attempt.
 
 P01-R01: preparation harness AST comparator defect, see execution ledger. No source patch accepted.
+
+## P01 RECOVERY-02 — finding resolution
+
+P01 RECOVERY-02 ACCEPTED (mandatory qualification), [Run 46459496986](https://github.com/vibtoolshq/Gitra/actions/runs/46459496986), attempt 1, completed 2026-11-30 16:16:31 UTC / 22:16:31 Asia/Dhaka. Published qualification commit `d3bc36194f34bf309a9cb1dc5ee898f9ad7746a4`, exact CI-qualified Git tree `55442c5bd630cf5a34a50ca77b6a4cfe05b297cf`. QA-F01, QA-F02 and P01-R01 closed for this qualification; QA-F03 and CF-02 remain OPEN. No merge or deployment. 1/8 production phases accepted; P02–P08 not started.
+
+The locked TypeScript 6.0.3 comparator passed nine self-tests and 21 source/emitted AST checks. Generated ExecutionContext excludes mapVirtualHost and abort; production usage review found no caller of either fallback method. Only those two no-op/placeholder members were removed, retaining tracing, memo, limiter and catalog behavior. Twenty other source files changed only by union-type formatting; ten notes formatted. All mandatory gates passed. Security aggregate remains 19 (13 high, 6 moderate); not a runtime classification. Real fixture was not available.

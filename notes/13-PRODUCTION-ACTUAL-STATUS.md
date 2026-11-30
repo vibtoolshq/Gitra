@@ -1,5 +1,7 @@
 # Gitra — actual implementation and acceptance tracker
 
+**Current acceptance:** P01 RECOVERY-02 ACCEPTED (mandatory qualification), [Run 46459496986](https://github.com/vibtoolshq/Gitra/actions/runs/46459496986), attempt 1, completed 2026-11-30 16:16:31 UTC / 22:16:31 Asia/Dhaka. Published qualification commit `d3bc36194f34bf309a9cb1dc5ee898f9ad7746a4`, exact CI-qualified Git tree `55442c5bd630cf5a34a50ca77b6a4cfe05b297cf`. QA-F01, QA-F02 and P01-R01 closed for this qualification; QA-F03 and CF-02 remain OPEN. No merge or deployment. 1/8 production phases accepted; P02–P08 not started. The original pre-planning status and prior failures below are historical. Runtime functionality has not been live-qualified.
+
 Status at pre-planning candidate `26edc1279cbdce194d146317faeb5f2edb6f4051`. Application source unchanged vs QA-tested `f97d3d131af1ed674ae56c4c3a304382ae24e5a7` and main `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`. 500 executed assertions PASS, one fixture SKIP, overall CI FAILED. "Source present / suite PASS" is not production working proof. Historical features from 05 status ledger are retained as historical. No new feature added during planning.
 
 | Feature/subsystem                                            | Current evidence                                                      | Remaining qualification                                    |
@@ -11,7 +13,7 @@ Status at pre-planning candidate `26edc1279cbdce194d146317faeb5f2edb6f4051`. App
 | React SSR, zero-radius UI, toast/PWA                         | source present; build and tests PASS; prior browser report historical | fresh browser P06; preserve design                         |
 | Admin storage Workspace, S3v4, vault, upload/analysis guards | source present; related suites PASS                                   | error/redirect P04, actual external S3/R2 and rotation P07 |
 | Deploy automation                                            | build/dry-run/Node tests PASS                                         | actual staging/rollback P07                                |
-| Full format/typecheck                                        | FAILED                                                                | P01                                                        |
+| Full format/typecheck                                        | PASS on P01 qualified tree                                            | Requalify P08                                              |
 | Dependency security                                          | aggregate 19 reported                                                 | P02/P03                                                    |
 | Real large fixture                                           | NOT RUN / BLOCKED                                                     | P05                                                        |
 | Release / live production                                    | UNVERIFIED                                                            | P08 decision after P06/P07                                 |
@@ -25,3 +27,9 @@ P01 approved but BLOCKED before application changes or CI. Existing source and r
 ## P01 recovery outcome
 
 Run 46457820353 terminal FAILED in patch preparation; no artifact/derived tree, no source publication. Application source, tests, UI, dependencies and configuration unchanged. Type generation PASS but tsc/build/regression/dry-run NOT RUN. Previous QA evidence remains historical. QA-F01/F02 OPEN; P01-R01 harness defect OPEN; 0/8 accepted phases. See ledger.
+
+## P01 RECOVERY-02 actual outcome
+
+P01 RECOVERY-02 ACCEPTED (mandatory qualification), [Run 46459496986](https://github.com/vibtoolshq/Gitra/actions/runs/46459496986), attempt 1, completed 2026-11-30 16:16:31 UTC / 22:16:31 Asia/Dhaka. Published qualification commit `d3bc36194f34bf309a9cb1dc5ee898f9ad7746a4`, exact CI-qualified Git tree `55442c5bd630cf5a34a50ca77b6a4cfe05b297cf`. QA-F01, QA-F02 and P01-R01 closed for this qualification; QA-F03 and CF-02 remain OPEN. No merge or deployment. 1/8 production phases accepted; P02–P08 not started.
+
+Mandatory format/typecheck/build/unit/Node/auth/Worker/synthetic/dry-run acceptance is verified for the derived tree. No feature added, no UI or API contract change, no dependency upgrade. Only two obsolete fallback members removed; other application edits formatting-only. No production service was tested or deployed. P02 advisory audit requires separate approval.

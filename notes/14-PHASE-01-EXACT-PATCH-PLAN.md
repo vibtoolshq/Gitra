@@ -1,6 +1,6 @@
 # Gitra — P01 exact patch specification and Scope Lock
 
-Status: APPROVED / BLOCKED at pre-publication tooling verification. Goal: close QA-F01/F02, requalify unchanged functionality, not full release. Start from published planning commit (verify exact parent `26edc1279cbdce194d146317faeb5f2edb6f4051` and seven added Markdown paths); main `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`, PR #1 draft, run 46448511542 preserved. No new branch/PR or merge. Fresh preflight before approval/execution.
+Status: ACCEPTED for P01 mandatory qualification; the original scope and proposed patches below are historical. Goal: close QA-F01/F02, requalify unchanged functionality, not full release. Start from published planning commit (verify exact parent `26edc1279cbdce194d146317faeb5f2edb6f4051` and seven added Markdown paths); main `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`, PR #1 draft, run 46448511542 preserved. No new branch/PR or merge. Fresh preflight before approval/execution.
 
 ## Exact code patch target
 
@@ -117,3 +117,9 @@ Exact 32-path scope approved in current conversation. No code patch, formatter, 
 ## Recovery evidence amendment (not new execution authorization)
 
 Run 46457820353 generated ExecutionContext with waitUntil, passThroughOnException, exports, props, optional cache and tracing; no mapVirtualHost or abort. Exact future proposed patch removes both unsupported fallback members, not just mapVirtualHost, conditional on usage review and real typecheck. No speculative changes to tracing, types or other fields. P01-R01 comparator incorrectly includes SourceFile.text; require positive whitespace-equivalence and negative semantic-change self-tests with explicit identifier/literal AST comparison. Existing 32 paths unchanged. Preparation FAILED before output; no source change, no derived tree. Stop after authorized one run; require explicit revised recovery approval. No P02.
+
+## RECOVERY-02 accepted exact patch
+
+P01 RECOVERY-02 ACCEPTED (mandatory qualification), [Run 46459496986](https://github.com/vibtoolshq/Gitra/actions/runs/46459496986), attempt 1, completed 2026-11-30 16:16:31 UTC / 22:16:31 Asia/Dhaka. Published qualification commit `d3bc36194f34bf309a9cb1dc5ee898f9ad7746a4`, exact CI-qualified Git tree `55442c5bd630cf5a34a50ca77b6a4cfe05b297cf`. QA-F01, QA-F02 and P01-R01 closed for this qualification; QA-F03 and CF-02 remain OPEN. No merge or deployment. 1/8 production phases accepted; P02–P08 not started.
+
+The user-authorized two-member amendment superseded the original single-member proposal. Generated interface and usage review PASS; the published resolver removes exactly mapVirtualHost and abort, retains tracing and all other code. Locked formatter and comparator (nine self-tests, 21 comparisons) PASS. Exact 31-blob reconstruction matches the qualified tree. Existing 32-path allowlist unchanged. See execution ledger for terminal evidence and evidence-only descendant boundary. No more runs or later phase authorized.
