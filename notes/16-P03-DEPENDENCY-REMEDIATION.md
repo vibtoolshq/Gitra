@@ -1,6 +1,6 @@
 # Gitra — P03 compatible dependency security remediation
 
-Status: RECOVERY-01 runtime remediation ACCEPTED; TOOLING-RECOVERY resolver operation PASS, scope gate FAIL; P03 tooling remediation pending. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
+Status: RECOVERY-01 runtime and TOOLING-SCOPE-AMENDMENT compatible tooling remediation ACCEPTED; residual risk disposition pending. Historical planning and failures preserved below.
 
 ## Scope Lock
 
@@ -232,3 +232,34 @@ Manifest and lock remain accepted runtime blobs 70dc24c9466237b79b58ffccb6d5209c
 ## TOOLING-SCOPE-AMENDMENT approved scope
 
 User approved one consolidated isolated run from `965079a01e282c4c8f552f56c1cc225f690554cd` / `a3b93fad9c299cdec4ba0bdf180520c6a6252550`. Existing ten writable repository paths unchanged. Authorize exactly the 39 non-root lock entries and before/after versions in the preceding observed-candidate table, plus only Vite 8.1.6/Vitest 4.1.12 root dev declarations. No other lock entry metadata or root/top-level manifest drift. Revised transitive targets PostCSS 8.5.34, Nanoid 3.3.20, source-map-js 1.3.0. Shared node_modules/@emnapi/runtime 1.11.1 exception only: prove its exact registry SHA-512 and downloaded tarball integrity; enumerate every candidate dependency/optional/peer parent edge (including optional platform packages), resolve actual lock path and validate range with npm bundled semver. Preserve all other frozen Cloudflare/Drizzle/runtime entries and Hono/Zod pins. Normal direct npm resolution only, no temporary root pins, overrides, fallback or repeat resolution on failure. Hash-verified isolated npm 11.12.1 and Node 22.22.0. Exact 39-path guard, fresh full/runtime audit improvement vs 18/0, npm ci/peer integrity, format/typecheck/build, all 85 existing test files, synthetic fixture, dry-run; same-tree publication only if terminal PASS. Capture diagnostic evidence before gate failures. No workflow changes in exported patch (avoid additional push trigger). No app/test/UI changes, new branch/PR, RDP, merge, deploy, P04 or repeat CI. Preserve prior audit evidence and residual blockers.
+
+## TOOLING-SCOPE-AMENDMENT — terminal acceptance and publication
+
+P03 TOOLING-SCOPE-AMENDMENT ACCEPTED; approved compatible runtime and tooling patches now qualified and published. [Run 46487519827](https://github.com/vibtoolshq/Gitra/actions/runs/46487519827), attempt 1, SUCCESS 2026-11-30 18:46:31 UTC / 2026-12-01 00:46:31 Asia/Dhaka. 7/7 jobs PASS, 500 assertions PASS, one real fixture SKIP. Qualification commit `4fe643215ebecb9a533ec40c80ce89bd3b489de3`, exact qualified tree `07aaff5103fac1a90c2fc22d2fe84184a3187840`. Full npm audit 19 → 18 → 12 (8 high, 4 moderate, 0 critical), runtime 2 → 0 → 0, unique advisory IDs 77 → 51 → 37. QA-F03 residual tooling OPEN; complete P03 risk disposition still pending explicit approval, CF-02 BLOCKED. P04 not started; production NO-GO.
+
+- Approved baseline 965079a01e282c4c8f552f56c1cc225f690554cd / a3b93fad9c299cdec4ba0bdf180520c6a6252550; Scope Lock 98255b937c1ccce94b23eaf95f8d7532c6bdf9fe; trigger bac2d4d90911693e3272c5c7531e0380d76f6ec9 / 5c281e6f42c35aaff8c3373dd01de4338106470c. Trigger tree differs from derived tested tree. Published qualification commit above matches derived tree exactly.
+- Ubuntu 24.04, Node 22.22.0, npm 11.12.1 verified in all lanes; hash-verified isolated tarball. One normal direct resolution, no transitive update fallback, temporary root pins or override. Prepare job 142090970449 PASS, exact 39-path guard PASS, approved before/after versions matched, 235 unchanged lock entries plus root declaration, npm ci / npm ls --all PASS. Hono 4.13.16 / Zod 4.6.6 unchanged.
+- Shared @emnapi/runtime 1.11.1: all four declared candidate parent edges resolve same root entry, valid via bundled semver. @img/sharp-wasm32 0.34.5 dependency ^1.7.0, @napi-rs/wasm-runtime 1.1.6 peer ^1.7.1, @rolldown/binding-wasm32-wasi 1.1.8 dependency 1.11.1, @tailwindcss/oxide-wasm32-wasi 4.3.0 dependency ^1.10.0. Registry metadata and actual tarball SHA-512 matched sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw==. No other frozen path changed; Linux regression is not cross-platform native/WASM runtime proof.
+- Full audit exit 1 with valid report (12 package rows: 8 high, 4 moderate); production-only audit exit 0 with valid zero report. Unique advisory IDs 37; no new package names under prior audit gate. Artifact [15410223254](https://github.com/vibtoolshq/Gitra/actions/runs/46487519827/artifacts/15410223254), 30636 bytes, GitHub digest SHA-256 0e19ac09f22534cbc6d22aba73dc8e6002c99e3df955eb7a8bc656f4f0149261. Archive not independently downloaded; exported blob bytes and tree separately verified.
+- Static 142091484805 PASS format/typecheck/build/credential-free dry-run. Unit-node 142091484715 PASS 16 files/93 + 7 files/43. Auth 142091484648 PASS 3. Worker A 142091484641 PASS 20 files/144; B 142091484596 PASS 20/92; C 142091484712 PASS 20/124 + synthetic 1 PASS, real fixture 1 SKIP. All six lanes independently verified same derived tree; 85 test files, 500 executed assertions, no count drift. No tracked mutation; no deployment.
+- Manifest blob 0856e6572314f66bbcbe8db68a4228ae2366c565; lock 212c487177955a835850dfc423fc3b1588b7766f. Independent semantic comparison matched exactly two dev pins and 39 approved non-root paths with root declarations; 235 other lock entries identical. Two Markdown files formatted only (note 16 fenced JS semicolon formatting); no application/test/UI/schema/API source changes. Connector reconstructed 4/4 exported Git blobs and exact qualified tree before non-force branch update. Workflow excluded from patch, no additional CI trigger.
+- Prior failed TOOLING-01/TOOLING-RECOVERY evidence preserved. No RDP/PC, branch/PR creation, main merge, production deploy, or P04. Final evidence-only Markdown descendant not requalified; non-note blobs must match immutable qualified tree.
+
+### Remaining 12 package findings
+
+| Package | Severity |
+| --- | --- |
+| @cloudflare/vite-plugin | high |
+| @cloudflare/vitest-pool-workers | high |
+| @esbuild-kit/core-utils | moderate |
+| @esbuild-kit/esm-loader | moderate |
+| drizzle-kit | moderate |
+| esbuild | moderate |
+| miniflare | high |
+| sharp | high |
+| undici | high |
+| wrangler | high |
+| ws | high |
+| zod (nested dev copy only) | high |
+
+Six full-audit package findings removed since RECOVERY-01: vite, vitest, @vitest/mocker, postcss, nanoid, source-map-js. Residuals correspond to previously deferred Cloudflare/Drizzle groups; retain QA-F03 OPEN. Do not equate npm production graph zero with full application security or live production readiness. All approved compatible updates completed; P03 closeout requires explicit residual-risk disposition (or separately authorized coordinated tooling migration qualification). Recommend documenting temporary deferral for non-production development only and proceeding to P04 after user approval; keep production NO-GO until final risk disposition and readiness gates. No automatic dependency migration, downgrade, force, or P04 execution under this approval.
