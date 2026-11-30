@@ -1,6 +1,6 @@
 # Gitra — P03 compatible dependency security remediation
 
-Status: RECOVERY-01 runtime remediation ACCEPTED; P03 tooling remediation pending. Earlier failed resolution is historical. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
+Status: RECOVERY-01 runtime remediation ACCEPTED; TOOLING-01 FAILED; P03 tooling remediation pending. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
 
 ## Scope Lock
 
@@ -89,3 +89,53 @@ Final notes-only descendant records evidence, not a newly qualified tree; no ext
 ## TOOLING-01 approved scope
 
 User authorized one isolated P03 tooling qualification run at `9d89377e9c69244f3c9a11ad3c23cb9f62f013c3` / `b3a0e87d5dab20d5434195ee2ce9fa25b34b5836`. Existing exact ten-path allowlist unchanged. Runtime pins Hono 4.13.16 and Zod 4.6.6 frozen (manifest/lock blobs 70dc24c9466237b79b58ffccb6d5209c44190dde / 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4). Direct changes only Vite 8.1.6 and Vitest 4.1.12 via npm install --save-dev --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund. No temporary root pins. If direct resolution succeeds but named transitive targets remain unresolved, one normal npm update restricted to postcss, nanoid and source-map-js in the same preparation job, only where required; no retry on command failure. Require approved exact versions, matching Vitest companions and only necessary declared dependency closure, unchanged Cloudflare/Drizzle/tsx and all unrelated roots, no overrides/force/legacy-peer-deps. Review shared entries against parent ranges and npm ls. Preserve production graph; full audit must improve on 18 (12 high/6 moderate), runtime audit remains zero high/critical, no new package names. Capture sanitized npm diagnostic and exact lock diff, locked install, format/typecheck/build/full existing regression/dry-run, 85 files and 500 prior assertions reconciled; real fixture stays blocked. One read-only GitHub-hosted runner workflow, exact derived tree qualification and connector publication only after mandatory PASS. No RDP, new branch/PR, main merge, deployment or P04. Residual findings require explicit disposition; no automatic P03 full closure.
+
+## TOOLING-01 terminal evidence and resolver RCA
+
+P03 TOOLING-01 FAILED / NOT ACCEPTED; runtime RECOVERY-01 remains ACCEPTED. [Run 46469832046](https://github.com/vibtoolshq/Gitra/actions/runs/46469832046), attempt 1, terminal failure 2026-11-30 17:08:26 UTC / 23:08:26 Asia/Dhaka. npm 10.9.4 Arborist null-parent dereference during direct Vite/Vitest lock resolution; manifest and lock unchanged, no derived tree or qualified tooling patch. Prior runtime 0/full 18 (12 high, 6 moderate) audit and 500 PASS/1 SKIP remain latest accepted evidence. QA-F03 tooling OPEN; CF-02 BLOCKED; P04 not started; production NO-GO.
+
+- Approved baseline 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3 / b3a0e87d5dab20d5434195ee2ce9fa25b34b5836. Scope Lock a0150898161898271d090402ec0c2c34847da9a2. Trigger 92d4fb62daa8ad38f0599152e5c9c9267703d7b3 / ee811ca54fe776c2c7c121665f1071395cfd0083.
+- Prepare [job 142028376817](https://github.com/vibtoolshq/Gitra/actions/runs/46469832046/job/142028376817) FAILED. Qualification 142028625536 SKIPPED; matrix did not expand. Ubuntu 24.04, Node 22.22.0/npm 10.9.4. Direct command npm install --save-dev --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund vite@8.1.6 vitest@4.1.12 exit 1. Summary at 17:08:22 UTC: vite ^8.0.12, vitest ^4.1.6, hono 4.13.16, zod 4.6.6, changes []; no temporary root pins. Conditional transitive operation NOT RUN.
+- Diagnostic [artifact 15403270586](https://github.com/vibtoolshq/Gitra/actions/runs/46469832046/artifacts/15403270586), 703 bytes, GitHub reported sha256 8315c7328b214cd375a0afbd3451809596675b9a5130d46ba4355918b67419e7. Archive not independently downloaded; sanitized lines verified in terminal log. Diagnostic capture PASS.
+
+```text
+Cannot read properties of null (reading 'edgesOut')
+@npmcli/arborist/lib/arborist/build-ideal-tree.js:1289:38
+@npmcli/arborist/lib/arborist/build-ideal-tree.js:1297:11
+@npmcli/arborist/lib/arborist/build-ideal-tree.js:1308:23
+@npmcli/arborist/lib/arborist/build-ideal-tree.js:904:11
+Error: Tooling lock resolution failed direct 1
+```
+
+Independent upstream read-only source verification: [npm v10.9.4 build-ideal-tree.js:1276–1308](https://github.com/npm/cli/blob/v10.9.4/workspaces/arborist/lib/arborist/build-ideal-tree.js#L1276-L1308), blob 54f86dea0f65c02b49acc2fc4f7bb596f3b3cd76. Exact failing statement line 1289:
+
+```js
+const parentEdge = node.parent.edgesOut.get(edge.name)
+```
+
+This confirms immediate null-parent dereference inside #loadPeerSet; exact dependency/peer edge that detached the node is not identified. Public [npm/cli issue #9787](https://github.com/npm/cli/issues/9787) reports the same stack; not proof that Gitra has the same dependency conflict. [Apache Knox KNOX-3518](https://issues.apache.org/jira/browse/KNOX-3518) search result reports a related Vitest 4.1.12 optional peer conflict, but page fetch failed; treat as unverified lead only. No definitive ERESOLVE or candidate incompatibility established.
+
+Independently inspected [npm v11.12.1 source lines 1322–1341](https://github.com/npm/cli/blob/v11.12.1/workspaces/arborist/lib/arborist/build-ideal-tree.js#L1322-L1341), blob a256b79049eba6d87bc206f8a91d56a3db269a20. It explicitly guards detached parent before the access:
+
+```js
+if (!node.parent) {
+  break
+}
+```
+
+Its package.json engine is ^20.17.0 || >=22.9.0, compatible with Node 22.22.0. This is a source-verified mitigation candidate, NOT a successful Gitra resolution. The older npm resolver was retained in this attempt under original scope; no npm version change performed. Next proposed recovery requires separate approval of npm 11.12.1 isolated runner-only bootstrap (verify exact npm registry integrity/engine and version first, no project dependency or global machine change). Use the same normal resolution and all ten-path guards, collect exact peer conflict if returned, preserve original runtime and deferred group. If optional peer conflict/ETARGET/ERESOLVE occurs, STOP rather than overrides or unsafe fallback. No repeat CI under current approval. A clean resolver may still reject the candidate graph; no guarantee.
+
+## Acceptance gates
+
+| Gate | Result |
+| --- | --- |
+| Frozen baseline and scope preflight | PASS |
+| Direct tooling lock resolution | FAIL |
+| Sanitized diagnostic capture | PASS |
+| Transitive resolution / lock scope / npm ci / peer integrity | NOT RUN |
+| Fresh full/runtime audit | NOT RUN |
+| Format/typecheck/build / full regression / dry-run | NOT RUN / SKIPPED |
+| Derived tree publication | NOT RUN |
+| Independent repository scope and runtime pin parity | PASS |
+
+No new tooling version qualified or published. Existing package.json blob 70dc24c9466237b79b58ffccb6d5209c44190dde and lock 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4 identical to accepted runtime anchor. No app/test/UI changes or remote deploy. No new branch, PR, merge, force push, RDP or additional CI. P03 partial; two completed phase deliverables, runtime accepted. Preserve both previous failed runs and accepted runtime evidence. P04 prohibited. Evidence-only Markdown updates not newly formatted/tested. 

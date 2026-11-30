@@ -50,3 +50,9 @@ Proposed same-phase recovery: prioritize two production dependency pins in a sep
 P03 RECOVERY-01 runtime remediation ACCEPTED. [Run 46466489195](https://github.com/vibtoolshq/Gitra/actions/runs/46466489195), attempt 1, terminal SUCCESS 2026-11-30 16:53:03 UTC / 22:53:03 Asia/Dhaka, 7/7 jobs PASS, 500 assertions PASS, one real fixture SKIP. Published qualification commit `abced344a79404725eb88c14611c9d6177806aa2`, exact qualified tree `e9884df8a05a3120707b5e14c240876b3320e975`. Hono 4.13.16 and Zod 4.6.6 production pins; fresh production audit 2 high → 0, full 19 → 18 (12 high, 6 moderate, 0 critical), 77 → 51 unique advisory IDs. P03 remains PARTIAL pending compatible tooling remediation or explicitly approved residual disposition; QA-F03 OPEN for tooling, CF-02 BLOCKED. P04 not started. Production NO-GO.
 
 Next: separately approved P03 tooling continuation, exact candidates and gates in [16-P03-DEPENDENCY-REMEDIATION.md](16-P03-DEPENDENCY-REMEDIATION.md). No P04.
+
+## P03 TOOLING-01 result
+
+P03 TOOLING-01 FAILED / NOT ACCEPTED; runtime RECOVERY-01 remains ACCEPTED. [Run 46469832046](https://github.com/vibtoolshq/Gitra/actions/runs/46469832046), attempt 1, terminal failure 2026-11-30 17:08:26 UTC / 23:08:26 Asia/Dhaka. npm 10.9.4 Arborist null-parent dereference during direct Vite/Vitest lock resolution; manifest and lock unchanged, no derived tree or qualified tooling patch. Prior runtime 0/full 18 (12 high, 6 moderate) audit and 500 PASS/1 SKIP remain latest accepted evidence. QA-F03 tooling OPEN; CF-02 BLOCKED; P04 not started; production NO-GO.
+
+Proposed same-phase recovery: isolated npm 11.12.1 resolver with source-verified null-parent guard, subject to explicit approval and same qualification gates. See note 16. No P04.
