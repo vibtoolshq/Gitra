@@ -80,12 +80,14 @@
 - **Evidence:**
   - `package.json:50-63` contains zero AWS SDK packages (`domhandler`, `drizzle-orm`, `highlight.js`, `hono`, `htmlparser2`, `lucide-react`, `marked`, `openid-client`, `pako`, `react`, `react-dom`, `zod`). `@aws-sdk/client-s3` would bloat Worker bundle size and slow cold starts.
   - `src/worker/git/operations/limits.ts:4-8`:
+
     ```ts
     export const MAX_SIMULTANEOUS_CONNECTIONS = 6; // Cloudflare per-request connection limit
     export const DEFAULT_SUBREQUEST_BUDGET = 900; // soft budget before hard cap (~1000)
 
     export type Limiter = { run<T>(label: string, fn: () => Promise<T>): Promise<T> };
     ```
+
 - **Impact:** All three Storage pages (`Accounts`, `Files Manager`, `Analysis`) require one unified driver interface supporting:
   1. **Built-in R2 (`__builtin_r2__`)** wired directly to `env.REPO_BUCKET` (always available, read-only account settings, non-deletable, never leaks creds).
   2. **External Cloudflare R2** (`https://<accountId>.r2.cloudflarestorage.com`, region `"auto"`, SigV4 signed).
@@ -204,6 +206,7 @@
 ### `S-08` [Medium] Local Dev Ephemeral `SESSION_SECRET` Key Rotation Hazard
 
 - **Evidence (`src/worker/auth/session.ts:144-173`):**
+
   ```ts
   let ephemeralFallbackSecret: string | null = null;
 
@@ -221,6 +224,7 @@
     return { ok: true, secret: getEphemeralFallbackSecret() };
   }
   ```
+
 - **Impact:** In local dev without `.dev.vars` `SESSION_SECRET`, every Worker isolate restart rotates `ephemeralFallbackSecret`. Any saved `storage_accounts` row encrypted in a previous dev run will fail AES-GCM decryption on restart.
 - **Required Safeguard:** `src/worker/storage/crypto.ts` MUST NOT throw unhandled exceptions (HTTP `500`) on `decrypt_failed`. Instead, return tagged union `{ ok: false, reason: "decrypt_failed" | "missing_session_secret" }`, mark `credentialStatus: "key_mismatch"` in `GET /admin/api/storage/accounts`, log `storage:credential-decrypt-failed`, and show a clean inline badge + prompt in the UI allowing the admin to re-save the secret key or configure a persistent `SESSION_SECRET`.
 

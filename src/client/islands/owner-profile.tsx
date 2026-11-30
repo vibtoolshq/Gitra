@@ -28,7 +28,8 @@ export type OwnerProfileActionIslandProps = {
 };
 
 type CreateProfileRepoResponse =
-  { ok: true; namespaceSlug: string; slug: string } | { ok: false; reason?: string };
+  | { ok: true; namespaceSlug: string; slug: string }
+  | { ok: false; reason?: string };
 
 export function OwnerProfileActionIsland({
   owner,
@@ -144,7 +145,8 @@ export type OwnerReposIslandProps = {
 };
 
 type PinToggleResponse =
-  { ok: true; pinned: boolean; homePinned?: boolean } | { ok: false; reason?: string };
+  | { ok: true; pinned: boolean; homePinned?: boolean }
+  | { ok: false; reason?: string };
 
 export function OwnerReposIsland({
   owner,

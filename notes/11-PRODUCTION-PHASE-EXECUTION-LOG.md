@@ -2,16 +2,16 @@
 
 Active plan GITRA-PROD-PLAN-01; [freeze](08-PRODUCTION-BASELINE-FREEZE.md). P01 approved, preflight verified, implementation BLOCKED. 0/8 implementation phases complete; 8 incomplete. Previous GITRA-BASELINE-QA-01 is separate: execution DONE, qualification FAILED, CI 46448511542 (6/7 jobs, 500 assertions PASS, one skipped); not counted as P01 success. Historical Cycle 1 5/5 and Cycle 2 3/3 are reported complete, do not repeat.
 
-| Phase | Status | Completed changes | Next requirement |
-| --- | --- | --- | --- |
-| P01 | FAILED / BLOCKED | Isolated type evidence only; no source publication | Correct recovery harness and approve exact fallback patch |
-| P02 | PENDING | None | Advisory audit evidence |
-| P03 | PENDING / conditional | None | P02-approved compatible patches |
-| P04 | PENDING | None | Error/redirect/hygiene qualification |
-| P05 | BLOCKED on fixture | None | Approved fixture provenance |
-| P06 | PENDING | None | Isolated runtime matrix |
-| P07 | PENDING / external approval | None | Staging/backup/restore |
-| P08 | PENDING | None | Final review and release decision |
+| Phase | Status                      | Completed changes                                  | Next requirement                                          |
+| ----- | --------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| P01   | FAILED / BLOCKED            | Isolated type evidence only; no source publication | Correct recovery harness and approve exact fallback patch |
+| P02   | PENDING                     | None                                               | Advisory audit evidence                                   |
+| P03   | PENDING / conditional       | None                                               | P02-approved compatible patches                           |
+| P04   | PENDING                     | None                                               | Error/redirect/hygiene qualification                      |
+| P05   | BLOCKED on fixture          | None                                               | Approved fixture provenance                               |
+| P06   | PENDING                     | None                                               | Isolated runtime matrix                                   |
+| P07   | PENDING / external approval | None                                               | Staging/backup/restore                                    |
+| P08   | PENDING                     | None                                               | Final review and release decision                         |
 
 ## Append-only phase record template
 
@@ -39,7 +39,6 @@ Recommended recovery requires separate approval of a revised one-run method: exi
 
 Approved on 2026-11-30 in the current conversation. Exact checkpoint `f3c9d95ebc5f69076378de315641c2acef2eafd0` / `df9b95877761fdb869a3248815dbff987a570bd3`. Original 32-path allowlist unchanged. The revised sequence authorizes one GitHub-hosted read-only preparation and qualification run: generate types, inspect actual interface, apply only confirmed minimal compatible fallback patch (STOP on further incompatibility), locked exact-path Prettier, AST comparison, scope checks, artifact patch and resulting tree, independent matrix qualification of that same tree. No source publication until mandatory gates pass and connector reconstructs the identical tree. Publication is not a rerun; if workflow formatting is included, use a skip-CI publication commit solely to prevent a redundant push run. Evidence-only notes may follow and must be identified separately. No runner repository write token, no RDP, dependency changes, new branch/PR, merge or deployment. QA-F03 and CF-02 remain open. Prior run 46448511542 preserved.
 
-
 ## P01 recovery — terminal evidence (2026-11-30 16:06:04 UTC / 22:06:04 Asia/Dhaka)
 
 **FAILED preparation; no source publication; P01 NOT ACCEPTED.** [Run 46457820353](https://github.com/vibtoolshq/Gitra/actions/runs/46457820353), attempt 1, trigger SHA `cd78525d7e8e0b82fa96ef2b799ae3df5bad3de5`, tree `ddf7297d50fff32f924869c035d3f4bfb94e818a`, approved checkpoint `f3c9d95ebc5f69076378de315641c2acef2eafd0`. Scope approval committed first at ec914207f96b0c1ab06568faeb5921bca1e30b16. Run used pinned GitHub-hosted Ubuntu 24.04, Node 22.22.0, npm ci PASS (146 packages added/147 audited; same aggregate 13 high/6 moderate). Wrangler 4.90.1 types generation PASS. Prepare job 141985517486 FAILED exit 1; dependent qualification job 141985886535 SKIPPED (matrix not expanded). No artifact, no derived tree, no published patch, no fresh format/typecheck/build/test/dry-run result. Prior 500 PASS/1 SKIP is historical run 46448511542 only.
@@ -48,12 +47,12 @@ Approved on 2026-11-30 in the current conversation. Exact checkpoint `f3c9d95ebc
 
 ```ts
 interface ExecutionContext<Props = unknown> {
-    waitUntil(promise: Promise<any>): void;
-    passThroughOnException(): void;
-    readonly exports: Cloudflare.Exports;
-    readonly props: Props;
-    cache?: CacheContext;
-    tracing?: Tracing;
+  waitUntil(promise: Promise<any>): void;
+  passThroughOnException(): void;
+  readonly exports: Cloudflare.Exports;
+  readonly props: Props;
+  cache?: CacheContext;
+  tracing?: Tracing;
 }
 ```
 
@@ -64,7 +63,6 @@ Observed at 16:06:01 UTC in prepare logs. Both mapVirtualHost and abort absent; 
 Actual error: `Error: AST mismatch src/client/components/UserSettingsLayout.tsx` (16:06:02 UTC). The new comparator incorrectly included SourceFile.text (entire source) in its recursive signature, making any formatting change fail equivalence; the error is not evidence of a semantic regression. This is an agent-authored workflow verification defect. Correct by excluding SourceFile.text and using explicit identifier/literal nodes, self-test equivalent whitespace and a negative semantic mutation before real formatting. Do not weaken AST check; verify JSX text, comments and literal preservation and review actual diff. The fallback patch existed only in disposable workspace; no patch artifact or tree emitted. Scope STOP honored: no repeat run. Future recovery requires new explicit approval for one run and revised narrow patch; no new phase.
 
 QA-F01/F02 OPEN; QA-F03 OPEN (aggregate only); CF-02 OPEN; 0/8 accepted phases, production NO-GO. Main and PR #1 preserved. Runner actions warning about Node 20 action runtime forced to 24 noted; actual setup-node selected Node 22.22.0 for project. No dependency upgrades, RDP, deploy, secrets, test modifications or unrelated source writes.
-
 
 ## P01 RECOVERY-02 authorization
 

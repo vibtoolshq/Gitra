@@ -48,7 +48,8 @@ type AccountsSectionProps = {
 };
 
 type AccountsListResponse =
-  { ok: true; accounts: StorageAccountSummary[] } | { ok: false; error?: string };
+  | { ok: true; accounts: StorageAccountSummary[] }
+  | { ok: false; error?: string };
 
 type AccountTestResponse =
   | { ok: true; accountId: string | null; result: StorageTestConnectionResult }
@@ -239,7 +240,9 @@ export function AccountsSection({
         body: JSON.stringify({ enabled: !account.enabled }),
       });
       const body = (await res.json().catch(() => null)) as
-        { ok: true; account: StorageAccountSummary } | { ok: false; error?: string } | null;
+        | { ok: true; account: StorageAccountSummary }
+        | { ok: false; error?: string }
+        | null;
       if (!res.ok || !body || !body.ok) {
         const msg = (body && !body.ok && body.error) || `Update failed (HTTP ${res.status}).`;
         showToast({ tone: "error", title: "Toggle failed", message: msg });
@@ -271,7 +274,9 @@ export function AccountsSection({
         }
       );
       const body = (await res.json().catch(() => null)) as
-        { ok: true; deletedId: string } | { ok: false; error?: string } | null;
+        | { ok: true; deletedId: string }
+        | { ok: false; error?: string }
+        | null;
       if (!res.ok || !body || !body.ok) {
         const msg = (body && !body.ok && body.error) || `Delete failed (HTTP ${res.status}).`;
         setDeleteError(msg);

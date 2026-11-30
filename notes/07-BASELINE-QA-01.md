@@ -18,7 +18,7 @@ All other repository files read-only. This scope lock must precede workflow crea
 GitHub-hosted Ubuntu 24.04, pinned Node 22 patch satisfying locked engines (at least 22.12.0), official action pins, read-only contents permission, no persisted checkout credentials, no production environment. Check exact baseline ancestry and two added paths; use npm ci. Record actual versions, exact tested SHA/tree, exit codes, file and test counts, skips and terminal evidence. Independent jobs and fresh processes; no failure suppression.
 
 - Static: format:check, typecheck, build.
-- Unit: npm run test (16 files); Node: lockfile tsx --test test/*.node-test.ts (7).
+- Unit: npm run test (16 files); Node: lockfile tsx --test test/\*.node-test.ts (7).
 - Auth: npm run test:auth (1 file).
 - Worker: all 60 general files sorted by C locale in 3 batches of 20, exclude exact auth and fixture paths.
 - Synthetic fixture: existing named multi-object pack assertion; separate process. Real fixture only with separately verified approved pack/idx provenance; absent in tracked baseline, mark BLOCKED_MISSING_FIXTURE and CF-02 OPEN, never count early return as PASS.
@@ -30,37 +30,36 @@ Historical reported counts (93 unit, 43 Node, 3 auth) are comparison only. Do no
 
 Preflight baseline verified. Tests NOT RUN. CI run ID not yet available. CF-01/02/03 remain open. CF-04/06 deferred outside scope. Record terminal evidence here without triggering another run. Sync verified phase evidence to existing Gitra Drive memory with read-back. No main merge before separate acceptance.
 
-
 ## Terminal qualification evidence — 2026-11-30
 
 **BASELINE_QA_FAILED.** Run [46448511542](https://github.com/vibtoolshq/Gitra/actions/runs/46448511542), push, attempt 1, terminal failure at 15:19:13 UTC (21:19:13 Asia/Dhaka). Tested commit `f97d3d131af1ed674ae56c4c3a304382ae24e5a7`; tested tree `0b90c6d82604080ba7dcce7832341a6a40aa2146`. Identity job verified 586 tracked paths, exact parent chain, only two additions, clean checkout. Main remains frozen. Runner Ubuntu 24.04, Node v22.22.0; official checkout v4.2.2 and setup-node v4.4.0 pinned by SHA. All six qualification lanes installed via npm ci, no tracked mutations reported. No second run or rerun.
 
-| Job | ID | Result |
-| --- | --- | --- |
-| identity | 141952291711 | PASS |
-| static | 141952462798 | FAIL |
-| unit-node | 141952463041 | PASS |
-| auth | 141952462898 | PASS |
-| worker-a | 141952462856 | PASS |
-| worker-b | 141952462854 | PASS |
-| worker-c | 141952462807 | PASS |
+| Job       | ID           | Result |
+| --------- | ------------ | ------ |
+| identity  | 141952291711 | PASS   |
+| static    | 141952462798 | FAIL   |
+| unit-node | 141952463041 | PASS   |
+| auth      | 141952462898 | PASS   |
+| worker-a  | 141952462856 | PASS   |
+| worker-b  | 141952462854 | PASS   |
+| worker-c  | 141952462807 | PASS   |
 
-| Gate | Actual evidence |
-| --- | --- |
-| G01/G02 | PASS, baseline identity and two-path diff |
-| G03 | PASS, all six npm ci installs |
-| G04 | FAIL, Prettier exit 1, 23 files |
-| G05 | FAIL, typecheck exit 2, TS2322 |
-| G06 | PASS, Free Vite build |
-| G07 | PASS, 16/16 files, 93/93 unit tests |
-| G08 | PASS, 7 Node files, 43/43 tests, zero skipped |
-| G09 | PASS, 1/1 file, 3/3 auth tests |
-| G10 | PASS, A 20 files/144 tests; B 20/92; C 20/124; total 60/60 files, 360/360 tests |
-| G11 | PASS, 1 synthetic assertion, real case skipped by test-name filter |
-| G12 | BLOCKED_MISSING_FIXTURE, CF-02 OPEN; real byte comparison NOT RUN |
-| G13 | PASS, credential-free dry run completed cleanly |
-| G14 | PASS, original 584 paths unchanged; tracked mutation checks passed |
-| G15 | Terminal logs reviewed, evidence recorded here; PR and Drive handoff follow |
+| Gate    | Actual evidence                                                                 |
+| ------- | ------------------------------------------------------------------------------- |
+| G01/G02 | PASS, baseline identity and two-path diff                                       |
+| G03     | PASS, all six npm ci installs                                                   |
+| G04     | FAIL, Prettier exit 1, 23 files                                                 |
+| G05     | FAIL, typecheck exit 2, TS2322                                                  |
+| G06     | PASS, Free Vite build                                                           |
+| G07     | PASS, 16/16 files, 93/93 unit tests                                             |
+| G08     | PASS, 7 Node files, 43/43 tests, zero skipped                                   |
+| G09     | PASS, 1/1 file, 3/3 auth tests                                                  |
+| G10     | PASS, A 20 files/144 tests; B 20/92; C 20/124; total 60/60 files, 360/360 tests |
+| G11     | PASS, 1 synthetic assertion, real case skipped by test-name filter              |
+| G12     | BLOCKED_MISSING_FIXTURE, CF-02 OPEN; real byte comparison NOT RUN               |
+| G13     | PASS, credential-free dry run completed cleanly                                 |
+| G14     | PASS, original 584 paths unchanged; tracked mutation checks passed              |
+| G15     | Terminal logs reviewed, evidence recorded here; PR and Drive handoff follow     |
 
 Total 500 passed, 0 failed test assertions, 1 skipped real fixture case (not 501 PASS). 85 test files invoked across suites; 84 without the fixture file, fixture file has one passed and one skipped. CI fails independently on mandatory format and typecheck gates. Historical reports do not override this run.
 

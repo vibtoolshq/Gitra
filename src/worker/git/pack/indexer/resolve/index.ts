@@ -656,11 +656,7 @@ function ensureResolveCacheContext(
       passThroughOnException() {},
       props: undefined,
       exports: {} as Cloudflare.Exports,
-      mapVirtualHost() {
-        return "";
-      },
       tracing: {} as Tracing,
-      abort() {},
     },
     memo: {},
   };

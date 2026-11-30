@@ -5,6 +5,7 @@ Status: APPROVED / BLOCKED at pre-publication tooling verification. Goal: close 
 ## Exact code patch target
 
 [src/worker/git/pack/indexer/resolve/index.ts](https://github.com/vibtoolshq/Gitra/blob/26edc1279cbdce194d146317faeb5f2edb6f4051/src/worker/git/pack/indexer/resolve/index.ts) lines 646–681; ensureResolveCacheContext. Current fallback:
+
 ```ts
 const resolvedCacheCtx: CacheContext = cacheCtx ?? {
   req: new Request("http://localhost"),
@@ -22,7 +23,9 @@ const resolvedCacheCtx: CacheContext = cacheCtx ?? {
   memo: {},
 };
 ```
+
 CI TS2322 at line 659 proves mapVirtualHost incompatible with generated ExecutionContext. `src/worker/cache/cache.ts:58–60` defines ctx: ExecutionContext. In approved disposable runner regenerate types via `npm run types:generate` and inspect interface; verify no call site relies on unsupported fallback member. Proposed minimal patch:
+
 ```diff
 @@ ensureResolveCacheContext fallback ctx
 -      mapVirtualHost() {
@@ -31,6 +34,7 @@ CI TS2322 at line 659 proves mapVirtualHost incompatible with generated Executio
        tracing: {} as Tracing,
        abort() {},
 ```
+
 Only apply if generated contract confirms removal is sufficient; compiler may reveal subsequent excess/missing fields (not yet known). No speculative changes to tracing/abort, no any/unknown casts, ts-ignore, generated type edits, cacheCtx weakening or runtime contract changes. If further compatibility work needed, STOP and report exact compiler evidence. Preserve real caller context, shared limiter, memo, activeCatalog, delta resolution and streaming.
 
 ## Exact WRITE allowlist (32 distinct paths)
@@ -109,7 +113,6 @@ No code patch, formatting or CI executed during planning. Type fix is proposed, 
 ## Approval and execution checkpoint
 
 Exact 32-path scope approved in current conversation. No code patch, formatter, generated type or CI execution completed. The execution ledger records the observed environment blocker and proposed recovery. Original sequence remains authoritative until amended approval; do not bypass STOP.
-
 
 ## Recovery evidence amendment (not new execution authorization)
 

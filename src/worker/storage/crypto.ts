@@ -19,7 +19,8 @@ const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
 export type SealStorageSecretResult =
-  { ok: true; sealed: string } | { ok: false; reason: "missing_session_secret" | "empty_secret" };
+  | { ok: true; sealed: string }
+  | { ok: false; reason: "missing_session_secret" | "empty_secret" };
 
 export type UnsealStorageSecretResult =
   | { ok: true; plaintext: string }

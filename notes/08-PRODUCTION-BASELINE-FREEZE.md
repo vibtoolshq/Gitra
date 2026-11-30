@@ -4,12 +4,12 @@ Baseline ID: GITRA-PROD-PLAN-01. Verified 2026-11-30 15:49:54 UTC / 21:49:54 Asi
 
 ## Immutable identities
 
-| Role | Branch / commit | Tree | Inventory |
-| --- | --- | --- | --- |
-| Accepted main (GITRA-BASELINE-02) | main / `a14fa71f3b9a603a4e79fd76b08d666ecbebf114` | `99aa57bf45ab39ee5666891423e75b7b7e24a67c` | 584 blobs / 660 entries |
-| Application anchor (historical original) | `ac3bc1ae69f02f8ce1694b690b396abf7f342325` | `4c65f78b9a4016499303f6b6e3d33ab31bb3fdeb` | 583 blobs / 659 entries at previous acceptance |
-| CI-tested candidate | `f97d3d131af1ed674ae56c4c3a304382ae24e5a7` | `0b90c6d82604080ba7dcce7832341a6a40aa2146` | 586 blobs |
-| Pre-planning candidate | qa/baseline-qa-01 / `26edc1279cbdce194d146317faeb5f2edb6f4051` | `eceb955b6bfed732783cb714ff14673534b47534` | 586 blobs / 662 entries |
+| Role                                     | Branch / commit                                                | Tree                                       | Inventory                                      |
+| ---------------------------------------- | -------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------- |
+| Accepted main (GITRA-BASELINE-02)        | main / `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`              | `99aa57bf45ab39ee5666891423e75b7b7e24a67c` | 584 blobs / 660 entries                        |
+| Application anchor (historical original) | `ac3bc1ae69f02f8ce1694b690b396abf7f342325`                     | `4c65f78b9a4016499303f6b6e3d33ab31bb3fdeb` | 583 blobs / 659 entries at previous acceptance |
+| CI-tested candidate                      | `f97d3d131af1ed674ae56c4c3a304382ae24e5a7`                     | `0b90c6d82604080ba7dcce7832341a6a40aa2146` | 586 blobs                                      |
+| Pre-planning candidate                   | qa/baseline-qa-01 / `26edc1279cbdce194d146317faeb5f2edb6f4051` | `eceb955b6bfed732783cb714ff14673534b47534` | 586 blobs / 662 entries                        |
 
 Canonical https://github.com/vibtoolshq/Gitra; existing [draft PR #1](https://github.com/vibtoolshq/Gitra/pull/1) open and unmerged. Fresh GitHub reads: two branches, main unchanged and unprotected, one Actions run, attempt 1, terminal failure. Full recursive tree comparison nontruncated: main→candidate only workflow and notes/07; tested→candidate only notes/07. All original 584 blobs/modes identical. This planning commit adds exactly seven notes; actual new continuation commit/tree are determined from the published commit, not guessed self-referential hashes. For resume verify its parent is the pre-planning candidate and only these seven files were added. Record exact new SHA/tree from GitHub acceptance receipt. No branch lock/tag or merge. The historical original and RDP backup are not touched or newly reverified here; prior RDP parity refers to main, not candidate.
 

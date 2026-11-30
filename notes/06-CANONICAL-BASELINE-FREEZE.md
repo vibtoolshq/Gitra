@@ -59,15 +59,15 @@ Runtime source/configuration:
 
 The following are present in source or described by the historical implementation ledger. Presence is not a claim of live operational success.
 
-| Domain | Ownership and evidence |
-| --- | --- |
-| Git Smart HTTP | src/worker/routes/git.ts; git-upload-pack, git-receive-pack, info/refs; legacy want/have parsing present; Git receive/pack/operations and Repo DO are sensitive ownership boundaries. |
-| Auth and RBAC | routes/authLogin.ts, authTokens.ts, auth/ and D1 DAL; setup DB.batch, primary-admin resolution, session epoch, cookie profiles and rate-limit code present. Demo-only UI and login must remain separated from production. |
-| Repository CRUD and editing | routes/authRepositories.ts includes repository create/patch, profile README, file edit/upload/delete/move; repo admin refs/HEAD and compaction in routes/admin.ts. |
-| Discovery and UI | index.ts registers /, /explore, /repositories and /namespaces before wildcard UI routes; client pages, registry and entries own SSR/hydration. |
-| System administration | routes/systemAdmin.ts owns users, repositories, tokens, settings, security; registerAdminStorageRoutes invoked there. |
-| Storage Workspace | routes/adminStorage.ts registers /admin/storage, /admin/storage/files, /admin/storage/analysis and accounts/files/analysis APIs. src/worker/storage/ and src/shared/storage/accounts.ts own driver, vault, endpoint validation and analysis. |
-| Deployment | scripts/cf-auto-deploy.mjs, cf-auto-deploy-lib.mjs and cloudflare-setup.mjs; workflow .github/workflows/deploy-cloudflare.yml is manual workflow_dispatch only, Node 22, npm ci then cf:auto-deploy. No CI validation workflow is present. |
+| Domain                      | Ownership and evidence                                                                                                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Git Smart HTTP              | src/worker/routes/git.ts; git-upload-pack, git-receive-pack, info/refs; legacy want/have parsing present; Git receive/pack/operations and Repo DO are sensitive ownership boundaries.                                                        |
+| Auth and RBAC               | routes/authLogin.ts, authTokens.ts, auth/ and D1 DAL; setup DB.batch, primary-admin resolution, session epoch, cookie profiles and rate-limit code present. Demo-only UI and login must remain separated from production.                    |
+| Repository CRUD and editing | routes/authRepositories.ts includes repository create/patch, profile README, file edit/upload/delete/move; repo admin refs/HEAD and compaction in routes/admin.ts.                                                                           |
+| Discovery and UI            | index.ts registers /, /explore, /repositories and /namespaces before wildcard UI routes; client pages, registry and entries own SSR/hydration.                                                                                               |
+| System administration       | routes/systemAdmin.ts owns users, repositories, tokens, settings, security; registerAdminStorageRoutes invoked there.                                                                                                                        |
+| Storage Workspace           | routes/adminStorage.ts registers /admin/storage, /admin/storage/files, /admin/storage/analysis and accounts/files/analysis APIs. src/worker/storage/ and src/shared/storage/accounts.ts own driver, vault, endpoint validation and analysis. |
+| Deployment                  | scripts/cf-auto-deploy.mjs, cf-auto-deploy-lib.mjs and cloudflare-setup.mjs; workflow .github/workflows/deploy-cloudflare.yml is manual workflow_dispatch only, Node 22, npm ci then cf:auto-deploy. No CI validation workflow is present.   |
 
 Verified source invariants: route registration order Git → repo admin → auth → system admin (storage included) → top-level discovery → wildcard UI last. The error response matcher in index.ts:387–412 anchors repo admin routes, avoiding the /admin/storage HTML collision. Storage upload cap 25 MiB, analysis maximum 10 pages, storage list limit capped at 500, top prefixes/largest objects capped at 20; protected Git do/ operations require explicit confirmation. The vault uses HKDF/AES-GCM and exposes key_mismatch after secret rotation. Endpoint guard code is present; distributed SSRF resilience, cross-isolate rate-limit guarantees, secret lifecycle and real external S3/R2 behavior are not independently proven by static inspection. Rate limiter uses isolate-local state and KV; do not describe this as globally atomic without runtime proof.
 
@@ -85,20 +85,20 @@ These are historical completion claims, not fresh acceptance. Do not reopen hist
 
 Historical reported verification (CURRENT-BASELINE-AUDIT-AND-FREEZE.md and 03-PHASE-EXECUTION-LOG.md):
 
-| Gate | Historical reported result | Current audit |
-| --- | --- | --- |
-| Format | PASS | NOT RUN |
-| Typecheck | PASS, 0 errors | NOT RUN |
-| Vite build | PASS | NOT RUN |
-| Vitest unit | 16/16 files, 93/93 tests | NOT RUN |
-| Node test | 7/7 files, 43/43 checks | NOT RUN |
-| Worker auth | 1 file, 3/3 tests | NOT RUN |
-| Non-auth Worker | 61/61 files in batches 24+20+17 | NOT RUN |
-| Deploy dry run | PASS | NOT RUN |
-| Browser E2E | reported 0 console errors at 1440x900 and 390x844 | NOT RUN |
-| 42 MiB external pack fixture | no actual fixture execution established | NOT RUN; fixture absent |
-| Dependency/security scan | no independently accepted evidence | NOT RUN |
-| Live Cloudflare deployment, Git end-to-end and external storage qualification | no canonical evidence | UNKNOWN / NOT RUN |
+| Gate                                                                          | Historical reported result                        | Current audit           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------- |
+| Format                                                                        | PASS                                              | NOT RUN                 |
+| Typecheck                                                                     | PASS, 0 errors                                    | NOT RUN                 |
+| Vite build                                                                    | PASS                                              | NOT RUN                 |
+| Vitest unit                                                                   | 16/16 files, 93/93 tests                          | NOT RUN                 |
+| Node test                                                                     | 7/7 files, 43/43 checks                           | NOT RUN                 |
+| Worker auth                                                                   | 1 file, 3/3 tests                                 | NOT RUN                 |
+| Non-auth Worker                                                               | 61/61 files in batches 24+20+17                   | NOT RUN                 |
+| Deploy dry run                                                                | PASS                                              | NOT RUN                 |
+| Browser E2E                                                                   | reported 0 console errors at 1440x900 and 390x844 | NOT RUN                 |
+| 42 MiB external pack fixture                                                  | no actual fixture execution established           | NOT RUN; fixture absent |
+| Dependency/security scan                                                      | no independently accepted evidence                | NOT RUN                 |
+| Live Cloudflare deployment, Git end-to-end and external storage qualification | no canonical evidence                             | UNKNOWN / NOT RUN       |
 
 Do not add the older 350/350 or 357/357 worker counts to the current 62-file inventory. The latest historical report does not give a complete current Worker test total. A file reported passed is not necessarily every assertion executed: the large fixture test returns early if opt-in or fixture files are missing.
 
@@ -120,7 +120,7 @@ No new application defect is declared fixed by this documentation commit. No zer
 2. Verify canonical main HEAD, tree, clean worktree, parent anchor and latest CI. If main differs from the accepted documentation commit, audit the intervening diff; never reset or force-push unrelated work.
 3. Establish one explicit Scope Lock with target, exact writable paths, evidence, excluded paths, acceptance gates and rollback strategy. No implementation in this freeze. Preserve UI/UX, route order, typed RPC, receive lease, pack streaming, D1/DO authority, request limiter, structured logs, and API compatibility.
 4. D1 schema changes require generated migration plus bootstrap alignment; Repo DO schema changes require generated migration and DAL changes. New SSR/island work must use existing registry and entrypoint conventions. Reuse canonical helpers/types; no new unsafe casts.
-5. Recommended next gate: BASELINE-QA-01, one focused isolated CI qualification of the exact canonical source (or documentation-only descendant with no runtime diff). Obtain explicit approval for new workflow and runner. Keep RDP backup-only; do not run builds/tests or install dependencies on that backup by default. Use a pinned supported Node version (start with workflow Node 22 and record exact version), npm ci, npm run format:check, npm run typecheck, npm run build, npm run test, lockfile-installed tsx --test test/*.node-test.ts, npm run test:auth, explicit batches of all 61 other worker files. Record file/test counts, skipped/early-return cases and logs; run fixture separately only with verified files. Dry run only after confirming script is non-mutating; no deploy script, remote migrations or Cloudflare secret changes. Browser checks require isolated runtime and no real credentials. Capture failures as failures, not historical PASS. No broad fixes in QA unless separately scoped.
+5. Recommended next gate: BASELINE-QA-01, one focused isolated CI qualification of the exact canonical source (or documentation-only descendant with no runtime diff). Obtain explicit approval for new workflow and runner. Keep RDP backup-only; do not run builds/tests or install dependencies on that backup by default. Use a pinned supported Node version (start with workflow Node 22 and record exact version), npm ci, npm run format:check, npm run typecheck, npm run build, npm run test, lockfile-installed tsx --test test/\*.node-test.ts, npm run test:auth, explicit batches of all 61 other worker files. Record file/test counts, skipped/early-return cases and logs; run fixture separately only with verified files. Dry run only after confirming script is non-mutating; no deploy script, remote migrations or Cloudflare secret changes. Browser checks require isolated runtime and no real credentials. Capture failures as failures, not historical PASS. No broad fixes in QA unless separately scoped.
 6. After an approved change, use focused regression and full acceptance gates appropriate to risk; use check-only formatting or format touched paths rather than unrelated mass rewrites. Record exact commit, CI IDs, commands, counts, failure details and remaining gaps in execution/status notes. Keep original source read-only; synchronize RDP backup only after accepted canonical updates.
 
 ## 8. Final disposition and documentation scope
