@@ -1,4 +1,4 @@
-name: GITRA-PROD-P03-DEPENDENCY-REMEDIATION
+name: GITRA-PROD-P03-RECOVERY-01
 
 on:
   push:
@@ -35,12 +35,12 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 0208f40b5469e4e7d958a4ba275ee962526da17c
-          test "$(git rev-parse HEAD^^)" = 933fed10acefb7858819318d9397f9176f1778e8
-          test "$(git rev-parse 933fed10acefb7858819318d9397f9176f1778e8^{tree})" = 157f4b35a7ab615c74895359b2c26853c69a3bdd
+          test "$(git rev-parse HEAD^)" = 031001c37661edca9b741916d75864d20e8839a3
+          test "$(git rev-parse HEAD^^)" = 2e2e3b387494454ad662a83c9c2ca094793146d2
+          test "$(git rev-parse 2e2e3b387494454ad662a83c9c2ca094793146d2^{tree})" = e171119e31291de80b38e5f2fa8a2f97cb657e2d
           test "$(git rev-parse HEAD:package.json)" = 6c6ffa4bd2637262e7080a371a5145b89d5e2314
           test "$(git rev-parse HEAD:package-lock.json)" = 928d3ca20d8b1b81609d388c9ab8fad85e4f3b7f
-          test "$(git diff --name-status 933fed10acefb7858819318d9397f9176f1778e8 HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nA\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
+          test "$(git diff --name-status 2e2e3b387494454ad662a83c9c2ca094793146d2 HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nM\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
           test "$(git ls-files | wc -l)" -eq 595
           test -z "$(git status --porcelain)"
           test "$(node --version)" = v22.22.0
@@ -49,28 +49,41 @@ jobs:
           mkdir -p "$RUNNER_TEMP/p03"
           export AUDIT_DIR="$RUNNER_TEMP/p03"
           export P03_ALLOW='[".github/workflows/baseline-qa-01.yml","package.json","package-lock.json","notes/09-PRODUCTION-FORENSIC-FINDINGS.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/14-PHASE-01-EXACT-PATCH-PLAN.md","notes/15-P02-DEPENDENCY-AUDIT.md","notes/16-P03-DEPENDENCY-REMEDIATION.md"]'
+          test "$(npm --version)" = 10.9.4
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import {spawnSync} from 'node:child_process';
-          const old=JSON.parse(fs.readFileSync('package.json','utf8'));
-          const manifest=structuredClone(old);
-          const prod={hono:'4.13.16',zod:'4.6.6'};
-          const dev={vite:'8.1.6',vitest:'4.1.12'};
-          const trans={postcss:'8.5.23',nanoid:'3.3.18','source-map-js':'1.2.2'};
-          Object.assign(manifest.dependencies,prod);
-          Object.assign(manifest.devDependencies,dev);
-          const temp=structuredClone(manifest);
-          Object.assign(temp.devDependencies,trans);
-          function write(o){fs.writeFileSync('package.json',JSON.stringify(o,null,2)+'\n');}
-          function resolve(){
-            const result=spawnSync('npm',['install','--package-lock-only','--ignore-scripts','--no-audit','--no-fund'],{stdio:'inherit',timeout:180000});
-            if(result.status!==0||result.error||result.signal)throw Error('Scoped npm lock resolution failed '+result.status);
+          import {spawnSync,execFileSync} from 'node:child_process';
+          import path from 'node:path';
+          const dir=process.env.AUDIT_DIR;
+          const logDir=path.join(process.env.RUNNER_TEMP,'p03-npm-debug');
+          fs.mkdirSync(logDir,{recursive:true});
+          const args=['install','--package-lock-only','--save-exact','--ignore-scripts','--no-audit','--no-fund','hono@4.13.16','zod@4.6.6'];
+          const result=spawnSync('npm',args,{encoding:'utf8',maxBuffer:16*1024*1024,timeout:180000,env:{...process.env,npm_config_logs_dir:logDir,npm_config_loglevel:'verbose'}});
+          const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const oldLock=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
+          const newLock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const changes=[];
+          for(const k of new Set([...Object.keys(oldLock.packages),...Object.keys(newLock.packages)])){
+           if(JSON.stringify(oldLock.packages[k])!==JSON.stringify(newLock.packages[k]))changes.push({path:k,before:oldLock.packages[k]?.version??null,after:newLock.packages[k]?.version??null});
           }
-          write(temp);
-          resolve();
-          write(manifest);
-          resolve();
-          console.log('P03_MANIFEST_TARGETS '+JSON.stringify({prod,dev,trans}));
+          const summary={args,exit:result.status,signal:result.signal,errorType:result.error?.name??null,manifest:{hono:manifest.dependencies.hono,zod:manifest.dependencies.zod},changes};
+          fs.writeFileSync(path.join(dir,'resolution-summary.json'),JSON.stringify(summary,null,2));
+          console.log('P03_RESOLUTION '+JSON.stringify(summary));
+          const safe=[];
+          const raw=[result.stderr??'',...fs.readdirSync(logDir).filter(x=>x.endsWith('.log')).map(x=>fs.readFileSync(path.join(logDir,x),'utf8'))].join('\n');
+          for(const line of raw.split('\n')){
+           const err=line.match(/Cannot read properties of (?:null|undefined) \(reading '[A-Za-z0-9_$]+'\)/);
+           if(err)safe.push(err[0]);
+           const code=line.match(/\b(?:ERESOLVE|EINTEGRITY|ETIMEDOUT|EAI_AGAIN|ECONNRESET|E404|EBADENGINE|ENOTFOUND)\b/);
+           if(code)safe.push('npm error code '+code[0]);
+           const frame=line.match(/(?:node_modules\/)(@npmcli\/arborist\/[A-Za-z0-9_./-]+\.js:\d+:\d+|npm\/lib\/[A-Za-z0-9_./-]+\.js:\d+:\d+)/);
+           if(frame)safe.push('resolver frame '+frame[1]);
+          }
+          const sanitized=[...new Set(safe)].slice(0,80);
+          fs.writeFileSync(path.join(dir,'resolver-sanitized.txt'),sanitized.join('\n')+'\n');
+          for(const line of sanitized)console.log('P03_RESOLVER_DIAGNOSTIC '+line);
+          if(result.status!==0||result.error||result.signal)throw Error('Runtime lock resolution failed '+result.status);
+          console.log('P03_RUNTIME_RESOLUTION_PASS');
           NODE
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -79,36 +92,26 @@ jobs:
           const current=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
           const om=JSON.parse(execFileSync('git',['show','HEAD:package.json'],{encoding:'utf8'}));
           const nm=JSON.parse(fs.readFileSync('package.json','utf8'));
-          const prod={hono:'4.13.16',zod:'4.6.6'},dev={vite:'8.1.6',vitest:'4.1.12'},trans={postcss:'8.5.23',nanoid:'3.3.18','source-map-js':'1.2.2'};
+          const prod={hono:'4.13.16',zod:'4.6.6'};
           function canon(v){return v===undefined?'undefined':v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';}
           const eq=(a,b)=>canon(a)===canon(b);
-          Object.assign(om.dependencies,prod);Object.assign(om.devDependencies,dev);
+          Object.assign(om.dependencies,prod);
           if(!eq(om,nm)||nm.overrides)throw Error('Manifest scope mismatch');
-          if(current.lockfileVersion!==original.lockfileVersion||!eq({...original,packages:undefined},{...current,packages:undefined}))throw Error('Lock top-level metadata drift');
-          if(!eq(current.packages[''].dependencies,nm.dependencies)||!eq(current.packages[''].devDependencies,nm.devDependencies))throw Error('Root lock declaration mismatch');
-          for(const [name,version] of Object.entries({...prod,...dev,...trans}))if(current.packages['node_modules/'+name]?.version!==version)throw Error('Target version mismatch '+name);
+          if(!eq({...original,packages:undefined},{...current,packages:undefined}))throw Error('Lock top-level metadata drift');
           const a=original.packages,b=current.packages;
-          function resolve(p,from,name){let at=from;while(true){const k=(at?at+'/':'')+'node_modules/'+name;if(p[k])return k;if(!at)return null;const i=at.lastIndexOf('/node_modules/');at=i<0?'':at.slice(0,i);}}
-          const roots=Object.keys({...prod,...dev,...trans}).map(n=>'node_modules/'+n);
-          function closure(p){const result=new Set();function visit(k){if(!p[k]||result.has(k))return;result.add(k);for(const name of Object.keys({...p[k].dependencies,...p[k].optionalDependencies})){const x=resolve(p,k,name);if(x)visit(x);}}roots.forEach(visit);return result;}
-          const allowed=new Set([...closure(a),...closure(b)]);
-          const names=k=>k.split('node_modules/').at(-1);
-          const frozen=k=>/^(?:@cloudflare\/|@esbuild\/|@esbuild-kit\/|@img\/|drizzle-kit$|drizzle-orm$|esbuild$|wrangler$|miniflare$|workerd$|sharp$|undici$|ws$|tsx$)/.test(names(k))||k.startsWith('node_modules/@cloudflare/')||k.startsWith('node_modules/drizzle-kit/')||k.startsWith('node_modules/@esbuild-kit/');
+          const root=structuredClone(a['']);Object.assign(root.dependencies,prod);
+          if(!eq(root,b['']))throw Error('Root lock declaration mismatch');
           const changes=[];
           for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
-            if(k===''||eq(a[k],b[k]))continue;
-            changes.push({path:k,before:a[k]?.version??null,after:b[k]?.version??null,oldIntegrity:a[k]?.integrity??null,newIntegrity:b[k]?.integrity??null,kind:!a[k]?'added':!b[k]?'removed':'modified'});
+           if(k===''||eq(a[k],b[k]))continue;
+           changes.push({path:k,before:a[k]?.version??null,after:b[k]?.version??null,oldIntegrity:a[k]?.integrity??null,newIntegrity:b[k]?.integrity??null});
           }
           console.log('P03_LOCK_DIFF '+JSON.stringify(changes));
-          const bad=changes.filter(x=>!allowed.has(x.path)||frozen(x.path));
-          if(bad.length)throw Error('Unapproved or deferred lock change '+JSON.stringify(bad));
-          for(const name of Object.keys({...nm.dependencies,...nm.devDependencies})){
-            if(Object.hasOwn(prod,name)||Object.hasOwn(dev,name))continue;
-            const k='node_modules/'+name;
-            if(!eq(a[k],b[k]))throw Error('Unrelated direct package changed '+name);
+          if(changes.length!==2||changes.some(x=>!['node_modules/hono','node_modules/zod'].includes(x.path)))throw Error('Unrelated lock entry changed');
+          for(const [name,version] of Object.entries(prod)){
+           const entry=b['node_modules/'+name];
+           if(entry?.version!==version||!/^sha512-[A-Za-z0-9+/=]+$/.test(entry.integrity)||entry.resolved!=='https://registry.npmjs.org/'+name+'/-/'+name+'-'+version+'.tgz'||Object.keys(entry.dependencies??{}).length||Object.keys(entry.optionalDependencies??{}).length||Object.keys(entry.peerDependencies??{}).length)throw Error('Unexpected target metadata '+name);
           }
-          for(const x of changes)if(b[x.path]&&(!b[x.path].integrity||!b[x.path].resolved||!b[x.path].resolved.startsWith('https://registry.npmjs.org/')))throw Error('Invalid registry integrity metadata '+x.path);
-          for(const k of Object.keys(b))if(/^node_modules\/@vitest\//.test(k)&&b[k].version!==dev.vitest)throw Error('Vitest companion mismatch '+k);
           fs.writeFileSync(process.env.AUDIT_DIR+'/lock-diff.json',JSON.stringify(changes,null,2));
           console.log('P03_LOCK_SCOPE_PASS '+changes.length);
           NODE
@@ -145,7 +148,7 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});
           const allowed=new Set(JSON.parse(process.env.P03_ALLOW));
-          for(const [against,permit] of [['HEAD',['M']],['933fed10acefb7858819318d9397f9176f1778e8',['A','M']]]){
+          for(const [against,permit] of [['HEAD',['M']],['2e2e3b387494454ad662a83c9c2ca094793146d2',['A','M']]]){
            const changed=git('diff','--cached','--name-status',against).trim().split('\n').filter(Boolean);
            for(const line of changed){const [status,p]=line.split('\t');if(!permit.includes(status)||!allowed.has(p))throw Error('Scope violation '+line);}
            console.log('P03_CHANGED '+JSON.stringify({against,changed}));
