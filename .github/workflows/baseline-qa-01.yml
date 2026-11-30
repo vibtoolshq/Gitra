@@ -1,0 +1,156 @@
+name: GITRA-BASELINE-QA-01
+
+on:
+  push:
+    branches:
+      - qa/baseline-qa-01
+    paths:
+      - .github/workflows/baseline-qa-01.yml
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  WRANGLER_SEND_METRICS: "false"
+  BASELINE: a14fa71f3b9a603a4e79fd76b08d666ecbebf114
+  BASELINE_TREE: 99aa57bf45ab39ee5666891423e75b7b7e24a67c
+
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify source identity and scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$BASELINE^{tree}")" = "$BASELINE_TREE"
+          test "$(git rev-parse HEAD^)" = "71ab10d184316c3faf7a20ccb8ccf519e9f5795a"
+          test "$(git rev-parse HEAD^^)" = "$BASELINE"
+          test "$(git ls-tree -r --name-only "$BASELINE" | wc -l)" -eq 584
+          expected="$(printf 'A\t.github/workflows/baseline-qa-01.yml\nA\tnotes/07-BASELINE-QA-01.md')"
+          actual="$(git diff --name-status "$BASELINE" HEAD)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$expected"
+          test "$(git ls-files | wc -l)" -eq 586
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+          echo "SCOPE_PARITY_PASS"
+
+  qualification:
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [static, unit-node, auth, worker-a, worker-b, worker-c]
+    name: QA / ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.22.0"
+      - name: Install locked dependencies
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --version
+          test "$(node --version)" = v22.22.0
+          npm --version
+          git --version
+          npm ci
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Format check
+        if: matrix.lane == 'static' && steps.install.outcome == 'success'
+        run: npm run format:check
+      - name: Typecheck
+        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
+        run: npm run typecheck
+      - name: Free build
+        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
+        run: npm run build
+      - name: Credential-free dry run
+        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e .env.deploy
+          test -z "${CLOUDFLARE_API_TOKEN:-}"
+          test -z "${CLOUDFLARE_API_KEY:-}"
+          test -z "${CLOUDFLARE_ACCOUNT_ID:-}"
+          npm run cf:auto-deploy -- --dry-run
+      - name: Unit tests
+        if: matrix.lane == 'unit-node' && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-files 'test/*.test.ts' | grep -v '\.worker\.test\.ts$' | wc -l)" -eq 16
+          npm run test -- --reporter=verbose
+      - name: Node tests
+        if: "!cancelled() && matrix.lane == 'unit-node' && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git ls-files 'test/*.node-test.ts' | LC_ALL=C sort)
+          test "${#files[@]}" -eq 7
+          printf '%s\n' "${files[@]}"
+          ./node_modules/.bin/tsx --test "${files[@]}"
+      - name: Auth tests
+        if: matrix.lane == 'auth' && steps.install.outcome == 'success'
+        run: npm run test:auth -- --reporter=verbose
+      - name: General Worker batch
+        if: startsWith(matrix.lane, 'worker-') && steps.install.outcome == 'success'
+        env:
+          LANE: ${{ matrix.lane }}
+          PACK_INDEXER_FIXTURE: "0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t all < <(git ls-files 'test/*.worker.test.ts' | LC_ALL=C sort)
+          test "${#all[@]}" -eq 62
+          mapfile -t general < <(printf '%s\n' "${all[@]}" | grep -vxE 'test/(auth|pack-indexer-fixture)\.worker\.test\.ts')
+          test "${#general[@]}" -eq 60
+          case "$LANE" in
+            worker-a) offset=0 ;;
+            worker-b) offset=20 ;;
+            worker-c) offset=40 ;;
+            *) exit 1 ;;
+          esac
+          batch=("${general[@]:offset:20}")
+          test "${#batch[@]}" -eq 20
+          printf 'BATCH %s\n' "$LANE"
+          printf '%s\n' "${batch[@]}"
+          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose "${batch[@]}"
+      - name: Synthetic pack indexer
+        if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
+        env:
+          PACK_INDEXER_FIXTURE: "0"
+        run: |
+          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose test/pack-indexer-fixture.worker.test.ts -t "indexes a multi-object pack with mixed types and deltas"
+      - name: Real fixture evidence boundary
+        if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          test ! -e uncommitted-fixture/pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1.pack
+          test ! -e uncommitted-fixture/pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1.idx
+          echo "BLOCKED_MISSING_FIXTURE; CF-02 OPEN; real assertion NOT RUN"
+      - name: Verify no tracked mutations
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
