@@ -17,3 +17,7 @@ Status at pre-planning candidate `26edc1279cbdce194d146317faeb5f2edb6f4051`. App
 | Release / live production | UNVERIFIED | P08 decision after P06/P07 |
 
 Historical F-01–F-21 and S-01–S-08 implementation reported complete; do not reopen by default. Demo-only login/seeding remains gated out in production per historical source ledger; verify negative behavior in P06/P07, not a live claim. No feature/function/UI change authorized in P01 other than minimal typed compatibility and formatting. For each phase append accepted changes, actual evidence and still-missing items here; do not change source-present into live PASS without evidence. Production NO-GO.
+
+## P01 preflight update
+
+P01 approved but BLOCKED before application changes or CI. Existing source and runtime behavior unchanged; previous CI evidence is still the latest. QA-F01/F02 remain OPEN, QA-F03 and CF-02 remain OPEN. No feature added. See execution ledger for exact tooling evidence and recovery proposal.

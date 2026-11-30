@@ -1,6 +1,6 @@
 # Gitra — P01 exact patch specification and Scope Lock
 
-Status: PROPOSED / NOT APPROVED. Goal: close QA-F01/F02, requalify unchanged functionality, not full release. Start from published planning commit (verify exact parent `26edc1279cbdce194d146317faeb5f2edb6f4051` and seven added Markdown paths); main `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`, PR #1 draft, run 46448511542 preserved. No new branch/PR or merge. Fresh preflight before approval/execution.
+Status: APPROVED / BLOCKED at pre-publication tooling verification. Goal: close QA-F01/F02, requalify unchanged functionality, not full release. Start from published planning commit (verify exact parent `26edc1279cbdce194d146317faeb5f2edb6f4051` and seven added Markdown paths); main `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`, PR #1 draft, run 46448511542 preserved. No new branch/PR or merge. Fresh preflight before approval/execution.
 
 ## Exact code patch target
 
@@ -105,3 +105,7 @@ Current QA workflow assumes HEAD^ = initial scope commit 71ab10d... and HEAD^^ =
 6. Rollback: retain failed evidence and prior anchor; no force-push/reset, no automatic reversion; propose scoped revert if required.
 
 No code patch, formatting or CI executed during planning. Type fix is proposed, not tested; exact engine interface and Prettier output still require approved isolated execution. Production NO-GO.
+
+## Approval and execution checkpoint
+
+Exact 32-path scope approved in current conversation. No code patch, formatter, generated type or CI execution completed. The execution ledger records the observed environment blocker and proposed recovery. Original sequence remains authoritative until amended approval; do not bypass STOP.
