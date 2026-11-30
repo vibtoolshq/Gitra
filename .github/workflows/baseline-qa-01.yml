@@ -1,4 +1,4 @@
-name: GITRA-PROD-P01-RECOVERY
+name: GITRA-PROD-P01-RECOVERY-02
 
 on:
   push:
@@ -34,15 +34,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "ec914207f96b0c1ab06568faeb5921bca1e30b16"
-          test "$(git rev-parse HEAD^^)" = "f3c9d95ebc5f69076378de315641c2acef2eafd0"
-          test "$(git rev-parse "f3c9d95ebc5f69076378de315641c2acef2eafd0^{tree}")" = "df9b95877761fdb869a3248815dbff987a570bd3"
+          test "$(git rev-parse HEAD^)" = "d39c33b3f94fb32e9ddd437b0d2cfaf86b08e362"
+          test "$(git rev-parse HEAD^^)" = "a992a274495c52cee9aa82de12c2daad4317d157"
+          test "$(git rev-parse "a992a274495c52cee9aa82de12c2daad4317d157^{tree}")" = "e5b8406bd9066f5d06f049b8e4938c2ec5fb03c4"
           test "$(git rev-parse "a14fa71f3b9a603a4e79fd76b08d666ecbebf114^{tree}")" = "99aa57bf45ab39ee5666891423e75b7b7e24a67c"
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git ls-files | wc -l)" -eq 593
           test -z "$(git status --porcelain)"
-          test "$(git diff --name-only "f3c9d95ebc5f69076378de315641c2acef2eafd0" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/baseline-qa-01.yml notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md)"
-          git diff --name-status "f3c9d95ebc5f69076378de315641c2acef2eafd0" HEAD
+          test "$(git diff --name-only "a992a274495c52cee9aa82de12c2daad4317d157" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/baseline-qa-01.yml notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md)"
+          git diff --name-status "a992a274495c52cee9aa82de12c2daad4317d157" HEAD
           node --version
           test "$(node --version)" = v22.22.0
           npm --version
@@ -68,32 +68,50 @@ jobs:
           for(const i of interfaces)console.log(i.getText(generated));
           const members=new Set(interfaces.flatMap(i=>i.members.map(m=>m.name?.getText(generated))));
           console.log('P01_CONTEXT_MEMBERS '+JSON.stringify([...members]));
-          if(members.has('mapVirtualHost'))throw Error('Expected absent member now exists');
-          const refs=execFileSync('git',['grep','-n','mapVirtualHost','--','src'],{encoding:'utf8'}).trim().split('\n');
+          if(members.has('mapVirtualHost')||members.has('abort'))throw Error('Unexpected generated contract');
+          const refs=execFileSync('git',['grep','-n','mapVirtualHost','--','src','test'],{encoding:'utf8'}).trim().split('\n');
           console.log('P01_MAP_REFERENCES '+JSON.stringify(refs));
-          if(refs.length!==1||!refs[0].startsWith(target+':'))throw Error('Unexpected production mapVirtualHost usage');
+          if(refs.some(line=>line.startsWith('src/')&&!line.startsWith(target+':'))||refs.filter(line=>line.startsWith(target+':')).length!==1)throw Error('Unexpected production mapVirtualHost usage');
+          const abortRefs=execFileSync('git',['grep','-n','-E','(^|[^[:alnum:]_])abort([^[:alnum:]_]|$)','--','src','test'],{encoding:'utf8'}).trim().split('\n');
+          for(const line of abortRefs)console.log('P01_ABORT_REFERENCE '+line);
+          if(abortRefs.some(line=>/\b(?:ctx|executionCtx|cacheCtx|resolvedCacheCtx)(?:\s*\.\s*ctx)?\s*\??\.\s*abort\b/.test(line)))throw Error('Unexpected context abort reference');
           const needle='      mapVirtualHost() {\n        return "";\n      },\n';
-          if(original.split(needle).length!==2)throw Error('Exact target mismatch');
-          const patched=original.replace(needle,'');
-          fs.writeFileSync(target,patched);
+          const abortNeedle='      abort() {},\n';
+          if(original.split(needle).length!==2||original.split(abortNeedle).length!==2||!original.includes(needle+'      tracing: {} as Tracing,\n'+abortNeedle))throw Error('Exact fallback target mismatch');
+          const patched=original.replace(needle,'').replace(abortNeedle,'');
           function signature(text,file){
             const src=ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true,file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
             if(src.parseDiagnostics.length)throw Error('Parse failure '+file);
+            function jsxText(s){const lines=s.split(/\r\n|\n|\r/);return lines.map((v,i)=>{v=v.replace(/\t/g,' ');if(i>0)v=v.replace(/^ +/,'');if(i<lines.length-1)v=v.replace(/ +$/,'');return v;}).filter(Boolean).join(' ');}
             function visit(n){
               if(ts.isParenthesizedExpression(n)||ts.isParenthesizedTypeNode(n))return visit(n.expression??n.type);
-              const children=[];ts.forEachChild(n,c=>{children.push(visit(c));});
-              let val=typeof n.text==='string'?n.text:undefined;
-              if(ts.isJsxText(n)) val=val?.split(/\r?\n/).map((v,i,arr)=>i===0?v.trimEnd():i===arr.length-1?v.trimStart():v.trim()).filter(Boolean).join(' ');
-              return [n.kind,val,children];
+              if(ts.isJsxText(n)){const v=jsxText(n.text);return v?['jsx-text',v]:null;}
+              if(ts.isJsxExpression(n)&&n.expression&&ts.isStringLiteral(n.expression))return ['jsx-text',n.expression.text];
+              if((ts.isIdentifier(n)||ts.isStringLiteral(n))&&n.parent?.name===n&&(ts.isPropertyAssignment(n.parent)||ts.isPropertyDeclaration(n.parent)||ts.isPropertySignature(n.parent)||ts.isMethodDeclaration(n.parent)||ts.isMethodSignature(n.parent)))return ['property-name',n.text];
+              const children=[];ts.forEachChild(n,c=>{const v=visit(c);if(v!==null){const last=children.at(-1);if(v[0]==='jsx-text'&&last?.[0]==='jsx-text')last[1]+=v[1];else children.push(v);}});
+              let val;
+              if(ts.isIdentifier(n)||ts.isPrivateIdentifier(n)||ts.isStringLiteralLike(n)||ts.isNumericLiteral(n)||ts.isBigIntLiteral(n)||ts.isRegularExpressionLiteral(n)||ts.isTemplateLiteralToken(n))val=n.text;
+              if(ts.isTemplateLiteralToken(n))val=[val,n.rawText??n.text];
+              const flags=n.flags&(ts.NodeFlags.BlockScoped|ts.NodeFlags.OptionalChain);
+              return [n.kind,val,flags,children];
             }
             return JSON.stringify(visit(src));
           }
+          function equivalent(a,b,file){
+            if(signature(a,file)!==signature(b,file))return false;
+            const emit=text=>ts.transpileModule(text,{fileName:file,compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX,removeComments:true}}).outputText;
+            return signature(emit(a),'emitted.ts')===signature(emit(b),'emitted.ts');
+          }
+          const tests=[['const x=1;','const x = 1;\n','a.ts',true],['const f=x=>x+1','const f = (x) => x + 1;','a.ts',true],['const x=1;','const x=2;','a.ts',false],['const x: string="x"','const x: number="x"','a.ts',false],['const x=1','let x=1','a.ts',false],['const x=<div>\n  Hello world\n</div>','const x = <div>Hello world</div>;','a.tsx',true],['const x=<div>Hello world</div>','const x=<div>Hello world!</div>','a.tsx',false],['const x={"foo":1}','const x = { foo: 1 };','a.ts',true],['const x=foo?.bar','const x=foo.bar','a.ts',false]];
+          for(const [a,b,f,want] of tests)if(equivalent(a,b,f)!==want)throw Error('Comparator self-test failed '+a);
+          console.log('P01_COMPARATOR_SELFTEST_PASS '+tests.length+' TypeScript '+ts.version);
+          fs.writeFileSync(target,patched);
           for(const file of allowed){
             const before=fs.readFileSync(file,'utf8');
             const opts=await prettier.resolveConfig(file);
             const after=await prettier.format(before,{...opts,filepath:file});
             if(/\.(ts|tsx)$/.test(file)){
-              if(signature(before,file)!==signature(after,file))throw Error('AST mismatch '+file);
+              if(!equivalent(before,after,file))throw Error('AST mismatch '+file);
               console.log('P01_AST_PASS '+file);
             }
             if(after!==before)fs.writeFileSync(file,after);
@@ -127,6 +145,19 @@ jobs:
           # Text patch evidence for connector review; base64 prevents log command interpretation.
           base64 -w 1800 "$RUNNER_TEMP/p01/patch.diff" | sed 's/^/P01PATCH|/'
           git diff --cached --stat
+          # Export exact staged text blobs, in bounded base64 chunks, for connector parity review.
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process';
+          const git=(...a)=>execFileSync('git',a);
+          const files=git('diff','--cached','--name-only','-z').toString('utf8').split('\0').filter(Boolean);
+          for(const file of files){
+            const sha=git('rev-parse',':'+file).toString().trim();
+            const b64=git('show',':'+file).toString('base64');
+            const chunks=b64.match(/.{1,1800}/g)??[''];
+            for(let i=0;i<chunks.length;i++)console.log(['P01_FILE',file,sha,i,chunks.length,chunks[i]].join('|'));
+          }
+          console.log('P01_FILE_EXPORT_COUNT '+files.length);
+          NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: p01-reviewed-patch
