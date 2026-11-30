@@ -1,4 +1,4 @@
-name: GITRA-PROD-P03-TOOLING-01
+name: GITRA-PROD-P03-TOOLING-RECOVERY
 
 on:
   push:
@@ -28,6 +28,31 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.22.0"
+      - name: Bootstrap exact isolated npm resolver
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.22.0
+          dir="$RUNNER_TEMP/p03-npm-11.12.1"
+          mkdir -p "$dir/bin"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
+          export NPM_TARBALL="$dir/npm.tgz"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
+          const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
+          if(actual!==expected)throw Error('npm tarball integrity mismatch');
+          console.log('P03_NPM_INTEGRITY_PASS '+actual);
+          NODE
+          tar -xzf "$dir/npm.tgz" -C "$dir"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("P03_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
+          ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
+          export PATH="$dir/bin:$PATH"
+          test "$(npm --version)" = 11.12.1
+          echo "P03_NPM_VERSION $(npm --version)"
+          echo "$dir/bin" >> "$GITHUB_PATH"
       - name: Resolve scoped dependencies and prove audit gates
         id: patch
         shell: bash
@@ -35,12 +60,12 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = a0150898161898271d090402ec0c2c34847da9a2
-          test "$(git rev-parse HEAD^^)" = 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3
-          test "$(git rev-parse 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3^{tree})" = b3a0e87d5dab20d5434195ee2ce9fa25b34b5836
+          test "$(git rev-parse HEAD^)" = 5962521534ac3839775aeed3a929039a00b78891
+          test "$(git rev-parse HEAD^^)" = c10a807ad1014154e43f3f31b711c1dc5fd20450
+          test "$(git rev-parse c10a807ad1014154e43f3f31b711c1dc5fd20450^{tree})" = b2a0094e654f9dce91ea29fd89fbb0ef99429eb2
           test "$(git rev-parse HEAD:package.json)" = 70dc24c9466237b79b58ffccb6d5209c44190dde
           test "$(git rev-parse HEAD:package-lock.json)" = 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4
-          test "$(git diff --name-status 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3 HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nM\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
+          test "$(git diff --name-status c10a807ad1014154e43f3f31b711c1dc5fd20450 HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nM\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
           test "$(git ls-files | wc -l)" -eq 595
           test -z "$(git status --porcelain)"
           test "$(node --version)" = v22.22.0
@@ -49,7 +74,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/p03"
           export AUDIT_DIR="$RUNNER_TEMP/p03"
           export P03_ALLOW='[".github/workflows/baseline-qa-01.yml","package.json","package-lock.json","notes/09-PRODUCTION-FORENSIC-FINDINGS.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/14-PHASE-01-EXACT-PATCH-PLAN.md","notes/15-P02-DEPENDENCY-AUDIT.md","notes/16-P03-DEPENDENCY-REMEDIATION.md"]'
-          test "$(npm --version)" = 10.9.4
+          test "$(npm --version)" = 11.12.1
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import {spawnSync,execFileSync} from 'node:child_process';
@@ -77,6 +102,9 @@ jobs:
             if(err)safe.push(err[0]);
             const code=line.match(/\b(?:ERESOLVE|EINTEGRITY|ETIMEDOUT|EAI_AGAIN|ECONNRESET|E404|EBADENGINE|ENOTFOUND)\b/);
             if(code)safe.push('npm error code '+code[0]);
+           // Collect only bounded package/range-shaped peer diagnostics, never raw config or URLs.
+           const detail=line.replace(/^\d+\s+(?:error|verbose|warn)\s+/,'').replace(/^npm (?:error|warn)\s+/,'').trim();
+           if(/^(?:While resolving:|Found:|Could not resolve dependency:|Conflicting peer dependency:|peer(?:Optional)?\s|dev\s|from\s)/.test(detail)&&detail.length<=240&&/^[A-Za-z0-9@/_.:~^*<>=| "'()+,-]+$/.test(detail)&&!/(?:https?:|token|password|secret|credential)/i.test(detail))safe.push('peer '+detail);
             const frame=line.match(/(?:node_modules\/)(@npmcli\/arborist\/[A-Za-z0-9_./-]+\.js:\d+:\d+|npm\/lib\/[A-Za-z0-9_./-]+\.js:\d+:\d+)/);
             if(frame)safe.push('resolver frame '+frame[1]);
            }
@@ -166,7 +194,7 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});
           const allowed=new Set(JSON.parse(process.env.P03_ALLOW));
-          for(const [against,permit] of [['HEAD',['M']],['9d89377e9c69244f3c9a11ad3c23cb9f62f013c3',['A','M']]]){
+          for(const [against,permit] of [['HEAD',['M']],['c10a807ad1014154e43f3f31b711c1dc5fd20450',['A','M']]]){
            const changed=git('diff','--cached','--name-status',against).trim().split('\n').filter(Boolean);
            for(const line of changed){const [status,p]=line.split('\t');if(!permit.includes(status)||!allowed.has(p))throw Error('Scope violation '+line);}
            console.log('P03_CHANGED '+JSON.stringify({against,changed}));
@@ -216,6 +244,31 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.22.0"
+      - name: Bootstrap exact isolated npm resolver
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.22.0
+          dir="$RUNNER_TEMP/p03-npm-11.12.1"
+          mkdir -p "$dir/bin"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
+          export NPM_TARBALL="$dir/npm.tgz"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
+          const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
+          if(actual!==expected)throw Error('npm tarball integrity mismatch');
+          console.log('P03_NPM_INTEGRITY_PASS '+actual);
+          NODE
+          tar -xzf "$dir/npm.tgz" -C "$dir"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("P03_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
+          ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
+          export PATH="$dir/bin:$PATH"
+          test "$(npm --version)" = 11.12.1
+          echo "P03_NPM_VERSION $(npm --version)"
+          echo "$dir/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: p03-reviewed-patch
