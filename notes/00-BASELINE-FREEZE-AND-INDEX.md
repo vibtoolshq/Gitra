@@ -1,5 +1,7 @@
 # 00 · Baseline Freeze & Forensic Documentation Index
 
+> **Canonical Git baseline (2026-11-30):** Start with [06-CANONICAL-BASELINE-FREEZE.md](06-CANONICAL-BASELINE-FREEZE.md). The workspace-based evidence below is preserved as historical evidence; repository identity, current verification status and continuation gates are governed by the canonical Git baseline.
+
 **Project:** `git-on-cloudflare` (Gitra) — v`0.1.0` (`package.json`)  
 **Freeze Timestamp:** `2026-11-30` (Post-Cycle 1 + `/repositories` Directory + Post-Cycle 2 Storage Workspace)  
 **Primary Canonical Report:** `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md` (**Start Here**)  

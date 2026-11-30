@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **Start here:** [Canonical Git baseline and continuation contract](notes/06-CANONICAL-BASELINE-FREEZE.md). Verify its source anchor and current HEAD before changing code; historical test results are not fresh CI acceptance.
+
 ## Purpose
 
 This repository is a Git Smart HTTP v2 server implemented on Cloudflare Workers with Durable Objects, R2, KV, React SSR, and a small amount of client-side hydration.
@@ -80,7 +82,7 @@ Write changes against the current source tree, not the docs alone. Some document
 - Language: TypeScript ESM, strict mode
 - UI: React 19 SSR via `react-dom/server`, client islands, Tailwind CSS v4, Vite
 - Storage: Durable Object storage, Durable Object SQLite via `drizzle-orm/durable-sqlite`, R2, KV
-- Routing: `itty-router`
+- Routing: `Hono`
 - Path alias: `@/*` maps to `src/*`
 - Formatting: Prettier only; no ESLint config is present
 
@@ -91,7 +93,7 @@ Write changes against the current source tree, not the docs alone. Some document
 - `src/worker/routes/admin.ts`: owner-authenticated admin JSON endpoints
 - `src/worker/routes/auth.ts`: auth UI and auth API endpoints
 - `src/worker/do/repo/repoDO.ts`: repository Durable Object — metadata authority, receive leases, compaction, and background work
-- `src/worker/do/repo/db/dal.ts`: the required access layer for SQLite-backed repo metadata
+- `src/worker/do/repo/db/dal/`: the required access layer for SQLite-backed repo metadata
 - `src/client/server/render.tsx` and `src/client/server/registry.tsx`: SSR view registration and rendering
 - `wrangler.jsonc`: bindings, vars, assets handling, compatibility date
 
@@ -99,7 +101,7 @@ Write changes against the current source tree, not the docs alone. Some document
 
 - `src/worker/routes/`: HTTP route registration and route handlers
 - `src/worker/do/repo/`: repository Durable Object, receive, compaction, idle cleanup, storage, DB
-- `src/worker/do/auth/`: authentication Durable Object
+- `src/worker/auth/`: authentication, session and PAT logic; the former AuthDurableObject was removed by Wrangler migration v3
 - `src/worker/git/core/`: low-level Git protocol parsing and object helpers
 - `src/worker/git/operations/`: fetch, read-path logic, streaming upload-pack implementation
 - `src/worker/git/pack/`: pack assembly, pack indexing, pack metadata helpers
@@ -117,7 +119,7 @@ Write changes against the current source tree, not the docs alone. Some document
 - Route order matters. `registerAuthRoutes(router)` must stay before `registerUiRoutes(router)` so `/auth` is not shadowed by `/:owner`.
 - The Worker owns HTML routing. `wrangler.jsonc` sets `assets.html_handling` to `"none"`; do not move page ownership into the assets layer by accident.
 - The repo Durable Object is the source of truth for a single repository. Keep refs/HEAD authority there.
-- SQLite access for repo metadata must go through `src/worker/do/repo/db/dal.ts`. Do not add ad hoc raw Drizzle queries in unrelated files.
+- SQLite access for repo metadata must go through `src/worker/do/repo/db/dal/`. Do not add ad hoc raw Drizzle queries in unrelated files.
 - `RepoDurableObject.fetch()` intentionally exposes only a small HTTP surface. Keep typed RPC methods as the default internal interface.
 - Receive uses a lease model: one active receive lease at a time, acquired via `beginReceive()` and committed via `finalizeReceive()`. Concurrent pushes receive `503 Retry-After: 10`.
 - Git fetch paths are streaming-sensitive. Avoid unnecessary buffering on upload-pack and pack assembly paths.

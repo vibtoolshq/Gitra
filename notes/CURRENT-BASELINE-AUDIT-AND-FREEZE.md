@@ -1,5 +1,7 @@
 # Current Baseline Forensic Audit & Freeze Report (`2026-11-30`)
 
+> **Canonical Git baseline (2026-11-30):** Start with [06-CANONICAL-BASELINE-FREEZE.md](06-CANONICAL-BASELINE-FREEZE.md). The workspace-based evidence below is preserved as historical evidence; repository identity, current verification status and continuation gates are governed by the canonical Git baseline.
+
 **Project:** `git-on-cloudflare` (Gitra) — v`0.1.0` (`package.json`)  
 **Baseline Freeze Date:** `2026-11-30` (Post-Cycle 1, Post-`/repositories` Directory, Post-Cycle 2 R2/S3 Storage Workspace)  
 **Audit Standard:** 100% verified directly from live workspace files (`src/`, `drizzle/`, `scripts/`, `public/`, `test/`, `wrangler*.jsonc`, `package.json`, `vite.config.ts`) and executed verification commands. Zero `.git` metadata exists in this workspace, so freeze integrity is anchored by exact file counts, schemas, route maps, and live verification gates.
