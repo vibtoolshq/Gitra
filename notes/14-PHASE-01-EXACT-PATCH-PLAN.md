@@ -109,3 +109,8 @@ No code patch, formatting or CI executed during planning. Type fix is proposed, 
 ## Approval and execution checkpoint
 
 Exact 32-path scope approved in current conversation. No code patch, formatter, generated type or CI execution completed. The execution ledger records the observed environment blocker and proposed recovery. Original sequence remains authoritative until amended approval; do not bypass STOP.
+
+
+## Recovery evidence amendment (not new execution authorization)
+
+Run 46457820353 generated ExecutionContext with waitUntil, passThroughOnException, exports, props, optional cache and tracing; no mapVirtualHost or abort. Exact future proposed patch removes both unsupported fallback members, not just mapVirtualHost, conditional on usage review and real typecheck. No speculative changes to tracing, types or other fields. P01-R01 comparator incorrectly includes SourceFile.text; require positive whitespace-equivalence and negative semantic-change self-tests with explicit identifier/literal AST comparison. Existing 32 paths unchanged. Preparation FAILED before output; no source change, no derived tree. Stop after authorized one run; require explicit revised recovery approval. No P02.

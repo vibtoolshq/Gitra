@@ -92,3 +92,26 @@ Preserve example files; use git check-ignore with synthetic paths, no real secre
 ## Release evidence boundaries
 
 P06 isolated browser/real Git/Free-Paid/queue matrix, P07 approved disposable staging external storage/backup-restore/security, P08 final release acceptance. No new confirmed defect inferred from an unrun test. Historical fixes stay historical until regression evidence. All code examples proposed only, not validated patches. No full security audit, fresh install or live probes in this planning operation.
+
+
+## P01 recovery — terminal evidence (2026-11-30 16:06:04 UTC / 22:06:04 Asia/Dhaka)
+
+**FAILED preparation; no source publication; P01 NOT ACCEPTED.** [Run 46457820353](https://github.com/vibtoolshq/Gitra/actions/runs/46457820353), attempt 1, trigger SHA `cd78525d7e8e0b82fa96ef2b799ae3df5bad3de5`, tree `ddf7297d50fff32f924869c035d3f4bfb94e818a`, approved checkpoint `f3c9d95ebc5f69076378de315641c2acef2eafd0`. Scope approval committed first at ec914207f96b0c1ab06568faeb5921bca1e30b16. Run used pinned GitHub-hosted Ubuntu 24.04, Node 22.22.0, npm ci PASS (146 packages added/147 audited; same aggregate 13 high/6 moderate). Wrangler 4.90.1 types generation PASS. Prepare job 141985517486 FAILED exit 1; dependent qualification job 141985886535 SKIPPED (matrix not expanded). No artifact, no derived tree, no published patch, no fresh format/typecheck/build/test/dry-run result. Prior 500 PASS/1 SKIP is historical run 46448511542 only.
+
+### Exact new generated type proof
+
+```ts
+interface ExecutionContext<Props = unknown> {
+    waitUntil(promise: Promise<any>): void;
+    passThroughOnException(): void;
+    readonly exports: Cloudflare.Exports;
+    readonly props: Props;
+    cache?: CacheContext;
+    tracing?: Tracing;
+}
+```
+
+Observed at 16:06:01 UTC in prepare logs. Both mapVirtualHost and abort absent; tracing optional. git grep mapVirtualHost -- src found only resolve/index.ts:659. The previous proposed removal of mapVirtualHost alone is insufficient as a complete contract repair; abort is also unsupported by the generated interface. A future approval should authorize removal of both exact fallback members only, retaining tracing and other fields, after checking abort usage of the context and confirming typecheck. No claim of a reproduced second compiler error: tsc did not run in this attempt.
+
+
+P01-R01: preparation harness AST comparator defect, see execution ledger. No source patch accepted.

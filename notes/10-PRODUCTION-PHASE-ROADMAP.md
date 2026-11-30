@@ -22,3 +22,8 @@ P02/P03 exact advisory version and code patch cannot be known until P02 evidence
 ## P01 status update
 
 Approved P01 stopped before source changes because locked formatter and generated type tooling were unavailable in the isolated container. No new CI run. See execution ledger; P02 remains pending.
+
+
+## P01 recovery status
+
+One approved recovery run 46457820353 terminal FAILED during preparation. P01 remains unaccepted; no regression run or published source patch. Generated type evidence and harness RCA in execution ledger. P02–P08 not started.

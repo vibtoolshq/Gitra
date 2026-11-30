@@ -21,3 +21,8 @@ Historical F-01–F-21 and S-01–S-08 implementation reported complete; do not 
 ## P01 preflight update
 
 P01 approved but BLOCKED before application changes or CI. Existing source and runtime behavior unchanged; previous CI evidence is still the latest. QA-F01/F02 remain OPEN, QA-F03 and CF-02 remain OPEN. No feature added. See execution ledger for exact tooling evidence and recovery proposal.
+
+
+## P01 recovery outcome
+
+Run 46457820353 terminal FAILED in patch preparation; no artifact/derived tree, no source publication. Application source, tests, UI, dependencies and configuration unchanged. Type generation PASS but tsc/build/regression/dry-run NOT RUN. Previous QA evidence remains historical. QA-F01/F02 OPEN; P01-R01 harness defect OPEN; 0/8 accepted phases. See ledger.
