@@ -1,6 +1,6 @@
 # Gitra — P03 compatible dependency security remediation
 
-Status: RECOVERY-01 runtime remediation ACCEPTED; TOOLING-01 FAILED; P03 tooling remediation pending. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
+Status: RECOVERY-01 runtime remediation ACCEPTED; TOOLING-RECOVERY resolver operation PASS, scope gate FAIL; P03 tooling remediation pending. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
 
 ## Scope Lock
 
@@ -143,3 +143,88 @@ No new tooling version qualified or published. Existing package.json blob 70dc24
 ## TOOLING-RECOVERY approved scope
 
 User authorized one isolated recovery run at `c10a807ad1014154e43f3f31b711c1dc5fd20450` / `b2a0094e654f9dce91ea29fd89fbb0ef99429eb2`. Existing ten-path allowlist unchanged. Node 22.22.0; use npm 11.12.1 exclusively for resolution/install/audit/qualification, bootstrapped in runner temp directory with official registry tarball SHA-512 verified before extraction and execution. Independent registry metadata: https://registry.npmjs.org/npm/11.12.1, engine ^20.17.0 || >=22.9.0, integrity sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==. No global install or npm manifest entry. Keep accepted runtime pins and all unrelated/deferred lock entries. Direct exact Vite 8.1.6/Vitest 4.1.12, matching companions and compatible declared transitive targets, no temporary root pins, overrides, force or peer bypass. Verify fresh audits, scope, peer integrity, same-tree full regression. Capture bounded sanitized peer/resolver diagnostics (package names, ranges, stack, exit; no raw environment, tokens or configuration), stop on failed mandatory gate. Preserve previous failed runs and runtime accepted anchor. No new branch/PR, app/test/UI changes, RDP, merge, deployment or P04. No retry or fallback resolver. Publish only terminal PASS tree with connector parity; evidence-only notes follow. Residual tooling findings require explicit disposition.
+
+## TOOLING-RECOVERY terminal evidence — resolver fixed for observed operation, candidate rejected
+
+P03 TOOLING-RECOVERY FAILED scope gate / NOT ACCEPTED; npm resolver mitigation PASS, runtime RECOVERY-01 remains ACCEPTED. [Run 46471166455](https://github.com/vibtoolshq/Gitra/actions/runs/46471166455), attempt 1, terminal failure 2026-11-30 17:15:30 UTC / 23:15:30 Asia/Dhaka. Hash-verified npm 11.12.1 resolved Vite 8.1.6/Vitest 4.1.12 without edgesOut crash, but selected PostCSS 8.5.34, Nanoid 3.3.20, source-map-js 1.3.0 instead of approved exact targets. Gate stopped before lock-scope completion, fresh audit/install/regression or publication. Independent baseline ancestry review found shared frozen @emnapi/runtime 1.10.0 → 1.11.1. No published dependency changes. Prior runtime 0/full 18 (12 high, 6 moderate) audit and 500 PASS/1 SKIP remain latest accepted evidence. QA-F03 tooling OPEN; CF-02 BLOCKED; P04 not started; production NO-GO.
+
+- Approved baseline c10a807ad1014154e43f3f31b711c1dc5fd20450 / b2a0094e654f9dce91ea29fd89fbb0ef99429eb2; Scope Lock 5962521534ac3839775aeed3a929039a00b78891. Trigger fde96f69a29b32c943de6a0c9cd6efd4670a4f82 / 9c17206a48931c8d8ae5a7175308c703c6e05d1d.
+- [Prepare job 142033098698](https://github.com/vibtoolshq/Gitra/actions/runs/46471166455/job/142033098698) FAIL; dependent job 142033411008 SKIPPED (matrix not expanded). Ubuntu 24.04, Node 22.22.0; npm 11.12.1 registry SHA-512 verified before extraction, actual version and engine PASS. No global install or project npm entry.
+- Direct command npm install --save-dev --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund vite@8.1.6 vitest@4.1.12 exit 0. Conditional normal npm update --package-lock-only --ignore-scripts --no-audit --no-fund postcss nanoid source-map-js exit 0; same version summary. Both emitted exact manifest pins and 40 changed lock entries including root (39 non-root). No resolver exception, no ERESOLVE in observed operations. Prior null-parent crash mitigation succeeded for this operation, not full graph acceptance.
+- Actual failure at 17:15:25 UTC: `Error: Target version mismatch postcss`. Exact target gate checked before final scope guard, install, peer integrity, audit and regression. The normal npm update cannot select an earlier exact candidate merely because it was listed as a target; the agent's conditional strategy did not account for newer registry selections. No candidate patch/tree artifact. [Diagnostic artifact 15403106994](https://github.com/vibtoolshq/Gitra/actions/runs/46471166455/artifacts/15403106994), 2042 bytes, GitHub reported SHA-256 01f714387228d180746cb0064c1fecc63defe2755fdedb33df0473e1921e5bfe. Raw archive not independently downloaded; terminal log summary verified.
+
+| Package | Approved target | Resolved candidate |
+| --- | --- | --- |
+| vite | 8.1.6 | 8.1.6 |
+| vitest | 4.1.12 | 4.1.12 |
+| postcss | 8.5.23 | 8.5.34 |
+| nanoid | 3.3.18 | 3.3.20 |
+| source-map-js | 1.2.2 | 1.3.0 |
+
+### Exact observed candidate lock versions (NOT published)
+
+| Lock path | Before | Candidate |
+| --- | --- | --- |
+| `node_modules/@emnapi/core` | 1.10.0 | 1.11.1 |
+| `node_modules/@emnapi/runtime` | 1.10.0 | 1.11.1 |
+| `node_modules/@emnapi/wasi-threads` | 1.2.1 | 1.2.2 |
+| `node_modules/@napi-rs/wasm-runtime` | 1.1.4 | 1.1.6 |
+| `node_modules/@oxc-project/types` | 0.129.0 | 0.139.0 |
+| `node_modules/@rolldown/binding-android-arm64` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-darwin-arm64` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-darwin-x64` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-freebsd-x64` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-arm-gnueabihf` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-arm64-gnu` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-arm64-musl` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-ppc64-gnu` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-s390x-gnu` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-x64-gnu` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-linux-x64-musl` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-openharmony-arm64` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-wasm32-wasi` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-win32-arm64-msvc` | 1.0.0 | 1.1.8 |
+| `node_modules/@rolldown/binding-win32-x64-msvc` | 1.0.0 | 1.1.8 |
+| `node_modules/@tybys/wasm-util` | 0.10.2 | 0.10.5 |
+| `node_modules/@types/estree` | 1.0.9 | 1.0.11 |
+| `node_modules/@vitest/expect` | 4.1.6 | 4.1.12 |
+| `node_modules/@vitest/mocker` | 4.1.6 | 4.1.12 |
+| `node_modules/@vitest/pretty-format` | 4.1.6 | 4.1.12 |
+| `node_modules/@vitest/runner` | 4.1.6 | 4.1.12 |
+| `node_modules/@vitest/snapshot` | 4.1.6 | 4.1.12 |
+| `node_modules/@vitest/spy` | 4.1.6 | 4.1.12 |
+| `node_modules/@vitest/utils` | 4.1.6 | 4.1.12 |
+| `node_modules/chai` | 6.2.2 | 6.3.0 |
+| `node_modules/nanoid` | 3.3.12 | 3.3.20 |
+| `node_modules/picomatch` | 4.0.4 | 4.0.7 |
+| `node_modules/postcss` | 8.5.14 | 8.5.34 |
+| `node_modules/rolldown` | 1.0.0 | 1.1.8 |
+| `node_modules/rolldown/node_modules/@rolldown/pluginutils` | 1.0.0 | 1.1.1 |
+| `node_modules/source-map-js` | 1.2.1 | 1.3.0 |
+| `node_modules/tinyglobby` | 0.2.16 | 0.2.17 |
+| `node_modules/vite` | 8.0.12 | 8.1.6 |
+| `node_modules/vitest` | 4.1.6 | 4.1.12 |
+
+### Read-only post-failure compatibility review
+
+Official exact registry metadata retrieved independently: [PostCSS 8.5.34](https://registry.npmjs.org/postcss/8.5.34) declares nanoid ^3.3.20, source-map-js ^1.2.4, picocolors ^1.1.1; Node ^10 || ^12 || >=14. [Nanoid 3.3.20](https://registry.npmjs.org/nanoid/3.3.20) and [source-map-js 1.3.0](https://registry.npmjs.org/source-map-js/1.3.0) exist, have integrity metadata, satisfy those declared ranges and Node 22.22.0; Tailwind node 4.3.0 declares source-map-js ^1.2.1. This is registry metadata compatibility, not successful peer install, audit or test proof. Do not infer security from version ordering alone. The earlier approved exact targets cannot satisfy the new PostCSS declared ranges together.
+
+A second blocker is independently demonstrated by intersecting the observed 39 non-root changed paths with the immutable baseline dependency/optional dependency closure of Cloudflare, Drizzle, tsx and production roots. Intersection: `node_modules/@emnapi/runtime` 1.10.0 → 1.11.1, reached by @cloudflare/vite-plugin, @cloudflare/vitest-pool-workers and Wrangler via sharp's optional wasm dependency. Baseline @img/sharp-wasm32 0.34.5 declares @emnapi/runtime ^1.7.0; Tailwind oxide-wasm32-wasi 4.3.0 declares @emnapi/core/runtime ^1.10.0. [Rolldown binding wasm32 1.1.8](https://registry.npmjs.org/@rolldown%2Fbinding-wasm32-wasi/1.1.8) requires exact @emnapi/core and @emnapi/runtime 1.11.1 and @napi-rs/wasm-runtime 1.1.6. [Rolldown 1.1.8](https://registry.npmjs.org/rolldown/1.1.8) declares Node ^20.19.0 || >=22.12.0. [@emnapi/runtime 1.11.1](https://registry.npmjs.org/@emnapi%2Fruntime/1.11.1) declares tslib ^2.4.0. Shared range compatibility alone does not waive the frozen subtree requirement. The final candidate lock content was not exported; the intersection is based on observed version changes and baseline ancestry, not a complete independent candidate-lock verification.
+
+### Recommended next decision (no execution)
+
+Avoid another blind CI loop. Either explicitly defer incompatible tooling updates with documented residual risk (no production acceptance, retain QA-F03 OPEN), or authorize a narrow evidence-backed scope amendment to qualify the observed normal resolver selections: exact Vite 8.1.6/Vitest 4.1.12, PostCSS 8.5.34/Nanoid 3.3.20/source-map-js 1.3.0 and declared closure in the table, with explicit shared @emnapi/runtime 1.11.1 exception only after validating every parent edge including Cloudflare optional wasm usage. All other frozen paths unchanged; no override, forced downgrade, broad lock rebuild, app/test/UI changes. One additional run only if approved, npm 11.12.1 verified in runner, fresh exact lock/peer/integrity audit, full/runtime advisory classification, full regression and exact tree publication. Reject new unrelated changes, new vulnerability findings or failed mandatory gates. Candidate drift must STOP, not silently expand scope. Consider separately approved platform qualification for optional native/wasm packages; prior Linux-only regression does not prove all platform behavior. No claim of full tooling closure.
+
+| Gate | Result |
+| --- | --- |
+| Baseline / scope preflight | PASS |
+| Verified npm 11.12.1 bootstrap | PASS |
+| Direct and conditional transitive resolver exit | PASS |
+| Exact transitive version gate | FAIL |
+| Final lock scope / npm ci / peer integrity | NOT RUN |
+| Fresh full/runtime audit | NOT RUN |
+| Format/typecheck/build/full regression/dry-run | NOT RUN / SKIPPED |
+| Derived tree publication | NOT RUN |
+| Independent repository parity | PASS |
+
+Manifest and lock remain accepted runtime blobs 70dc24c9466237b79b58ffccb6d5209c44190dde / 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4. No application, test, UI or dependency changes published, no additional CI, RDP, new branch/PR, main merge or deployment. Only approved workflow and Markdown changes. Evidence-only notes not newly format-tested. Two of eight phase deliverables completed; P03 partial. P04 prohibited.

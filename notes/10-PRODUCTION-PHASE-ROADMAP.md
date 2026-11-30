@@ -56,3 +56,9 @@ Next: separately approved P03 tooling continuation, exact candidates and gates i
 P03 TOOLING-01 FAILED / NOT ACCEPTED; runtime RECOVERY-01 remains ACCEPTED. [Run 46469832046](https://github.com/vibtoolshq/Gitra/actions/runs/46469832046), attempt 1, terminal failure 2026-11-30 17:08:26 UTC / 23:08:26 Asia/Dhaka. npm 10.9.4 Arborist null-parent dereference during direct Vite/Vitest lock resolution; manifest and lock unchanged, no derived tree or qualified tooling patch. Prior runtime 0/full 18 (12 high, 6 moderate) audit and 500 PASS/1 SKIP remain latest accepted evidence. QA-F03 tooling OPEN; CF-02 BLOCKED; P04 not started; production NO-GO.
 
 Proposed same-phase recovery: isolated npm 11.12.1 resolver with source-verified null-parent guard, subject to explicit approval and same qualification gates. See note 16. No P04.
+
+## P03 TOOLING-RECOVERY result
+
+P03 TOOLING-RECOVERY FAILED scope gate / NOT ACCEPTED; npm resolver mitigation PASS, runtime RECOVERY-01 remains ACCEPTED. [Run 46471166455](https://github.com/vibtoolshq/Gitra/actions/runs/46471166455), attempt 1, terminal failure 2026-11-30 17:15:30 UTC / 23:15:30 Asia/Dhaka. Hash-verified npm 11.12.1 resolved Vite 8.1.6/Vitest 4.1.12 without edgesOut crash, but selected PostCSS 8.5.34, Nanoid 3.3.20, source-map-js 1.3.0 instead of approved exact targets. Gate stopped before lock-scope completion, fresh audit/install/regression or publication. Independent baseline ancestry review found shared frozen @emnapi/runtime 1.10.0 → 1.11.1. No published dependency changes. Prior runtime 0/full 18 (12 high, 6 moderate) audit and 500 PASS/1 SKIP remain latest accepted evidence. QA-F03 tooling OPEN; CF-02 BLOCKED; P04 not started; production NO-GO.
+
+Read note 16 for exact 39 candidate dependency paths and shared deferred dependency exception. No further run until explicit decision; no P04.
