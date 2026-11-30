@@ -1,4 +1,4 @@
-name: GITRA-BASELINE-QA-01
+name: GITRA-PROD-P01-RECOVERY
 
 on:
   push:
@@ -13,46 +13,136 @@ permissions:
 env:
   CI: "true"
   WRANGLER_SEND_METRICS: "false"
-  BASELINE: a14fa71f3b9a603a4e79fd76b08d666ecbebf114
-  BASELINE_TREE: 99aa57bf45ab39ee5666891423e75b7b7e24a67c
 
 jobs:
-  identity:
+  prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
+    outputs:
+      tree: ${{ steps.patch.outputs.tree }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify source identity and scope
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.22.0"
+      - name: Prepare and prove scoped patch
+        id: patch
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse "$BASELINE^{tree}")" = "$BASELINE_TREE"
-          test "$(git rev-parse HEAD^)" = "71ab10d184316c3faf7a20ccb8ccf519e9f5795a"
-          test "$(git rev-parse HEAD^^)" = "$BASELINE"
-          test "$(git ls-tree -r --name-only "$BASELINE" | wc -l)" -eq 584
-          expected="$(printf 'A\t.github/workflows/baseline-qa-01.yml\nA\tnotes/07-BASELINE-QA-01.md')"
-          actual="$(git diff --name-status "$BASELINE" HEAD)"
-          printf '%s\n' "$actual"
-          test "$actual" = "$expected"
-          test "$(git ls-files | wc -l)" -eq 586
+          test "$(git rev-parse HEAD^)" = "ec914207f96b0c1ab06568faeb5921bca1e30b16"
+          test "$(git rev-parse HEAD^^)" = "f3c9d95ebc5f69076378de315641c2acef2eafd0"
+          test "$(git rev-parse "f3c9d95ebc5f69076378de315641c2acef2eafd0^{tree}")" = "df9b95877761fdb869a3248815dbff987a570bd3"
+          test "$(git rev-parse "a14fa71f3b9a603a4e79fd76b08d666ecbebf114^{tree}")" = "99aa57bf45ab39ee5666891423e75b7b7e24a67c"
+          test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
+          test "$(git ls-files | wc -l)" -eq 593
           test -z "$(git status --porcelain)"
-          git rev-parse HEAD HEAD^{tree}
-          echo "SCOPE_PARITY_PASS"
+          test "$(git diff --name-only "f3c9d95ebc5f69076378de315641c2acef2eafd0" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/baseline-qa-01.yml notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md)"
+          git diff --name-status "f3c9d95ebc5f69076378de315641c2acef2eafd0" HEAD
+          node --version
+          test "$(node --version)" = v22.22.0
+          npm --version
+          npm ci
+          test -z "$(git status --porcelain)"
+          npm run types:generate
+          export P01_ALLOW='["notes/06-CANONICAL-BASELINE-FREEZE.md","notes/07-BASELINE-QA-01.md","notes/STORAGE-FORENSIC-AUDIT-REPORT.md","src/client/components/UserSettingsLayout.tsx","src/client/islands/admin-settings.tsx","src/client/islands/admin-storage/AccountFormModal.tsx","src/client/islands/admin-storage/AccountsSection.tsx","src/client/islands/admin-storage/AnalysisSection.tsx","src/client/islands/owner-profile.tsx","src/client/islands/repo-admin/useRepoAdminActions.ts","src/client/islands/system-admin/RepositoriesSection.tsx","src/shared/admin/panel.ts","src/shared/branding.ts","src/shared/slugs.ts","src/shared/storage/accounts.ts","src/worker/auth/pat.ts","src/worker/auth/session.ts","src/worker/db/d1/dal/tokens.ts","src/worker/git/commitFile.ts","src/worker/routes/adminStorage.ts","src/worker/routes/git.ts","src/worker/routes/hono.ts","src/worker/storage/crypto.ts","notes/08-PRODUCTION-BASELINE-FREEZE.md","notes/09-PRODUCTION-FORENSIC-FINDINGS.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/14-PHASE-01-EXACT-PATCH-PLAN.md","src/worker/git/pack/indexer/resolve/index.ts",".github/workflows/baseline-qa-01.yml"]'
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import ts from 'typescript';
+          import {execFileSync} from 'node:child_process';
+          import prettier from 'prettier';
+          const target='src/worker/git/pack/indexer/resolve/index.ts';
+          const workflow='.github/workflows/baseline-qa-01.yml';
+          const allowed=JSON.parse(process.env.P01_ALLOW);
+          const original=fs.readFileSync(target,'utf8');
+          const generated=ts.createSourceFile('worker-configuration.d.ts',fs.readFileSync('worker-configuration.d.ts','utf8'),ts.ScriptTarget.Latest,true);
+          const interfaces=[];
+          function find(n){if(ts.isInterfaceDeclaration(n)&&n.name.text==='ExecutionContext')interfaces.push(n);ts.forEachChild(n,find);}
+          find(generated);
+          if(!interfaces.length)throw Error('ExecutionContext interface missing');
+          console.log('P01_GENERATED_INTERFACE');
+          for(const i of interfaces)console.log(i.getText(generated));
+          const members=new Set(interfaces.flatMap(i=>i.members.map(m=>m.name?.getText(generated))));
+          console.log('P01_CONTEXT_MEMBERS '+JSON.stringify([...members]));
+          if(members.has('mapVirtualHost'))throw Error('Expected absent member now exists');
+          const refs=execFileSync('git',['grep','-n','mapVirtualHost','--','src'],{encoding:'utf8'}).trim().split('\n');
+          console.log('P01_MAP_REFERENCES '+JSON.stringify(refs));
+          if(refs.length!==1||!refs[0].startsWith(target+':'))throw Error('Unexpected production mapVirtualHost usage');
+          const needle='      mapVirtualHost() {\n        return "";\n      },\n';
+          if(original.split(needle).length!==2)throw Error('Exact target mismatch');
+          const patched=original.replace(needle,'');
+          fs.writeFileSync(target,patched);
+          function signature(text,file){
+            const src=ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true,file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
+            if(src.parseDiagnostics.length)throw Error('Parse failure '+file);
+            function visit(n){
+              if(ts.isParenthesizedExpression(n)||ts.isParenthesizedTypeNode(n))return visit(n.expression??n.type);
+              const children=[];ts.forEachChild(n,c=>{children.push(visit(c));});
+              let val=typeof n.text==='string'?n.text:undefined;
+              if(ts.isJsxText(n)) val=val?.split(/\r?\n/).map((v,i,arr)=>i===0?v.trimEnd():i===arr.length-1?v.trimStart():v.trim()).filter(Boolean).join(' ');
+              return [n.kind,val,children];
+            }
+            return JSON.stringify(visit(src));
+          }
+          for(const file of allowed){
+            const before=fs.readFileSync(file,'utf8');
+            const opts=await prettier.resolveConfig(file);
+            const after=await prettier.format(before,{...opts,filepath:file});
+            if(/\.(ts|tsx)$/.test(file)){
+              if(signature(before,file)!==signature(after,file))throw Error('AST mismatch '+file);
+              console.log('P01_AST_PASS '+file);
+            }
+            if(after!==before)fs.writeFileSync(file,after);
+          }
+          console.log('P01_EXACT_PATCH_ONLY '+target);
+          NODE
+          # Type generation is pinned to the lockfile. Stop on any further type incompatibility.
+          ./node_modules/.bin/tsc -p test/tsconfig.json --noEmit
+          npm run format:check
+          git diff --check
+          git add -- $(node -e 'process.stdout.write(JSON.parse(process.env.P01_ALLOW).join(" "))')
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process';
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});
+          const allowed=new Set(JSON.parse(process.env.P01_ALLOW));
+          const changed=git('diff','--cached','--name-status').trim().split('\n').filter(Boolean);
+          if(!changed.length)throw Error('Empty patch');
+          for(const line of changed){const [status,p]=line.split('\t');if(status!=='M'||!allowed.has(p))throw Error('Scope violation '+line);}
+          const cumulative=git('diff','--cached','--name-status','a14fa71f3b9a603a4e79fd76b08d666ecbebf114').trim().split('\n').filter(Boolean);
+          for(const line of cumulative){const [status,p]=line.split('\t');if(!['A','M'].includes(status)||!allowed.has(p))throw Error('Cumulative scope violation '+line);}
+          console.log('P01_CHANGED '+JSON.stringify(changed));
+          console.log('P01_CUMULATIVE '+JSON.stringify(cumulative));
+          NODE
+          test -z "$(git diff --name-only)"
+          mkdir -p "$RUNNER_TEMP/p01"
+          git diff --cached --binary --full-index > "$RUNNER_TEMP/p01/patch.diff"
+          git write-tree > "$RUNNER_TEMP/p01/tree.txt"
+          echo "tree=$(cat "$RUNNER_TEMP/p01/tree.txt")" >> "$GITHUB_OUTPUT"
+          echo "P01_DERIVED_TREE $(cat "$RUNNER_TEMP/p01/tree.txt")"
+          sha256sum "$RUNNER_TEMP/p01/patch.diff"
+          # Text patch evidence for connector review; base64 prevents log command interpretation.
+          base64 -w 1800 "$RUNNER_TEMP/p01/patch.diff" | sed 's/^/P01PATCH|/'
+          git diff --cached --stat
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: p01-reviewed-patch
+          path: ${{ runner.temp }}/p01/
+          if-no-files-found: error
+          retention-days: 7
 
   qualification:
-    needs: identity
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         lane: [static, unit-node, auth, worker-a, worker-b, worker-c]
-    name: QA / ${{ matrix.lane }}
+    name: P01 / ${{ matrix.lane }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -60,6 +150,22 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.22.0"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: p01-reviewed-patch
+          path: ${{ runner.temp }}/p01
+      - name: Apply and verify qualified tree
+        env:
+          EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git apply --index "$RUNNER_TEMP/p01/patch.diff"
+          test "$(git write-tree)" = "$EXPECTED_TREE"
+          test "$(cat "$RUNNER_TEMP/p01/tree.txt")" = "$EXPECTED_TREE"
+          git diff --exit-code
+          echo "P01_TEST_TREE $EXPECTED_TREE"
       - name: Install locked dependencies
         id: install
         shell: bash
@@ -73,7 +179,8 @@ jobs:
           git --version
           npm ci
           git diff --exit-code
-          test -z "$(git status --porcelain)"
+          test "$(git write-tree)" = "${{ needs.prepare.outputs.tree }}"
+          test -z "$(git ls-files --others --exclude-standard)"
       - name: Format check
         if: matrix.lane == 'static' && steps.install.outcome == 'success'
         run: npm run format:check
@@ -153,4 +260,5 @@ jobs:
         shell: bash
         run: |
           git diff --exit-code
-          test -z "$(git status --porcelain)"
+          test "$(git write-tree)" = "${{ needs.prepare.outputs.tree }}"
+          test -z "$(git ls-files --others --exclude-standard)"
