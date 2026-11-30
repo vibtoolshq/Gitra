@@ -1,4 +1,4 @@
-name: GITRA-PROD-P03-RECOVERY-01
+name: GITRA-PROD-P03-TOOLING-01
 
 on:
   push:
@@ -35,12 +35,12 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 031001c37661edca9b741916d75864d20e8839a3
-          test "$(git rev-parse HEAD^^)" = 2e2e3b387494454ad662a83c9c2ca094793146d2
-          test "$(git rev-parse 2e2e3b387494454ad662a83c9c2ca094793146d2^{tree})" = e171119e31291de80b38e5f2fa8a2f97cb657e2d
-          test "$(git rev-parse HEAD:package.json)" = 6c6ffa4bd2637262e7080a371a5145b89d5e2314
-          test "$(git rev-parse HEAD:package-lock.json)" = 928d3ca20d8b1b81609d388c9ab8fad85e4f3b7f
-          test "$(git diff --name-status 2e2e3b387494454ad662a83c9c2ca094793146d2 HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nM\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
+          test "$(git rev-parse HEAD^)" = a0150898161898271d090402ec0c2c34847da9a2
+          test "$(git rev-parse HEAD^^)" = 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3
+          test "$(git rev-parse 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3^{tree})" = b3a0e87d5dab20d5434195ee2ce9fa25b34b5836
+          test "$(git rev-parse HEAD:package.json)" = 70dc24c9466237b79b58ffccb6d5209c44190dde
+          test "$(git rev-parse HEAD:package-lock.json)" = 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4
+          test "$(git diff --name-status 9d89377e9c69244f3c9a11ad3c23cb9f62f013c3 HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nM\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
           test "$(git ls-files | wc -l)" -eq 595
           test -z "$(git status --porcelain)"
           test "$(node --version)" = v22.22.0
@@ -57,33 +57,40 @@ jobs:
           const dir=process.env.AUDIT_DIR;
           const logDir=path.join(process.env.RUNNER_TEMP,'p03-npm-debug');
           fs.mkdirSync(logDir,{recursive:true});
-          const args=['install','--package-lock-only','--save-exact','--ignore-scripts','--no-audit','--no-fund','hono@4.13.16','zod@4.6.6'];
-          const result=spawnSync('npm',args,{encoding:'utf8',maxBuffer:16*1024*1024,timeout:180000,env:{...process.env,npm_config_logs_dir:logDir,npm_config_loglevel:'verbose'}});
-          const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
-          const oldLock=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
-          const newLock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const changes=[];
-          for(const k of new Set([...Object.keys(oldLock.packages),...Object.keys(newLock.packages)])){
-           if(JSON.stringify(oldLock.packages[k])!==JSON.stringify(newLock.packages[k]))changes.push({path:k,before:oldLock.packages[k]?.version??null,after:newLock.packages[k]?.version??null});
+          const before=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
+          const common=['--package-lock-only','--ignore-scripts','--no-audit','--no-fund'];
+          function resolve(args,label){
+           const result=spawnSync('npm',args,{encoding:'utf8',maxBuffer:32*1024*1024,timeout:180000,env:{...process.env,npm_config_logs_dir:logDir,npm_config_loglevel:'verbose'}});
+           const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
+           const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+           const changes=[];
+           for(const k of new Set([...Object.keys(before.packages),...Object.keys(lock.packages)])){
+            if(JSON.stringify(before.packages[k])!==JSON.stringify(lock.packages[k]))changes.push({path:k,before:before.packages[k]?.version??null,after:lock.packages[k]?.version??null});
+           }
+           const summary={label,args,exit:result.status,signal:result.signal,errorType:result.error?.name??null,manifest:{vite:manifest.devDependencies.vite,vitest:manifest.devDependencies.vitest,hono:manifest.dependencies.hono,zod:manifest.dependencies.zod},changes};
+           fs.writeFileSync(path.join(dir,'resolution-'+label+'.json'),JSON.stringify(summary,null,2));
+           console.log('P03_RESOLUTION '+JSON.stringify(summary));
+           const raw=[result.stderr??'',...fs.readdirSync(logDir).filter(x=>x.endsWith('.log')).map(x=>fs.readFileSync(path.join(logDir,x),'utf8'))].join('\n');
+           const safe=[];
+           for(const line of raw.split('\n')){
+            const err=line.match(/Cannot read properties of (?:null|undefined) \(reading '[A-Za-z0-9_$]+'\)/);
+            if(err)safe.push(err[0]);
+            const code=line.match(/\b(?:ERESOLVE|EINTEGRITY|ETIMEDOUT|EAI_AGAIN|ECONNRESET|E404|EBADENGINE|ENOTFOUND)\b/);
+            if(code)safe.push('npm error code '+code[0]);
+            const frame=line.match(/(?:node_modules\/)(@npmcli\/arborist\/[A-Za-z0-9_./-]+\.js:\d+:\d+|npm\/lib\/[A-Za-z0-9_./-]+\.js:\d+:\d+)/);
+            if(frame)safe.push('resolver frame '+frame[1]);
+           }
+           const sanitized=[...new Set(safe)].slice(0,80);
+           fs.writeFileSync(path.join(dir,'resolver-'+label+'-sanitized.txt'),sanitized.join('\n')+'\n');
+           for(const line of sanitized)console.log('P03_RESOLVER_DIAGNOSTIC '+line);
+           if(result.status!==0||result.error||result.signal)throw Error('Tooling lock resolution failed '+label+' '+result.status);
+           return lock;
           }
-          const summary={args,exit:result.status,signal:result.signal,errorType:result.error?.name??null,manifest:{hono:manifest.dependencies.hono,zod:manifest.dependencies.zod},changes};
-          fs.writeFileSync(path.join(dir,'resolution-summary.json'),JSON.stringify(summary,null,2));
-          console.log('P03_RESOLUTION '+JSON.stringify(summary));
-          const safe=[];
-          const raw=[result.stderr??'',...fs.readdirSync(logDir).filter(x=>x.endsWith('.log')).map(x=>fs.readFileSync(path.join(logDir,x),'utf8'))].join('\n');
-          for(const line of raw.split('\n')){
-           const err=line.match(/Cannot read properties of (?:null|undefined) \(reading '[A-Za-z0-9_$]+'\)/);
-           if(err)safe.push(err[0]);
-           const code=line.match(/\b(?:ERESOLVE|EINTEGRITY|ETIMEDOUT|EAI_AGAIN|ECONNRESET|E404|EBADENGINE|ENOTFOUND)\b/);
-           if(code)safe.push('npm error code '+code[0]);
-           const frame=line.match(/(?:node_modules\/)(@npmcli\/arborist\/[A-Za-z0-9_./-]+\.js:\d+:\d+|npm\/lib\/[A-Za-z0-9_./-]+\.js:\d+:\d+)/);
-           if(frame)safe.push('resolver frame '+frame[1]);
-          }
-          const sanitized=[...new Set(safe)].slice(0,80);
-          fs.writeFileSync(path.join(dir,'resolver-sanitized.txt'),sanitized.join('\n')+'\n');
-          for(const line of sanitized)console.log('P03_RESOLVER_DIAGNOSTIC '+line);
-          if(result.status!==0||result.error||result.signal)throw Error('Runtime lock resolution failed '+result.status);
-          console.log('P03_RUNTIME_RESOLUTION_PASS');
+          let lock=resolve(['install','--save-dev','--save-exact',...common,'vite@8.1.6','vitest@4.1.12'],'direct');
+          const targets={postcss:'8.5.23',nanoid:'3.3.18','source-map-js':'1.2.2'};
+          const missing=Object.entries(targets).filter(([n,v])=>lock.packages['node_modules/'+n]?.version!==v).map(([n])=>n);
+          if(missing.length)lock=resolve(['update',...common,...missing],'transitive');
+          console.log('P03_TOOLING_RESOLUTION_PASS');
           NODE
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -92,26 +99,37 @@ jobs:
           const current=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
           const om=JSON.parse(execFileSync('git',['show','HEAD:package.json'],{encoding:'utf8'}));
           const nm=JSON.parse(fs.readFileSync('package.json','utf8'));
-          const prod={hono:'4.13.16',zod:'4.6.6'};
+          const dev={vite:'8.1.6',vitest:'4.1.12'},trans={postcss:'8.5.23',nanoid:'3.3.18','source-map-js':'1.2.2'};
           function canon(v){return v===undefined?'undefined':v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';}
           const eq=(a,b)=>canon(a)===canon(b);
-          Object.assign(om.dependencies,prod);
+          Object.assign(om.devDependencies,dev);
           if(!eq(om,nm)||nm.overrides)throw Error('Manifest scope mismatch');
           if(!eq({...original,packages:undefined},{...current,packages:undefined}))throw Error('Lock top-level metadata drift');
           const a=original.packages,b=current.packages;
-          const root=structuredClone(a['']);Object.assign(root.dependencies,prod);
+          const root=structuredClone(a['']);Object.assign(root.devDependencies,dev);
           if(!eq(root,b['']))throw Error('Root lock declaration mismatch');
+          for(const [name,version] of Object.entries({...dev,...trans}))if(b['node_modules/'+name]?.version!==version)throw Error('Target version mismatch '+name);
+          function resolve(p,from,name){let at=from;while(true){const k=(at?at+'/':'')+'node_modules/'+name;if(p[k])return k;if(!at)return null;const i=at.lastIndexOf('/node_modules/');at=i<0?'':at.slice(0,i);}}
+          function closure(p,roots){const result=new Set();function visit(k){if(!p[k]||result.has(k))return;result.add(k);for(const name of Object.keys({...p[k].dependencies,...p[k].optionalDependencies})){const x=resolve(p,k,name);if(x)visit(x);}}roots.forEach(visit);return result;}
+          const roots=Object.keys(dev).map(n=>'node_modules/'+n);
+          const allowed=new Set([...closure(a,roots),...closure(b,roots)]);
+          const fixedRoots=['@cloudflare/vite-plugin','@cloudflare/vitest-pool-workers','wrangler','drizzle-kit','drizzle-orm','tsx'].map(n=>'node_modules/'+n);
+          const frozen=new Set([...closure(a,fixedRoots),...closure(b,fixedRoots),...closure(a,Object.keys(nm.dependencies).map(n=>'node_modules/'+n)),...closure(b,Object.keys(nm.dependencies).map(n=>'node_modules/'+n))]);
           const changes=[];
           for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
            if(k===''||eq(a[k],b[k]))continue;
-           changes.push({path:k,before:a[k]?.version??null,after:b[k]?.version??null,oldIntegrity:a[k]?.integrity??null,newIntegrity:b[k]?.integrity??null});
+           changes.push({path:k,before:a[k]?.version??null,after:b[k]?.version??null,oldIntegrity:a[k]?.integrity??null,newIntegrity:b[k]?.integrity??null,kind:!a[k]?'added':!b[k]?'removed':'modified'});
           }
           console.log('P03_LOCK_DIFF '+JSON.stringify(changes));
-          if(changes.length!==2||changes.some(x=>!['node_modules/hono','node_modules/zod'].includes(x.path)))throw Error('Unrelated lock entry changed');
-          for(const [name,version] of Object.entries(prod)){
-           const entry=b['node_modules/'+name];
-           if(entry?.version!==version||!/^sha512-[A-Za-z0-9+/=]+$/.test(entry.integrity)||entry.resolved!=='https://registry.npmjs.org/'+name+'/-/'+name+'-'+version+'.tgz'||Object.keys(entry.dependencies??{}).length||Object.keys(entry.optionalDependencies??{}).length||Object.keys(entry.peerDependencies??{}).length)throw Error('Unexpected target metadata '+name);
+          const bad=changes.filter(x=>!allowed.has(x.path)||frozen.has(x.path));
+          if(bad.length)throw Error('Unapproved or deferred lock change '+JSON.stringify(bad));
+          for(const name of Object.keys({...nm.dependencies,...nm.devDependencies})){
+           if(Object.hasOwn(dev,name))continue;
+           const k='node_modules/'+name;
+           if(!eq(a[k],b[k]))throw Error('Unrelated direct package changed '+name);
           }
+          for(const x of changes)if(b[x.path]&&(!b[x.path].integrity||!b[x.path].resolved||!b[x.path].resolved.startsWith('https://registry.npmjs.org/')))throw Error('Invalid registry integrity metadata '+x.path);
+          for(const k of Object.keys(b))if(k.split('node_modules/').at(-1).startsWith('@vitest/')&&b[k].version!==dev.vitest)throw Error('Vitest companion mismatch '+k);
           fs.writeFileSync(process.env.AUDIT_DIR+'/lock-diff.json',JSON.stringify(changes,null,2));
           console.log('P03_LOCK_SCOPE_PASS '+changes.length);
           NODE
@@ -121,7 +139,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import {spawnSync} from 'node:child_process';
-          const known=new Set(['@cloudflare/vite-plugin','@cloudflare/vitest-pool-workers','@esbuild-kit/core-utils','@esbuild-kit/esm-loader','@vitest/mocker','drizzle-kit','esbuild','hono','miniflare','nanoid','postcss','sharp','source-map-js','undici','vite','vitest','wrangler','ws','zod']);
+          const known=new Set(['@cloudflare/vite-plugin','@cloudflare/vitest-pool-workers','@esbuild-kit/core-utils','@esbuild-kit/esm-loader','@vitest/mocker','drizzle-kit','esbuild','miniflare','nanoid','postcss','sharp','source-map-js','undici','vite','vitest','wrangler','ws','zod']);
           let failure=false;
           for(const [name,args] of [['full',['audit','--json']],['runtime',['audit','--omit=dev','--json']]]){
             const p=spawnSync('npm',args,{encoding:'utf8',maxBuffer:32*1024*1024,timeout:120000});
@@ -133,7 +151,7 @@ jobs:
             if(count!==m.total||(count>0&&p.status!==1)||(count===0&&p.status!==0))throw Error('Audit count/exit mismatch '+name);
             console.log('P03_AUDIT_METADATA '+JSON.stringify({scope:name,exit:p.status,metadata:v.metadata}));
             for(const [pkg,row] of Object.entries(v.vulnerabilities))console.log('P03_FINDING '+JSON.stringify({scope:name,pkg,...row}));
-            if(name==='full'&&(m.total>=19||m.high>13||m.critical!==0||Object.keys(v.vulnerabilities).some(k=>!known.has(k))))failure=true;
+            if(name==='full'&&(m.total>=18||m.high>12||m.critical!==0||Object.keys(v.vulnerabilities).some(k=>!known.has(k))))failure=true;
             if(name==='runtime'&&(m.high!==0||m.critical!==0||Object.keys(v.vulnerabilities).some(k=>!known.has(k))))failure=true;
           }
           if(failure)throw Error('P03 audit acceptance gate failed; preserve evidence');
@@ -148,7 +166,7 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});
           const allowed=new Set(JSON.parse(process.env.P03_ALLOW));
-          for(const [against,permit] of [['HEAD',['M']],['2e2e3b387494454ad662a83c9c2ca094793146d2',['A','M']]]){
+          for(const [against,permit] of [['HEAD',['M']],['9d89377e9c69244f3c9a11ad3c23cb9f62f013c3',['A','M']]]){
            const changed=git('diff','--cached','--name-status',against).trim().split('\n').filter(Boolean);
            for(const line of changed){const [status,p]=line.split('\t');if(!permit.includes(status)||!allowed.has(p))throw Error('Scope violation '+line);}
            console.log('P03_CHANGED '+JSON.stringify({against,changed}));
