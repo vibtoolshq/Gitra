@@ -1,6 +1,6 @@
 # Gitra — P03 compatible dependency security remediation
 
-Status: APPROVED; qualification pending. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
+Status: FAILED / NOT ACCEPTED; first lock resolution failed; no published dependency changes. User accepts P02 evidence substitution, not the failed wrapper as PASS. Exact baseline 933fed10acefb7858819318d9397f9176f1778e8, tree 157f4b35a7ab615c74895359b2c26853c69a3bdd, 594 tracked files, branch qa/baseline-qa-01, draft PR #1, frozen main a14fa71f3b9a603a4e79fd76b08d666ecbebf114. Prior P01 qualified tree 55442c5bd630cf5a34a50ca77b6a4cfe05b297cf, P02 audit run 46462346879 FAILED wrapper with valid full 19/runtime 2 package findings.
 
 ## Scope Lock
 
@@ -22,3 +22,42 @@ Only candidate direct pins hono 4.13.16, zod 4.6.6, vite 8.1.6 and vitest 4.1.12
 One isolated GitHub-hosted Ubuntu 24.04 / Node 22.22.0 run, read-only token, no persisted credentials. npm lock resolution and locked install in disposable workspace. Resolve candidate roots in package-lock-only mode with scripts disabled; temporary explicit dev pins for exact transitive selection if necessary, remove temporary declarations before final resolution; no overrides. Validate allowed closure, frozen deferred entries, npm ci and npm ls peer integrity, exact full/runtime audit evidence, zero runtime high/critical and reduction in full findings without new package findings, full format/typecheck/build, dedicated unit/Node/auth/60 Worker files/synthetic fixture and dry-run. Real fixture remains blocked. Compare exact derived tree across jobs, export patch/blobs and publish only after mandatory success and connector parity. Evidence-only notes may follow, no rerun. If any mandatory gate or scope fails, stop and preserve evidence, no source/dependency publication.
 
 All other files read-only. No application source, test, UI, database or configuration changes outside the named workflow. No RDP/PC, new branch/PR, main merge, live deploy or P04 execution. Residual dev findings remain open pending separately approved disposition.
+
+## Terminal execution evidence
+
+P03 FAILED / NOT ACCEPTED. [Run 46465037213](https://github.com/vibtoolshq/Gitra/actions/runs/46465037213), attempt 1, terminal failure 2026-11-30 16:43:13 UTC / 22:43:13 Asia/Dhaka. Prepare job 142011292107 failed during the first npm lock-only resolution with npm 10.9.4 TypeError: Cannot read properties of null (reading 'edgesOut'). No derived tree, artifact, fresh audit, install or regression qualification. No published dependency patch. QA-F03 OPEN; prior P02 full 19/runtime 2 package findings remain the latest verified audit evidence. P04–P08 not started. Production NO-GO.
+
+- Approved baseline 933fed10acefb7858819318d9397f9176f1778e8 / 157f4b35a7ab615c74895359b2c26853c69a3bdd.
+- Scope Lock commit 0208f40b5469e4e7d958a4ba275ee962526da17c.
+- CI trigger SHA c6f4c95fd4813cb9b7f46834a1a545b3ad1277a6; trigger tree eae70cc2dd628c38733db6bad27894cda75d009b. This is not a qualified source tree. Ubuntu 24.04, Node 22.22.0, npm 10.9.4 verified in log; initial scope and baseline assertions passed far enough to enter npm resolution.
+- [Prepare job 142011292107](https://github.com/vibtoolshq/Gitra/actions/runs/46465037213/job/142011292107) FAILED; dependent qualification 142011548107 SKIPPED, matrix did not expand. No artifact uploaded (directory empty).
+- Actual command: `npm install --package-lock-only --ignore-scripts --no-audit --no-fund` after temporary in-run manifest pins for four direct and three transitive candidates. Failure at first resolve() call, Node eval1 line 18, not the second restoration resolution.
+
+```text
+2026-11-30T16:43:08.9917368Z npm error Cannot read properties of null (reading 'edgesOut')
+2026-11-30T16:43:08.9929573Z npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-11-30T16_43_01_250Z-debug-0.log
+2026-11-30T16:43:09.026852Z Error: Scoped npm lock resolution failed 1
+```
+
+The last line is the wrapper error (timestamp shortened in this note); exit 1. npm internal resolver failure is observed; exact arborist stack, causal dependency/peer edge and registry-resolution result are NOT established. The debug log path was reported but the workflow did not copy its contents to the artifact directory before throwing. This is a diagnostic collection flaw in the agent-authored workflow. The temporary root-pin strategy also introduces extra resolver complexity; no evidence that any candidate version itself is incompatible. Do not infer ERESOLVE, a verified npm upstream bug, or a fix. No direct package versions actually qualified.
+
+| Gate | Result |
+| --- | --- |
+| Baseline / authorized scope preflight | PASS |
+| npm lock-only resolution | FAIL |
+| Exact candidate lock/peer scope | NOT RUN |
+| npm ci on candidate | NOT RUN |
+| Fresh full/runtime audit | NOT RUN |
+| Formatting/typecheck/build | NOT RUN |
+| Unit/Node/auth/Worker/synthetic/dry-run | SKIPPED / NOT RUN |
+| Real fixture | Remains BLOCKED |
+| Derived patch/tree publication | NOT RUN |
+| Remote repository source and manifest/lock parity | PASS (independent Git tree comparison) |
+
+Remote manifest/lock blobs remain 6c6ffa4bd2637262e7080a371a5145b89d5e2314 / 928d3ca20d8b1b81609d388c9ab8fad85e4f3b7f. No application/test/UI/config changes outside authorized workflow. No dependency upgrade, no forced override, no npm audit fix, no main update/merge, no RDP or deployment. One authorized CI run consumed. Prior P01 500 PASS / 1 SKIP remains historical; do not count it as P03 fresh qualification. P02 evidence substitution explicitly accepted by user; P02 wrapper remains FAILED. 2/8 phase deliverables complete, P03 unaccepted.
+
+## Proposed P03 recovery (requires separate approval; no P04)
+
+Priority: runtime-only Hono 4.13.16 and Zod 4.6.6; both are registry-confirmed and have no declared runtime dependency additions in the retrieved exact version metadata. Narrow the first resolution operation to these direct packages only, using pinned Node/npm, no temporary root transitive pins. Collect sanitized npm resolver debug logs, exact command/exit, manifest and candidate lock diff even on failure (no tokens, credentials or private registry config). If successful, verify exact lock change closure, unchanged deferred subtrees and all unrelated direct/lock entries, npm ci / npm ls, fresh full/runtime audit (runtime zero high/critical, full decrease and no new findings), global format, typecheck, build and full existing regression/dry-run on derived tree; publish only exact tree parity. No force/legacy-peer-deps/overrides and no broad npm update. If runtime resolution still fails, STOP and report with debug evidence; do not silently rebuild entire lockfile or change npm version. Vite/Vitest/PostCSS/Nanoid/source-map-js and conditional tsx are deferred in this proposed narrow recovery; after runtime acceptance, qualify them under separately scoped P03 continuation or explicit risk disposition. No claim of full QA-F03 closure when dev/tooling findings remain. User must approve this narrowed sequence and one additional run. Existing ten paths maximum, no application/test changes.
+
+No further CI run or dependency modification under current approval.
