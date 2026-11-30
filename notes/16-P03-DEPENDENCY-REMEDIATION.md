@@ -41,17 +41,17 @@ P03 FAILED / NOT ACCEPTED. [Run 46465037213](https://github.com/vibtoolshq/Gitra
 
 The last line is the wrapper error (timestamp shortened in this note); exit 1. npm internal resolver failure is observed; exact arborist stack, causal dependency/peer edge and registry-resolution result are NOT established. The debug log path was reported but the workflow did not copy its contents to the artifact directory before throwing. This is a diagnostic collection flaw in the agent-authored workflow. The temporary root-pin strategy also introduces extra resolver complexity; no evidence that any candidate version itself is incompatible. Do not infer ERESOLVE, a verified npm upstream bug, or a fix. No direct package versions actually qualified.
 
-| Gate | Result |
-| --- | --- |
-| Baseline / authorized scope preflight | PASS |
-| npm lock-only resolution | FAIL |
-| Exact candidate lock/peer scope | NOT RUN |
-| npm ci on candidate | NOT RUN |
-| Fresh full/runtime audit | NOT RUN |
-| Formatting/typecheck/build | NOT RUN |
-| Unit/Node/auth/Worker/synthetic/dry-run | SKIPPED / NOT RUN |
-| Real fixture | Remains BLOCKED |
-| Derived patch/tree publication | NOT RUN |
+| Gate                                              | Result                                 |
+| ------------------------------------------------- | -------------------------------------- |
+| Baseline / authorized scope preflight             | PASS                                   |
+| npm lock-only resolution                          | FAIL                                   |
+| Exact candidate lock/peer scope                   | NOT RUN                                |
+| npm ci on candidate                               | NOT RUN                                |
+| Fresh full/runtime audit                          | NOT RUN                                |
+| Formatting/typecheck/build                        | NOT RUN                                |
+| Unit/Node/auth/Worker/synthetic/dry-run           | SKIPPED / NOT RUN                      |
+| Real fixture                                      | Remains BLOCKED                        |
+| Derived patch/tree publication                    | NOT RUN                                |
 | Remote repository source and manifest/lock parity | PASS (independent Git tree comparison) |
 
 Remote manifest/lock blobs remain 6c6ffa4bd2637262e7080a371a5145b89d5e2314 / 928d3ca20d8b1b81609d388c9ab8fad85e4f3b7f. No application/test/UI/config changes outside authorized workflow. No dependency upgrade, no forced override, no npm audit fix, no main update/merge, no RDP or deployment. One authorized CI run consumed. Prior P01 500 PASS / 1 SKIP remains historical; do not count it as P03 fresh qualification. P02 evidence substitution explicitly accepted by user; P02 wrapper remains FAILED. 2/8 phase deliverables complete, P03 unaccepted.

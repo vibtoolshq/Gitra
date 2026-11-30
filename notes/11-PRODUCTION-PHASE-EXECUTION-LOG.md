@@ -2,16 +2,16 @@
 
 Active plan GITRA-PROD-PLAN-01; [freeze](08-PRODUCTION-BASELINE-FREEZE.md). P01 accepted on the qualified candidate. P01 implementation accepted; P02 forensic deliverable complete with evidence substitution (CI wrapper failed); 2/8 phase deliverables complete, 6 incomplete. Previous GITRA-BASELINE-QA-01 is separate: execution DONE, qualification FAILED, CI 46448511542 (6/7 jobs, 500 assertions PASS, one skipped); not counted as P01 success. Historical Cycle 1 5/5 and Cycle 2 3/3 are reported complete, do not repeat.
 
-| Phase | Status                      | Completed changes                                  | Next requirement                                          |
-| ----- | --------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
-| P01   | ACCEPTED                    | Qualified fallback patch and scoped formatting      | P02 requires separate approval                            |
-| P02 | AUDIT COMPLETE / CI FAIL | Full/runtime findings, root reconstruction and candidate plan | P03 explicit approval; P02-R01 harness defect retained |
-| P03   | PENDING / conditional       | None                                               | P02-approved compatible patches                           |
-| P04   | PENDING                     | None                                               | Error/redirect/hygiene qualification                      |
-| P05   | BLOCKED on fixture          | None                                               | Approved fixture provenance                               |
-| P06   | PENDING                     | None                                               | Isolated runtime matrix                                   |
-| P07   | PENDING / external approval | None                                               | Staging/backup/restore                                    |
-| P08   | PENDING                     | None                                               | Final review and release decision                         |
+| Phase | Status                      | Completed changes                                             | Next requirement                                       |
+| ----- | --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------ |
+| P01   | ACCEPTED                    | Qualified fallback patch and scoped formatting                | P02 requires separate approval                         |
+| P02   | AUDIT COMPLETE / CI FAIL    | Full/runtime findings, root reconstruction and candidate plan | P03 explicit approval; P02-R01 harness defect retained |
+| P03   | PENDING / conditional       | None                                                          | P02-approved compatible patches                        |
+| P04   | PENDING                     | None                                                          | Error/redirect/hygiene qualification                   |
+| P05   | BLOCKED on fixture          | None                                                          | Approved fixture provenance                            |
+| P06   | PENDING                     | None                                                          | Isolated runtime matrix                                |
+| P07   | PENDING / external approval | None                                                          | Staging/backup/restore                                 |
+| P08   | PENDING                     | None                                                          | Final review and release decision                      |
 
 ## Append-only phase record template
 
