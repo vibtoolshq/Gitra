@@ -6,7 +6,7 @@ Active plan GITRA-PROD-PLAN-01; [freeze](08-PRODUCTION-BASELINE-FREEZE.md). P01 
 | ----- | --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------ |
 | P01   | ACCEPTED                    | Qualified fallback patch and scoped formatting                | P02 requires separate approval                         |
 | P02   | AUDIT COMPLETE / CI FAIL    | Full/runtime findings, root reconstruction and candidate plan | P03 explicit approval; P02-R01 harness defect retained |
-| P03 | PARTIAL — runtime accepted | Hono/Zod security pins; production audit zero | Tooling continuation / residual disposition |
+| P03   | PARTIAL — runtime accepted  | Hono/Zod security pins; production audit zero                 | Tooling continuation / residual disposition            |
 | P04   | PENDING                     | None                                                          | Error/redirect/hygiene qualification                   |
 | P05   | BLOCKED on fixture          | None                                                          | Approved fixture provenance                            |
 | P06   | PENDING                     | None                                                          | Isolated runtime matrix                                |

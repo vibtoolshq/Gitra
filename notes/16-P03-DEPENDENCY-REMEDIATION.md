@@ -110,7 +110,7 @@ Error: Tooling lock resolution failed direct 1
 Independent upstream read-only source verification: [npm v10.9.4 build-ideal-tree.js:1276–1308](https://github.com/npm/cli/blob/v10.9.4/workspaces/arborist/lib/arborist/build-ideal-tree.js#L1276-L1308), blob 54f86dea0f65c02b49acc2fc4f7bb596f3b3cd76. Exact failing statement line 1289:
 
 ```js
-const parentEdge = node.parent.edgesOut.get(edge.name)
+const parentEdge = node.parent.edgesOut.get(edge.name);
 ```
 
 This confirms immediate null-parent dereference inside #loadPeerSet; exact dependency/peer edge that detached the node is not identified. Public [npm/cli issue #9787](https://github.com/npm/cli/issues/9787) reports the same stack; not proof that Gitra has the same dependency conflict. [Apache Knox KNOX-3518](https://issues.apache.org/jira/browse/KNOX-3518) search result reports a related Vitest 4.1.12 optional peer conflict, but page fetch failed; treat as unverified lead only. No definitive ERESOLVE or candidate incompatibility established.
@@ -127,18 +127,18 @@ Its package.json engine is ^20.17.0 || >=22.9.0, compatible with Node 22.22.0. T
 
 ## Acceptance gates
 
-| Gate | Result |
-| --- | --- |
-| Frozen baseline and scope preflight | PASS |
-| Direct tooling lock resolution | FAIL |
-| Sanitized diagnostic capture | PASS |
-| Transitive resolution / lock scope / npm ci / peer integrity | NOT RUN |
-| Fresh full/runtime audit | NOT RUN |
-| Format/typecheck/build / full regression / dry-run | NOT RUN / SKIPPED |
-| Derived tree publication | NOT RUN |
-| Independent repository scope and runtime pin parity | PASS |
+| Gate                                                         | Result            |
+| ------------------------------------------------------------ | ----------------- |
+| Frozen baseline and scope preflight                          | PASS              |
+| Direct tooling lock resolution                               | FAIL              |
+| Sanitized diagnostic capture                                 | PASS              |
+| Transitive resolution / lock scope / npm ci / peer integrity | NOT RUN           |
+| Fresh full/runtime audit                                     | NOT RUN           |
+| Format/typecheck/build / full regression / dry-run           | NOT RUN / SKIPPED |
+| Derived tree publication                                     | NOT RUN           |
+| Independent repository scope and runtime pin parity          | PASS              |
 
-No new tooling version qualified or published. Existing package.json blob 70dc24c9466237b79b58ffccb6d5209c44190dde and lock 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4 identical to accepted runtime anchor. No app/test/UI changes or remote deploy. No new branch, PR, merge, force push, RDP or additional CI. P03 partial; two completed phase deliverables, runtime accepted. Preserve both previous failed runs and accepted runtime evidence. P04 prohibited. Evidence-only Markdown updates not newly formatted/tested. 
+No new tooling version qualified or published. Existing package.json blob 70dc24c9466237b79b58ffccb6d5209c44190dde and lock 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4 identical to accepted runtime anchor. No app/test/UI changes or remote deploy. No new branch, PR, merge, force push, RDP or additional CI. P03 partial; two completed phase deliverables, runtime accepted. Preserve both previous failed runs and accepted runtime evidence. P04 prohibited. Evidence-only Markdown updates not newly formatted/tested.
 
 ## TOOLING-RECOVERY approved scope
 
@@ -153,57 +153,57 @@ P03 TOOLING-RECOVERY FAILED scope gate / NOT ACCEPTED; npm resolver mitigation P
 - Direct command npm install --save-dev --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund vite@8.1.6 vitest@4.1.12 exit 0. Conditional normal npm update --package-lock-only --ignore-scripts --no-audit --no-fund postcss nanoid source-map-js exit 0; same version summary. Both emitted exact manifest pins and 40 changed lock entries including root (39 non-root). No resolver exception, no ERESOLVE in observed operations. Prior null-parent crash mitigation succeeded for this operation, not full graph acceptance.
 - Actual failure at 17:15:25 UTC: `Error: Target version mismatch postcss`. Exact target gate checked before final scope guard, install, peer integrity, audit and regression. The normal npm update cannot select an earlier exact candidate merely because it was listed as a target; the agent's conditional strategy did not account for newer registry selections. No candidate patch/tree artifact. [Diagnostic artifact 15403106994](https://github.com/vibtoolshq/Gitra/actions/runs/46471166455/artifacts/15403106994), 2042 bytes, GitHub reported SHA-256 01f714387228d180746cb0064c1fecc63defe2755fdedb33df0473e1921e5bfe. Raw archive not independently downloaded; terminal log summary verified.
 
-| Package | Approved target | Resolved candidate |
-| --- | --- | --- |
-| vite | 8.1.6 | 8.1.6 |
-| vitest | 4.1.12 | 4.1.12 |
-| postcss | 8.5.23 | 8.5.34 |
-| nanoid | 3.3.18 | 3.3.20 |
-| source-map-js | 1.2.2 | 1.3.0 |
+| Package       | Approved target | Resolved candidate |
+| ------------- | --------------- | ------------------ |
+| vite          | 8.1.6           | 8.1.6              |
+| vitest        | 4.1.12          | 4.1.12             |
+| postcss       | 8.5.23          | 8.5.34             |
+| nanoid        | 3.3.18          | 3.3.20             |
+| source-map-js | 1.2.2           | 1.3.0              |
 
 ### Exact observed candidate lock versions (NOT published)
 
-| Lock path | Before | Candidate |
-| --- | --- | --- |
-| `node_modules/@emnapi/core` | 1.10.0 | 1.11.1 |
-| `node_modules/@emnapi/runtime` | 1.10.0 | 1.11.1 |
-| `node_modules/@emnapi/wasi-threads` | 1.2.1 | 1.2.2 |
-| `node_modules/@napi-rs/wasm-runtime` | 1.1.4 | 1.1.6 |
-| `node_modules/@oxc-project/types` | 0.129.0 | 0.139.0 |
-| `node_modules/@rolldown/binding-android-arm64` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-darwin-arm64` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-darwin-x64` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-freebsd-x64` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-arm-gnueabihf` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-arm64-gnu` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-arm64-musl` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-ppc64-gnu` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-s390x-gnu` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-x64-gnu` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-linux-x64-musl` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-openharmony-arm64` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-wasm32-wasi` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-win32-arm64-msvc` | 1.0.0 | 1.1.8 |
-| `node_modules/@rolldown/binding-win32-x64-msvc` | 1.0.0 | 1.1.8 |
-| `node_modules/@tybys/wasm-util` | 0.10.2 | 0.10.5 |
-| `node_modules/@types/estree` | 1.0.9 | 1.0.11 |
-| `node_modules/@vitest/expect` | 4.1.6 | 4.1.12 |
-| `node_modules/@vitest/mocker` | 4.1.6 | 4.1.12 |
-| `node_modules/@vitest/pretty-format` | 4.1.6 | 4.1.12 |
-| `node_modules/@vitest/runner` | 4.1.6 | 4.1.12 |
-| `node_modules/@vitest/snapshot` | 4.1.6 | 4.1.12 |
-| `node_modules/@vitest/spy` | 4.1.6 | 4.1.12 |
-| `node_modules/@vitest/utils` | 4.1.6 | 4.1.12 |
-| `node_modules/chai` | 6.2.2 | 6.3.0 |
-| `node_modules/nanoid` | 3.3.12 | 3.3.20 |
-| `node_modules/picomatch` | 4.0.4 | 4.0.7 |
-| `node_modules/postcss` | 8.5.14 | 8.5.34 |
-| `node_modules/rolldown` | 1.0.0 | 1.1.8 |
-| `node_modules/rolldown/node_modules/@rolldown/pluginutils` | 1.0.0 | 1.1.1 |
-| `node_modules/source-map-js` | 1.2.1 | 1.3.0 |
-| `node_modules/tinyglobby` | 0.2.16 | 0.2.17 |
-| `node_modules/vite` | 8.0.12 | 8.1.6 |
-| `node_modules/vitest` | 4.1.6 | 4.1.12 |
+| Lock path                                                  | Before  | Candidate |
+| ---------------------------------------------------------- | ------- | --------- |
+| `node_modules/@emnapi/core`                                | 1.10.0  | 1.11.1    |
+| `node_modules/@emnapi/runtime`                             | 1.10.0  | 1.11.1    |
+| `node_modules/@emnapi/wasi-threads`                        | 1.2.1   | 1.2.2     |
+| `node_modules/@napi-rs/wasm-runtime`                       | 1.1.4   | 1.1.6     |
+| `node_modules/@oxc-project/types`                          | 0.129.0 | 0.139.0   |
+| `node_modules/@rolldown/binding-android-arm64`             | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-darwin-arm64`              | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-darwin-x64`                | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-freebsd-x64`               | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-arm-gnueabihf`       | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-arm64-gnu`           | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-arm64-musl`          | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-ppc64-gnu`           | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-s390x-gnu`           | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-x64-gnu`             | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-linux-x64-musl`            | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-openharmony-arm64`         | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-wasm32-wasi`               | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-win32-arm64-msvc`          | 1.0.0   | 1.1.8     |
+| `node_modules/@rolldown/binding-win32-x64-msvc`            | 1.0.0   | 1.1.8     |
+| `node_modules/@tybys/wasm-util`                            | 0.10.2  | 0.10.5    |
+| `node_modules/@types/estree`                               | 1.0.9   | 1.0.11    |
+| `node_modules/@vitest/expect`                              | 4.1.6   | 4.1.12    |
+| `node_modules/@vitest/mocker`                              | 4.1.6   | 4.1.12    |
+| `node_modules/@vitest/pretty-format`                       | 4.1.6   | 4.1.12    |
+| `node_modules/@vitest/runner`                              | 4.1.6   | 4.1.12    |
+| `node_modules/@vitest/snapshot`                            | 4.1.6   | 4.1.12    |
+| `node_modules/@vitest/spy`                                 | 4.1.6   | 4.1.12    |
+| `node_modules/@vitest/utils`                               | 4.1.6   | 4.1.12    |
+| `node_modules/chai`                                        | 6.2.2   | 6.3.0     |
+| `node_modules/nanoid`                                      | 3.3.12  | 3.3.20    |
+| `node_modules/picomatch`                                   | 4.0.4   | 4.0.7     |
+| `node_modules/postcss`                                     | 8.5.14  | 8.5.34    |
+| `node_modules/rolldown`                                    | 1.0.0   | 1.1.8     |
+| `node_modules/rolldown/node_modules/@rolldown/pluginutils` | 1.0.0   | 1.1.1     |
+| `node_modules/source-map-js`                               | 1.2.1   | 1.3.0     |
+| `node_modules/tinyglobby`                                  | 0.2.16  | 0.2.17    |
+| `node_modules/vite`                                        | 8.0.12  | 8.1.6     |
+| `node_modules/vitest`                                      | 4.1.6   | 4.1.12    |
 
 ### Read-only post-failure compatibility review
 
@@ -215,17 +215,17 @@ A second blocker is independently demonstrated by intersecting the observed 39 n
 
 Avoid another blind CI loop. Either explicitly defer incompatible tooling updates with documented residual risk (no production acceptance, retain QA-F03 OPEN), or authorize a narrow evidence-backed scope amendment to qualify the observed normal resolver selections: exact Vite 8.1.6/Vitest 4.1.12, PostCSS 8.5.34/Nanoid 3.3.20/source-map-js 1.3.0 and declared closure in the table, with explicit shared @emnapi/runtime 1.11.1 exception only after validating every parent edge including Cloudflare optional wasm usage. All other frozen paths unchanged; no override, forced downgrade, broad lock rebuild, app/test/UI changes. One additional run only if approved, npm 11.12.1 verified in runner, fresh exact lock/peer/integrity audit, full/runtime advisory classification, full regression and exact tree publication. Reject new unrelated changes, new vulnerability findings or failed mandatory gates. Candidate drift must STOP, not silently expand scope. Consider separately approved platform qualification for optional native/wasm packages; prior Linux-only regression does not prove all platform behavior. No claim of full tooling closure.
 
-| Gate | Result |
-| --- | --- |
-| Baseline / scope preflight | PASS |
-| Verified npm 11.12.1 bootstrap | PASS |
-| Direct and conditional transitive resolver exit | PASS |
-| Exact transitive version gate | FAIL |
-| Final lock scope / npm ci / peer integrity | NOT RUN |
-| Fresh full/runtime audit | NOT RUN |
-| Format/typecheck/build/full regression/dry-run | NOT RUN / SKIPPED |
-| Derived tree publication | NOT RUN |
-| Independent repository parity | PASS |
+| Gate                                            | Result            |
+| ----------------------------------------------- | ----------------- |
+| Baseline / scope preflight                      | PASS              |
+| Verified npm 11.12.1 bootstrap                  | PASS              |
+| Direct and conditional transitive resolver exit | PASS              |
+| Exact transitive version gate                   | FAIL              |
+| Final lock scope / npm ci / peer integrity      | NOT RUN           |
+| Fresh full/runtime audit                        | NOT RUN           |
+| Format/typecheck/build/full regression/dry-run  | NOT RUN / SKIPPED |
+| Derived tree publication                        | NOT RUN           |
+| Independent repository parity                   | PASS              |
 
 Manifest and lock remain accepted runtime blobs 70dc24c9466237b79b58ffccb6d5209c44190dde / 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4. No application, test, UI or dependency changes published, no additional CI, RDP, new branch/PR, main merge or deployment. Only approved workflow and Markdown changes. Evidence-only notes not newly format-tested. Two of eight phase deliverables completed; P03 partial. P04 prohibited.
 
