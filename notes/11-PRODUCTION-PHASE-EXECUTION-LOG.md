@@ -1,11 +1,11 @@
 # Gitra — production phase execution ledger
 
-Active plan GITRA-PROD-PLAN-01; [freeze](08-PRODUCTION-BASELINE-FREEZE.md). P01 accepted on the qualified candidate. 1/8 implementation phases complete; 7 incomplete. Previous GITRA-BASELINE-QA-01 is separate: execution DONE, qualification FAILED, CI 46448511542 (6/7 jobs, 500 assertions PASS, one skipped); not counted as P01 success. Historical Cycle 1 5/5 and Cycle 2 3/3 are reported complete, do not repeat.
+Active plan GITRA-PROD-PLAN-01; [freeze](08-PRODUCTION-BASELINE-FREEZE.md). P01 accepted on the qualified candidate. P01 implementation accepted; P02 forensic deliverable complete with evidence substitution (CI wrapper failed); 2/8 phase deliverables complete, 6 incomplete. Previous GITRA-BASELINE-QA-01 is separate: execution DONE, qualification FAILED, CI 46448511542 (6/7 jobs, 500 assertions PASS, one skipped); not counted as P01 success. Historical Cycle 1 5/5 and Cycle 2 3/3 are reported complete, do not repeat.
 
 | Phase | Status                      | Completed changes                                  | Next requirement                                          |
 | ----- | --------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
 | P01   | ACCEPTED                    | Qualified fallback patch and scoped formatting      | P02 requires separate approval                            |
-| P02   | PENDING                     | None                                               | Advisory audit evidence                                   |
+| P02 | AUDIT COMPLETE / CI FAIL | Full/runtime findings, root reconstruction and candidate plan | P03 explicit approval; P02-R01 harness defect retained |
 | P03   | PENDING / conditional       | None                                               | P02-approved compatible patches                           |
 | P04   | PENDING                     | None                                               | Error/redirect/hygiene qualification                      |
 | P05   | BLOCKED on fixture          | None                                               | Approved fixture provenance                               |
@@ -82,3 +82,9 @@ P01 RECOVERY-02 ACCEPTED (mandatory qualification), [Run 46459496986](https://gi
 - Dependency observation unchanged: 146 packages installed, 147 audited, 19 vulnerabilities (13 high, 6 moderate). QA-F03 OPEN; P02 not executed. CF-02 real fixture BLOCKED_MISSING_FIXTURE. CF-06 production acceptance remains unverified; production NO-GO.
 
 This terminal evidence-only commit follows the qualified commit and modifies only authorized Markdown trackers; its final full tree is necessarily different. No fresh full format/test run for these added evidence paragraphs, because no further run was approved. Application, workflow, dependency and test blobs must match the qualified tree exactly. Keep qualified commit/tree as the immutable acceptance anchor and final notes descendant as continuation HEAD.
+
+## P02 terminal forensic closeout
+
+P02 forensic deliverable COMPLETE WITH EVIDENCE SUBSTITUTION; audit CI wrapper FAILED (not PASS). [Run 46462346879](https://github.com/vibtoolshq/Gitra/actions/runs/46462346879), attempt 1, trigger 6e34d030334435209f14efac65bdac5ca52f1b48, tree cc90e164649e59b429d9c2da10f5ab36a87f31fe. Both npm audit JSON reports validated; full 19 package findings (13 high, 6 moderate), production-only 2 high (Hono and Zod); 77 unique GHSA URLs (21 high, 47 moderate, 9 low), 19 package rows / 21 vulnerable lock paths, 10 direct roots. Independent lock graph and registry review recovered the interrupted classification; no application/manifest/lock/test edits. QA-F03 remains OPEN for remediation. P02-R01 audit harness defect documented, no rerun. P03 narrow remediation proposed, not approved. Production NO-GO.
+
+Audit job 142001681057 failed after valid reports; first npm explain exit 0 but custom root-chain parser threw. Recovered lockfile graph and exact registry candidate metadata without rerun. Artifact 15398604273. See notes/15 for all 77 advisories and 21 paths. P02 scope: five paths only, one run, source/manifest/lock unchanged. P03 proposed safe group; Cloudflare/Drizzle migration/downgrade rejected. No fresh regression tests in P02. P01 qualified source remains acceptance anchor.
