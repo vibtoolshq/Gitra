@@ -1,4 +1,4 @@
-name: GITRA-PROD-P03-TOOLING-SCOPE-AMENDMENT
+name: GITRA-PROD-P04
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(node --version)" = v22.22.0
-          dir="$RUNNER_TEMP/p03-npm-11.12.1"
+          dir="$RUNNER_TEMP/p04-npm-11.12.1"
           mkdir -p "$dir/bin"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
           export NPM_TARBALL="$dir/npm.tgz"
@@ -43,223 +43,102 @@ jobs:
           const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
           const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
           if(actual!==expected)throw Error('npm tarball integrity mismatch');
-          console.log('P03_NPM_INTEGRITY_PASS '+actual);
+          console.log('P04_NPM_INTEGRITY_PASS '+actual);
           NODE
           tar -xzf "$dir/npm.tgz" -C "$dir"
-          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("P03_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("P04_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
           ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
           ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
           export PATH="$dir/bin:$PATH"
           test "$(npm --version)" = 11.12.1
-          echo "P03_NPM_VERSION $(npm --version)"
+          echo "P04_NPM_VERSION $(npm --version)"
           echo "$dir/bin" >> "$GITHUB_PATH"
-      - name: Resolve scoped dependencies and prove audit gates
+      - name: Reproduce and prepare exact scoped patch
         id: patch
         shell: bash
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 98255b937c1ccce94b23eaf95f8d7532c6bdf9fe
-          test "$(git rev-parse HEAD^^)" = 965079a01e282c4c8f552f56c1cc225f690554cd
-          test "$(git rev-parse 965079a01e282c4c8f552f56c1cc225f690554cd^{tree})" = a3b93fad9c299cdec4ba0bdf180520c6a6252550
-          test "$(git rev-parse HEAD:package.json)" = 70dc24c9466237b79b58ffccb6d5209c44190dde
-          test "$(git rev-parse HEAD:package-lock.json)" = 047e5bf5d5a28e059ebc76bac8cf14c3752cdba4
-          test "$(git diff --name-status 965079a01e282c4c8f552f56c1cc225f690554cd HEAD)" = "$(printf 'M\t.github/workflows/baseline-qa-01.yml\nM\tnotes/16-P03-DEPENDENCY-REMEDIATION.md')"
-          test "$(git ls-files | wc -l)" -eq 595
+          test "$(git rev-parse HEAD^)" = 41cc65a32b3a1ade0eac3bd495a22888ce20f8d6
+          test "$(git rev-parse HEAD^^)" = 12bbdd194e86d4e42c64789efb77e86164327305
+          test "$(git rev-parse 12bbdd194e86d4e42c64789efb77e86164327305^{tree})" = ba1d29937e835607f45aae09ae5b06bddd58496b
+          test "$(git rev-parse 41cc65a32b3a1ade0eac3bd495a22888ce20f8d6^{tree})" = 93a8942a254574b748f9691068c8e97900c8ec6c
+          test "$(git rev-parse origin/main)" = a14fa71f3b9a603a4e79fd76b08d666ecbebf114
+          test "$(git rev-parse HEAD:package.json)" = 0856e6572314f66bbcbe8db68a4228ae2366c565
+          test "$(git rev-parse HEAD:package-lock.json)" = 212c487177955a835850dfc423fc3b1588b7766f
+          test "$(git diff --name-only 41cc65a32b3a1ade0eac3bd495a22888ce20f8d6 HEAD)" = .github/workflows/baseline-qa-01.yml
+          test "$(git ls-files | wc -l)" -eq 596
           test -z "$(git status --porcelain)"
-          test "$(node --version)" = v22.22.0
-          node --version
-          npm --version
-          mkdir -p "$RUNNER_TEMP/p03"
-          export AUDIT_DIR="$RUNNER_TEMP/p03"
-          export P03_ALLOW='[".github/workflows/baseline-qa-01.yml","package.json","package-lock.json","notes/09-PRODUCTION-FORENSIC-FINDINGS.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/14-PHASE-01-EXACT-PATCH-PLAN.md","notes/15-P02-DEPENDENCY-AUDIT.md","notes/16-P03-DEPENDENCY-REMEDIATION.md"]'
-          test "$(npm --version)" = 11.12.1
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import {spawnSync,execFileSync} from 'node:child_process';
-          import path from 'node:path';
-          const dir=process.env.AUDIT_DIR;
-          const logDir=path.join(process.env.RUNNER_TEMP,'p03-npm-debug');
-          fs.mkdirSync(logDir,{recursive:true});
-          const before=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
-          const common=['--package-lock-only','--ignore-scripts','--no-audit','--no-fund'];
-          function resolve(args,label){
-           const result=spawnSync('npm',args,{encoding:'utf8',maxBuffer:32*1024*1024,timeout:180000,env:{...process.env,npm_config_logs_dir:logDir,npm_config_loglevel:'verbose'}});
-           const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
-           const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-           const changes=[];
-           for(const k of new Set([...Object.keys(before.packages),...Object.keys(lock.packages)])){
-            if(JSON.stringify(before.packages[k])!==JSON.stringify(lock.packages[k]))changes.push({path:k,before:before.packages[k]?.version??null,after:lock.packages[k]?.version??null});
-           }
-           const summary={label,args,exit:result.status,signal:result.signal,errorType:result.error?.name??null,manifest:{vite:manifest.devDependencies.vite,vitest:manifest.devDependencies.vitest,hono:manifest.dependencies.hono,zod:manifest.dependencies.zod},changes};
-           fs.writeFileSync(path.join(dir,'resolution-'+label+'.json'),JSON.stringify(summary,null,2));
-           console.log('P03_RESOLUTION '+JSON.stringify(summary));
-           const raw=[result.stderr??'',...fs.readdirSync(logDir).filter(x=>x.endsWith('.log')).map(x=>fs.readFileSync(path.join(logDir,x),'utf8'))].join('\n');
-           const safe=[];
-           for(const line of raw.split('\n')){
-            const err=line.match(/Cannot read properties of (?:null|undefined) \(reading '[A-Za-z0-9_$]+'\)/);
-            if(err)safe.push(err[0]);
-            const code=line.match(/\b(?:ERESOLVE|EINTEGRITY|ETIMEDOUT|EAI_AGAIN|ECONNRESET|E404|EBADENGINE|ENOTFOUND)\b/);
-            if(code)safe.push('npm error code '+code[0]);
-           // Collect only bounded package/range-shaped peer diagnostics, never raw config or URLs.
-           const detail=line.replace(/^\d+\s+(?:error|verbose|warn)\s+/,'').replace(/^npm (?:error|warn)\s+/,'').trim();
-           if(/^(?:While resolving:|Found:|Could not resolve dependency:|Conflicting peer dependency:|peer(?:Optional)?\s|dev\s|from\s)/.test(detail)&&detail.length<=240&&/^[A-Za-z0-9@/_.:~^*<>=| "'()+,-]+$/.test(detail)&&!/(?:https?:|token|password|secret|credential)/i.test(detail))safe.push('peer '+detail);
-            const frame=line.match(/(?:node_modules\/)(@npmcli\/arborist\/[A-Za-z0-9_./-]+\.js:\d+:\d+|npm\/lib\/[A-Za-z0-9_./-]+\.js:\d+:\d+)/);
-            if(frame)safe.push('resolver frame '+frame[1]);
-           }
-           const sanitized=[...new Set(safe)].slice(0,80);
-           fs.writeFileSync(path.join(dir,'resolver-'+label+'-sanitized.txt'),sanitized.join('\n')+'\n');
-           for(const line of sanitized)console.log('P03_RESOLVER_DIAGNOSTIC '+line);
-           if(result.status!==0||result.error||result.signal)throw Error('Tooling lock resolution failed '+label+' '+result.status);
-           return lock;
-          }
-          let lock=resolve(['install','--save-dev','--save-exact',...common,'vite@8.1.6','vitest@4.1.12'],'direct');
-          console.log('P03_TOOLING_RESOLUTION_PASS');
-          NODE
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import {execFileSync} from 'node:child_process';
-          const original=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
-          const current=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const om=JSON.parse(execFileSync('git',['show','HEAD:package.json'],{encoding:'utf8'}));
-          const nm=JSON.parse(fs.readFileSync('package.json','utf8'));
-          const dev={vite:'8.1.6',vitest:'4.1.12'},trans={postcss:'8.5.34',nanoid:'3.3.20','source-map-js':'1.3.0'};
-          function canon(v){return v===undefined?'undefined':v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';}
-          const eq=(a,b)=>canon(a)===canon(b);
-          Object.assign(om.devDependencies,dev);
-          if(!eq(om,nm)||nm.overrides)throw Error('Manifest scope mismatch');
-          if(!eq({...original,packages:undefined},{...current,packages:undefined}))throw Error('Lock top-level metadata drift');
-          const a=original.packages,b=current.packages;
-          const root=structuredClone(a['']);Object.assign(root.devDependencies,dev);
-          if(!eq(root,b['']))throw Error('Root lock declaration mismatch');
-          for(const [name,version] of Object.entries({...dev,...trans}))if(b['node_modules/'+name]?.version!==version)throw Error('Target version mismatch '+name);
-          function resolve(p,from,name){let at=from;while(true){const k=(at?at+'/':'')+'node_modules/'+name;if(p[k])return k;if(!at)return null;const i=at.lastIndexOf('/node_modules/');at=i<0?'':at.slice(0,i);}}
-          function closure(p,roots){const result=new Set();function visit(k){if(!p[k]||result.has(k))return;result.add(k);for(const name of Object.keys({...p[k].dependencies,...p[k].optionalDependencies})){const x=resolve(p,k,name);if(x)visit(x);}}roots.forEach(visit);return result;}
-          const roots=Object.keys(dev).map(n=>'node_modules/'+n);
-          const allowed=new Set([...closure(a,roots),...closure(b,roots)]);
-          const fixedRoots=['@cloudflare/vite-plugin','@cloudflare/vitest-pool-workers','wrangler','drizzle-kit','drizzle-orm','tsx'].map(n=>'node_modules/'+n);
-          const frozen=new Set([...closure(a,fixedRoots),...closure(b,fixedRoots),...closure(a,Object.keys(nm.dependencies).map(n=>'node_modules/'+n)),...closure(b,Object.keys(nm.dependencies).map(n=>'node_modules/'+n))]);
-          const changes=[];
-          for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
-           if(k===''||eq(a[k],b[k]))continue;
-           changes.push({path:k,before:a[k]?.version??null,after:b[k]?.version??null,oldIntegrity:a[k]?.integrity??null,newIntegrity:b[k]?.integrity??null,kind:!a[k]?'added':!b[k]?'removed':'modified'});
-          }
-          console.log('P03_LOCK_DIFF '+JSON.stringify(changes));
-          const expected=new Map([["node_modules/@emnapi/core","1.10.0","1.11.1"],["node_modules/@emnapi/runtime","1.10.0","1.11.1"],["node_modules/@emnapi/wasi-threads","1.2.1","1.2.2"],["node_modules/@napi-rs/wasm-runtime","1.1.4","1.1.6"],["node_modules/@oxc-project/types","0.129.0","0.139.0"],["node_modules/@rolldown/binding-android-arm64","1.0.0","1.1.8"],["node_modules/@rolldown/binding-darwin-arm64","1.0.0","1.1.8"],["node_modules/@rolldown/binding-darwin-x64","1.0.0","1.1.8"],["node_modules/@rolldown/binding-freebsd-x64","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-arm-gnueabihf","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-arm64-gnu","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-arm64-musl","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-ppc64-gnu","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-s390x-gnu","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-x64-gnu","1.0.0","1.1.8"],["node_modules/@rolldown/binding-linux-x64-musl","1.0.0","1.1.8"],["node_modules/@rolldown/binding-openharmony-arm64","1.0.0","1.1.8"],["node_modules/@rolldown/binding-wasm32-wasi","1.0.0","1.1.8"],["node_modules/@rolldown/binding-win32-arm64-msvc","1.0.0","1.1.8"],["node_modules/@rolldown/binding-win32-x64-msvc","1.0.0","1.1.8"],["node_modules/@tybys/wasm-util","0.10.2","0.10.5"],["node_modules/@types/estree","1.0.9","1.0.11"],["node_modules/@vitest/expect","4.1.6","4.1.12"],["node_modules/@vitest/mocker","4.1.6","4.1.12"],["node_modules/@vitest/pretty-format","4.1.6","4.1.12"],["node_modules/@vitest/runner","4.1.6","4.1.12"],["node_modules/@vitest/snapshot","4.1.6","4.1.12"],["node_modules/@vitest/spy","4.1.6","4.1.12"],["node_modules/@vitest/utils","4.1.6","4.1.12"],["node_modules/chai","6.2.2","6.3.0"],["node_modules/nanoid","3.3.12","3.3.20"],["node_modules/picomatch","4.0.4","4.0.7"],["node_modules/postcss","8.5.14","8.5.34"],["node_modules/rolldown","1.0.0","1.1.8"],["node_modules/rolldown/node_modules/@rolldown/pluginutils","1.0.0","1.1.1"],["node_modules/source-map-js","1.2.1","1.3.0"],["node_modules/tinyglobby","0.2.16","0.2.17"],["node_modules/vite","8.0.12","8.1.6"],["node_modules/vitest","4.1.6","4.1.12"]].map(([k,from,to])=>[k,{from,to}]));
-          if(changes.length!==39||changes.some(x=>!expected.has(x.path)||x.kind!=='modified'||x.before!==expected.get(x.path).from||x.after!==expected.get(x.path).to))throw Error('Exact 39-path/version amendment mismatch');
-          const shared='node_modules/@emnapi/runtime';
-          const bad=changes.filter(x=>!allowed.has(x.path)||(frozen.has(x.path)&&x.path!==shared));
-          if(bad.length)throw Error('Unapproved or deferred lock change '+JSON.stringify(bad));
-          for(const name of Object.keys({...nm.dependencies,...nm.devDependencies})){
-           if(Object.hasOwn(dev,name))continue;
-           const k='node_modules/'+name;
-           if(!eq(a[k],b[k]))throw Error('Unrelated direct package changed '+name);
-          }
-          for(const x of changes)if(b[x.path]&&(!b[x.path].integrity||!b[x.path].resolved||!b[x.path].resolved.startsWith('https://registry.npmjs.org/')))throw Error('Invalid registry integrity metadata '+x.path);
-          for(const k of Object.keys(b))if(k.split('node_modules/').at(-1).startsWith('@vitest/')&&b[k].version!==dev.vitest)throw Error('Vitest companion mismatch '+k);
-          fs.writeFileSync(process.env.AUDIT_DIR+'/lock-diff.json',JSON.stringify(changes,null,2));
-          const sharedEntry=b[shared];
-          const sharedIntegrity='sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw==';
-          if(sharedEntry.version!=='1.11.1'||sharedEntry.integrity!==sharedIntegrity||sharedEntry.resolved!=='https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.1.tgz')throw Error('Shared dependency registry identity mismatch');
-          const {createRequire}=await import('node:module');
-          const {createHash}=await import('node:crypto');
-          const require=createRequire(process.env.RUNNER_TEMP+'/p03-npm-11.12.1/package/package.json');
-          const semver=require('semver');
-          const parentEdges=[];
-          for(const [k,p] of Object.entries(b)){
-            for(const type of ['dependencies','optionalDependencies','peerDependencies']){
-              const range=p[type]?.['@emnapi/runtime'];
-              if(range===undefined)continue;
-              // Peer dependencies are resolved at the parent's level rather than inside the peer consumer.
-              const index=k.lastIndexOf('/node_modules/');
-              const from=type==='peerDependencies'?(index<0?'':k.slice(0,index)):k;
-              const resolved=resolve(b,from,'@emnapi/runtime');
-              const version=b[resolved]?.version;
-              const valid=!!version&&semver.satisfies(version,range);
-              parentEdges.push({path:k,parentVersion:p.version,type,range,resolved,version,valid});
-            }
-          }
-          const parentNames=['node_modules/@img/sharp-wasm32','node_modules/@napi-rs/wasm-runtime','node_modules/@rolldown/binding-wasm32-wasi','node_modules/@tailwindcss/oxide-wasm32-wasi'];
-          console.log('P03_SHARED_PARENT_EDGES '+JSON.stringify(parentEdges));
-          fs.writeFileSync(process.env.AUDIT_DIR+'/shared-parent-edges.json',JSON.stringify(parentEdges,null,2));
-          if(parentNames.some(k=>!parentEdges.some(e=>e.path===k))||parentEdges.some(e=>!e.valid||e.resolved!==shared))throw Error('Shared parent constraint mismatch');
-          const metaResponse=await fetch('https://registry.npmjs.org/@emnapi%2Fruntime/1.11.1',{signal:AbortSignal.timeout(30000)});
-          if(!metaResponse.ok)throw Error('Shared registry metadata unavailable');
-          const metadata=await metaResponse.json();
-          if(metadata.name!=='@emnapi/runtime'||metadata.version!=='1.11.1'||metadata.dist?.integrity!==sharedIntegrity||metadata.dist?.tarball!==sharedEntry.resolved||!eq(metadata.dependencies??{},sharedEntry.dependencies??{}))throw Error('Shared registry metadata mismatch');
-          const tarResponse=await fetch(sharedEntry.resolved,{signal:AbortSignal.timeout(30000)});
-          if(!tarResponse.ok)throw Error('Shared tarball unavailable');
-          const digest='sha512-'+createHash('sha512').update(Buffer.from(await tarResponse.arrayBuffer())).digest('base64');
-          if(digest!==sharedIntegrity)throw Error('Shared tarball hash mismatch');
-          console.log('P03_SHARED_INTEGRITY_PASS '+digest);
-          console.log('P03_LOCK_SCOPE_PASS '+changes.length);
-          NODE
+          mkdir -p "$RUNNER_TEMP/p04"
+          export P04_DIR="$RUNNER_TEMP/p04"
+          export P04_ALLOW='["src/worker/index.ts","src/worker/storage/client.ts",".gitignore","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/admin-storage.worker.test.ts","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/13-PRODUCTION-ACTUAL-STATUS.md",".github/workflows/baseline-qa-01.yml"]'
           npm ci --no-audit --no-fund
-          npm ls --all --json > "$AUDIT_DIR/npm-ls.json"
-          echo P03_PEER_INTEGRITY_PASS
+          git diff --exit-code
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import {spawnSync} from 'node:child_process';
-          const known=new Set(['@cloudflare/vite-plugin','@cloudflare/vitest-pool-workers','@esbuild-kit/core-utils','@esbuild-kit/esm-loader','@vitest/mocker','drizzle-kit','esbuild','miniflare','nanoid','postcss','sharp','source-map-js','undici','vite','vitest','wrangler','ws','zod']);
-          let failure=false;
-          for(const [name,args] of [['full',['audit','--json']],['runtime',['audit','--omit=dev','--json']]]){
-            const p=spawnSync('npm',args,{encoding:'utf8',maxBuffer:32*1024*1024,timeout:120000});
-            fs.writeFileSync(process.env.AUDIT_DIR+'/'+name+'.json',p.stdout??'');
-            fs.writeFileSync(process.env.AUDIT_DIR+'/'+name+'.stderr.txt',p.stderr??'');
-            let v;try{v=JSON.parse(p.stdout)}catch{throw Error('Invalid audit JSON '+name);}
-            if(p.error||p.signal||![0,1].includes(p.status)||v.error||v.auditReportVersion!==2||!v.metadata?.vulnerabilities||!v.vulnerabilities)throw Error('Audit command failure '+name);
-            const count=Object.keys(v.vulnerabilities).length,m=v.metadata.vulnerabilities;
-            if(count!==m.total||(count>0&&p.status!==1)||(count===0&&p.status!==0))throw Error('Audit count/exit mismatch '+name);
-            console.log('P03_AUDIT_METADATA '+JSON.stringify({scope:name,exit:p.status,metadata:v.metadata}));
-            for(const [pkg,row] of Object.entries(v.vulnerabilities))console.log('P03_FINDING '+JSON.stringify({scope:name,pkg,...row}));
-            if(name==='full'&&(m.total>=18||m.high>12||m.critical!==0||Object.keys(v.vulnerabilities).some(k=>!known.has(k))))failure=true;
-            if(name==='runtime'&&(m.high!==0||m.critical!==0||Object.keys(v.vulnerabilities).some(k=>!known.has(k))))failure=true;
-          }
-          if(failure)throw Error('P03 audit acceptance gate failed; preserve evidence');
-          console.log('P03_AUDIT_GATE_PASS');
+          const edits=[{"path":"test/error-handling.test.ts","from":"  resolveErrorStatus,\n","to":"  resolveErrorStatus,\n  resolvePublicErrorMessage,\n"},{"path":"test/error-boundary.worker.test.ts","from":"import { env, SELF } from \"cloudflare:test\";","to":"import { createExecutionContext, env, SELF } from \"cloudflare:test\";\nimport worker from \"@/worker/index\";\nimport { HttpError } from \"@/shared/web/http\";"},{"path":"test/admin-storage.worker.test.ts","from":"import type { StorageAnalysisReport } from \"@/worker/storage/analysis\";","to":"import type { StorageAnalysisReport } from \"@/worker/storage/analysis\";\nimport { listStorageObjects, type StorageTargetDescriptor } from \"@/worker/storage/client\";"}];
+          const appends={"test/error-handling.test.ts":"\ndescribe(\"P04 public error message contract\", () => {\n  it(\"preserves explicit exposure and expected 4xx but masks unexpected 5xx\", () => {\n    const marker = \"P04_SYNTHETIC_MARKER\";\n    expect(resolvePublicErrorMessage(new Error(marker), 500, false)).toBe(\"Internal Server Error\");\n    expect(resolvePublicErrorMessage(new Error(marker), 500, true)).toBe(marker);\n    expect(resolvePublicErrorMessage(new HttpError(503, marker), 503, false)).toBe(\"Internal Server Error\");\n    expect(resolvePublicErrorMessage(new HttpError(503, marker, { expose: true }), 503, false)).toBe(marker);\n    expect(resolvePublicErrorMessage(new HttpError(400, marker), 400, false)).toBe(marker);\n  });\n});\n","test/error-boundary.worker.test.ts":"\nconst P04_MARKER = \"P04_SYNTHETIC_MARKER\";\n\n// Inject a failing binding into the existing Worker entrypoint; no route or global mutation.\nfunction p04ErrorResponse(\n  error: Error,\n  logLevel: string,\n  path = \"/admin/api/storage/accounts\",\n  accept = \"application/json\"\n) {\n  const db = new Proxy(env.DB, {\n    get() {\n      throw error;\n    },\n  });\n  const bindings = { ...env, DB: db, LOG_LEVEL: logLevel } as Env;\n  return worker.fetch(new Request(ORIGIN + path, { headers: { Accept: accept } }), bindings, createExecutionContext());\n}\n\ndescribe(\"P04 Worker error policy\", () => {\n  it(\"P04 PR-F01 masks unexpected JSON 5xx\", async () => {\n    const res = await p04ErrorResponse(new Error(P04_MARKER), \"warn\");\n    expect(res.status).toBe(500);\n    expect(res.headers.get(\"content-type\")).toContain(\"application/json\");\n    const body = (await res.json()) as { error: string };\n    expect(body.error, \"P04_JSON_MASK\").toBe(\"Internal Server Error\");\n  });\n\n  it(\"preserves explicit safe 503, expected 400 and debug behavior\", async () => {\n    for (const [error, level, status, message] of [\n      [new HttpError(503, P04_MARKER, { expose: true }), \"warn\", 503, P04_MARKER],\n      [new HttpError(503, P04_MARKER), \"warn\", 503, \"Internal Server Error\"],\n      [new HttpError(400, P04_MARKER), \"warn\", 400, P04_MARKER],\n      [new Error(P04_MARKER), \"debug\", 500, P04_MARKER],\n    ] as const) {\n      const res = await p04ErrorResponse(error, level);\n      expect(res.status).toBe(status);\n      expect(res.headers.get(\"content-type\")).toContain(\"application/json\");\n      expect(await res.json()).toEqual({ error: message });\n    }\n  });\n\n  it(\"preserves HTML error masking and global Git error response framing\", async () => {\n    const html = await p04ErrorResponse(new Error(P04_MARKER), \"warn\", \"/\", \"text/html\");\n    expect(html.status).toBe(500);\n    expect(html.headers.get(\"content-type\")).toContain(\"text/html\");\n    const body = await html.text();\n    expect(body).toContain(\"An unexpected internal error occurred\");\n    expect(body).not.toContain(P04_MARKER);\n    const git = await p04ErrorResponse(new Error(P04_MARKER), \"warn\", \"/owner/repo.git/info/refs\", \"*/*\");\n    expect(git.status).toBe(500);\n    expect(git.headers.get(\"content-type\")).toContain(\"application/json\");\n    expect(await git.json()).toEqual({ error: \"Internal Server Error\" });\n  });\n});\n","test/admin-storage.worker.test.ts":"\nconst P04_TARGET: StorageTargetDescriptor = {\n  kind: \"s3\",\n  accountId: \"p04-dummy\",\n  provider: \"s3-compatible\",\n  accessMode: \"private\",\n  endpointUrl: \"https://storage.example.com\",\n  region: \"us-east-1\",\n  bucket: \"dummy-bucket\",\n  basePrefix: \"\",\n  publicBaseUrl: \"\",\n  forcePathStyle: true,\n  credentials: { accessKeyId: \"P04_DUMMY_ACCESS\", secretAccessKey: \"P04_DUMMY_SECRET\" },\n};\n\ndescribe(\"P04 mocked storage redirect policy\", () => {\n  it(\"P04 PR-F02 rejects redirect without following\", async () => {\n    const calls: string[] = [];\n    const fetchImpl: typeof fetch = async (input, init) => {\n      calls.push(String(input));\n      expect(new Headers(init?.headers).get(\"authorization\")).toContain(\"AWS4-HMAC-SHA256\");\n      // Model automatic redirect behavior without making a second real request.\n      if (init?.redirect !== \"manual\") {\n        calls.push(\"https://redirect.example.com\");\n        return new Response(MOCK_S3_LIST_XML);\n      }\n      return new Response(null, { status: 302, headers: { Location: \"https://redirect.example.com\" } });\n    };\n    const result = await listStorageObjects({ env, fetchImpl }, P04_TARGET);\n    expect(result.ok, \"P04_REDIRECT_REJECT\").toBe(false);\n    expect(result).toMatchObject({ ok: false, status: 502, errorCode: \"upstream-redirect\" });\n    expect(calls).toHaveLength(1);\n    expect(JSON.stringify(result)).not.toContain(\"redirect.example.com\");\n  });\n\n  it(\"rejects all tested redirect statuses and locations after one signed fetch\", async () => {\n    for (const status of [301, 302, 303, 304, 307, 308]) {\n      for (const location of [\"https://storage.example.com/other\", \"https://redirect.example.com/other\"]) {\n        let calls = 0;\n        const fetchImpl: typeof fetch = async (_input, init) => {\n          calls++;\n          expect(init?.redirect).toBe(\"manual\");\n          expect(new Headers(init?.headers).get(\"authorization\")).toContain(\"AWS4-HMAC-SHA256\");\n          return new Response(null, { status, headers: { Location: location } });\n        };\n        const result = await listStorageObjects({ env, fetchImpl }, P04_TARGET);\n        expect(result).toMatchObject({ ok: false, status: 502, errorCode: \"upstream-redirect\" });\n        expect(calls).toBe(1);\n        expect(JSON.stringify(result)).not.toContain(location);\n      }\n    }\n  });\n\n  it(\"preserves direct signed success, network and timeout mapping\", async () => {\n    const direct: typeof fetch = async (_input, init) => {\n      expect(init?.redirect).toBe(\"manual\");\n      expect(new Headers(init?.headers).get(\"authorization\")).toContain(\"AWS4-HMAC-SHA256\");\n      expect(init?.signal).toBeDefined();\n      return new Response(MOCK_S3_LIST_XML);\n    };\n    const ok = await listStorageObjects({ env, fetchImpl: direct }, P04_TARGET);\n    expect(ok).toMatchObject({ ok: true, objects: [{ key: \"snapshot.tar.gz\" }] });\n    for (const [error, status, errorCode] of [\n      [new Error(\"P04 synthetic network failure\"), 502, \"network-error\"],\n      [new DOMException(\"P04 synthetic timeout\", \"TimeoutError\"), 504, \"upstream-timeout\"],\n    ] as const) {\n      const fetchImpl: typeof fetch = async () => {\n        throw error;\n      };\n      const result = await listStorageObjects({ env, fetchImpl }, P04_TARGET);\n      expect(result).toMatchObject({ ok: false, status, errorCode });\n    }\n  });\n});\n"};
+          for(const {path,from,to} of edits){const s=fs.readFileSync(path,'utf8');if(s.split(from).length!==2)throw Error('Test anchor mismatch '+path);fs.writeFileSync(path,s.replace(from,to));}
+          for(const [path,value] of Object.entries(appends))fs.appendFileSync(path,value);
           NODE
-          # Formatting-only scope, including newly authored notes and the workflow.
-          ./node_modules/.bin/prettier --write package.json notes/09-PRODUCTION-FORENSIC-FINDINGS.md notes/10-PRODUCTION-PHASE-ROADMAP.md notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md notes/13-PRODUCTION-ACTUAL-STATUS.md notes/14-PHASE-01-EXACT-PATCH-PLAN.md notes/15-P02-DEPENDENCY-AUDIT.md notes/16-P03-DEPENDENCY-REMEDIATION.md
+          for path in .env .playwright-cli/dummy.txt; do
+            if git check-ignore --no-index -q -- "$path"; then echo "Unexpected baseline ignore: $path"; exit 1; else test "$?" -eq 1; fi
+          done
+          echo P04_HYGIENE_BASELINE_REPRODUCED
+          red() {
+            local file="$1" name="$2" marker="$3" report="$P04_DIR/$4.json" rc=0
+            ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=json --outputFile="$report" "$file" -t "$name" || rc=$?
+            test "$rc" -eq 1
+            node - "$report" "$name" "$marker" <<'NODE'
+          const fs=require('node:fs');const [file,name,marker]=process.argv.slice(2);
+          const r=JSON.parse(fs.readFileSync(file,'utf8'));const failures=r.testResults.flatMap(t=>t.assertionResults??[]).filter(t=>t.status==='failed');
+          if(r.numFailedTests!==1||r.numPassedTests!==0||failures.length!==1||!failures[0].fullName.includes(name)||!failures[0].failureMessages.some(m=>m.includes(marker)))throw Error('P04 baseline reproduction did not fail on expected assertion: '+name);
+          console.log('P04_REPRODUCED '+name+' / '+marker);
+          NODE
+          }
+          red test/error-boundary.worker.test.ts "P04 PR-F01 masks unexpected JSON 5xx" P04_JSON_MASK red-json
+          red test/admin-storage.worker.test.ts "P04 PR-F02 rejects redirect without following" P04_REDIRECT_REJECT red-redirect
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const edits=[{"path":"src/worker/index.ts","from":"  resolveErrorStatus,\n","to":"  resolveErrorStatus,\n  resolvePublicErrorMessage,\n"},{"path":"src/worker/index.ts","from":"  if (wantsJsonErrorResponse(c)) {\n    return json({ error: message || \"Internal Server Error\" }, status, {\n      \"Content-Type\": \"application/json; charset=utf-8\",\n    });\n  }\n\n  const debug = String(c.env.LOG_LEVEL || \"\").toLowerCase() === \"debug\";","to":"  const debug = String(c.env.LOG_LEVEL || \"\").toLowerCase() === \"debug\";\n  if (wantsJsonErrorResponse(c)) {\n    const publicJsonMessage = resolvePublicErrorMessage(error, status, debug);\n    return json({ error: publicJsonMessage || \"Internal Server Error\" }, status, {\n      \"Content-Type\": \"application/json; charset=utf-8\",\n    });\n  }"},{"path":"src/worker/storage/client.ts","from":"        body: bodyInit,\n        signal: AbortSignal.timeout(timeoutMs),","to":"        body: bodyInit,\n        redirect: \"manual\",\n        signal: AbortSignal.timeout(timeoutMs),"},{"path":"src/worker/storage/client.ts","from":"    return { ok: true, response };\n  } catch (error) {","to":"    if (response.status >= 300 && response.status < 400) {\n      await response.body?.cancel().catch(() => undefined);\n      return {\n        ok: false,\n        status: 502,\n        errorCode: \"upstream-redirect\",\n        message: \"Storage endpoint returned a redirect. Configure the final endpoint directly.\",\n      };\n    }\n    return { ok: true, response };\n  } catch (error) {"},{"path":".gitignore","from":".env.deploy\n","to":"/.env\n/.playwright-cli/\n.env.deploy\n"}];
+          for(const {path,from,to} of edits){const s=fs.readFileSync(path,'utf8');if(s.split(from).length!==2)throw Error('Patch anchor mismatch '+path);fs.writeFileSync(path,s.replace(from,to));}
+          NODE
+          for path in .env .playwright-cli/dummy.txt; do git check-ignore --no-index -v -- "$path"; done
+          for path in .env.example .env.deploy.example .dev.vars.example nested/.env nested/.playwright-cli/dummy.txt; do
+            if git check-ignore --no-index -q -- "$path"; then echo "Example/scope ignored: $path"; exit 1; else test "$?" -eq 1; fi
+          done
+          echo P04_HYGIENE_PASS
+          ./node_modules/.bin/prettier --write src/worker/index.ts src/worker/storage/client.ts test/error-handling.test.ts test/error-boundary.worker.test.ts test/admin-storage.worker.test.ts notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md notes/17-P04-ERROR-SECURITY-QUALIFICATION.md notes/10-PRODUCTION-PHASE-ROADMAP.md notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md notes/13-PRODUCTION-ACTUAL-STATUS.md
           npm run format:check
           git diff --check
-          git diff --exit-code -- .github/workflows/baseline-qa-01.yml
-          git add -- $(node -e 'process.stdout.write(JSON.parse(process.env.P03_ALLOW).join(" "))')
+          git diff --exit-code -- .github/workflows/baseline-qa-01.yml package.json package-lock.json
+          git add -- src/worker/index.ts src/worker/storage/client.ts .gitignore test/error-handling.test.ts test/error-boundary.worker.test.ts test/admin-storage.worker.test.ts notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md notes/17-P04-ERROR-SECURITY-QUALIFICATION.md notes/10-PRODUCTION-PHASE-ROADMAP.md notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md notes/13-PRODUCTION-ACTUAL-STATUS.md
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
-          const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});
-          const allowed=new Set(JSON.parse(process.env.P03_ALLOW));
-          for(const [against,permit] of [['HEAD',['M']],['965079a01e282c4c8f552f56c1cc225f690554cd',['A','M']]]){
-           const changed=git('diff','--cached','--name-status',against).trim().split('\n').filter(Boolean);
-           for(const line of changed){const [status,p]=line.split('\t');if(!permit.includes(status)||!allowed.has(p))throw Error('Scope violation '+line);}
-           console.log('P03_CHANGED '+JSON.stringify({against,changed}));
-          }
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});const allowed=new Set(JSON.parse(process.env.P04_ALLOW));
+          const mandatory=["src/worker/index.ts","src/worker/storage/client.ts",".gitignore","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/admin-storage.worker.test.ts"];
+          for(const ref of ['HEAD','12bbdd194e86d4e42c64789efb77e86164327305']){const changed=git('diff','--cached','--name-status',ref).trim().split('\n').filter(Boolean);const actual=new Set();for(const line of changed){const [status,p]=line.split('\t');if(!['A','M'].includes(status)||!allowed.has(p))throw Error('Scope violation '+line);actual.add(p);}if(mandatory.some(p=>!actual.has(p)))throw Error('Required patch path missing');console.log('P04_SCOPE '+JSON.stringify({ref,changed}));}
           NODE
           git diff --exit-code
           test -z "$(git ls-files --others --exclude-standard)"
-          git diff --cached --binary --full-index > "$AUDIT_DIR/patch.diff"
-          git write-tree > "$AUDIT_DIR/tree.txt"
-          echo "tree=$(cat "$AUDIT_DIR/tree.txt")" >> "$GITHUB_OUTPUT"
-          echo "P03_DERIVED_TREE $(cat "$AUDIT_DIR/tree.txt")"
-          sha256sum "$AUDIT_DIR/patch.diff"
-          git diff --cached --stat
+          git diff --cached --binary --full-index > "$P04_DIR/patch.diff"
+          git write-tree > "$P04_DIR/tree.txt"
+          echo "tree=$(cat "$P04_DIR/tree.txt")" >> "$GITHUB_OUTPUT"
+          echo "P04_DERIVED_TREE $(cat "$P04_DIR/tree.txt")"
+          sha256sum "$P04_DIR/patch.diff"
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
           const git=(...a)=>execFileSync('git',a);
           const files=git('diff','--cached','--name-only','-z').toString('utf8').split('\0').filter(Boolean);
-          for(const file of files){
-            const sha=git('rev-parse',':'+file).toString().trim();
-            const b64=git('show',':'+file).toString('base64');
-            const chunks=b64.match(/.{1,1800}/g)??[''];
-            for(let i=0;i<chunks.length;i++)console.log(['P03_FILE',file,sha,i,chunks.length,chunks[i]].join('|'));
-          }
-          console.log('P03_FILE_EXPORT_COUNT '+files.length);
+          for(const file of files){const sha=git('rev-parse',':'+file).toString().trim();const b64=git('show',':'+file).toString('base64');const chunks=b64.match(/.{1,1800}/g)??[''];for(let i=0;i<chunks.length;i++)console.log(['P04_FILE',file,sha,i,chunks.length,chunks[i]].join('|'));}
+          console.log('P04_FILE_EXPORT_COUNT '+files.length);
           NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: p03-reviewed-patch
-          path: ${{ runner.temp }}/p03/
+          name: p04-reviewed-patch
+          path: ${{ runner.temp }}/p04/
           if-no-files-found: warn
           retention-days: 14
 
@@ -271,7 +150,7 @@ jobs:
       fail-fast: false
       matrix:
         lane: [static, unit-node, auth, worker-a, worker-b, worker-c]
-    name: P03 / ${{ matrix.lane }}
+    name: P04 / ${{ matrix.lane }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -284,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(node --version)" = v22.22.0
-          dir="$RUNNER_TEMP/p03-npm-11.12.1"
+          dir="$RUNNER_TEMP/p04-npm-11.12.1"
           mkdir -p "$dir/bin"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
           export NPM_TARBALL="$dir/npm.tgz"
@@ -294,20 +173,20 @@ jobs:
           const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
           const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
           if(actual!==expected)throw Error('npm tarball integrity mismatch');
-          console.log('P03_NPM_INTEGRITY_PASS '+actual);
+          console.log('P04_NPM_INTEGRITY_PASS '+actual);
           NODE
           tar -xzf "$dir/npm.tgz" -C "$dir"
-          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("P03_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("P04_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
           ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
           ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
           export PATH="$dir/bin:$PATH"
           test "$(npm --version)" = 11.12.1
-          echo "P03_NPM_VERSION $(npm --version)"
+          echo "P04_NPM_VERSION $(npm --version)"
           echo "$dir/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: p03-reviewed-patch
-          path: ${{ runner.temp }}/p03
+          name: p04-reviewed-patch
+          path: ${{ runner.temp }}/p04
       - name: Apply and verify qualified tree
         env:
           EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
@@ -315,11 +194,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git apply --index "$RUNNER_TEMP/p03/patch.diff"
+          git apply --index "$RUNNER_TEMP/p04/patch.diff"
           test "$(git write-tree)" = "$EXPECTED_TREE"
-          test "$(cat "$RUNNER_TEMP/p03/tree.txt")" = "$EXPECTED_TREE"
+          test "$(cat "$RUNNER_TEMP/p04/tree.txt")" = "$EXPECTED_TREE"
           git diff --exit-code
-          echo "P03_TEST_TREE $EXPECTED_TREE"
+          echo "P04_TEST_TREE $EXPECTED_TREE"
       - name: Install locked dependencies
         id: install
         shell: bash
@@ -360,7 +239,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git ls-files 'test/*.test.ts' | grep -v '\.worker\.test\.ts$' | wc -l)" -eq 16
-          npm run test -- --reporter=verbose
+          npm run test -- --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/p04-unit.json"
+          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==94||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Unit count mismatch");console.log("P04_UNIT_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/p04-unit.json"
       - name: Node tests
         if: "!cancelled() && matrix.lane == 'unit-node' && steps.install.outcome == 'success'"
         shell: bash
@@ -395,7 +275,9 @@ jobs:
           test "${#batch[@]}" -eq 20
           printf 'BATCH %s\n' "$LANE"
           printf '%s\n' "${batch[@]}"
-          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose "${batch[@]}"
+          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/p04-worker.json" "${batch[@]}"
+          case "$LANE" in worker-a) expected=150 ;; worker-b) expected=92 ;; worker-c) expected=124 ;; esac
+          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==Number(process.argv[2])||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Worker count mismatch");console.log("P04_WORKER_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/p04-worker.json" "$expected"
       - name: Synthetic pack indexer
         if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
         env:
