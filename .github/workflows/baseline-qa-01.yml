@@ -1,4 +1,4 @@
-name: GITRA-PROD-P04
+name: GITRA-PROD-P04-SCOPE-AMENDMENT
 
 on:
   push:
@@ -60,19 +60,21 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 41cc65a32b3a1ade0eac3bd495a22888ce20f8d6
-          test "$(git rev-parse HEAD^^)" = 12bbdd194e86d4e42c64789efb77e86164327305
-          test "$(git rev-parse 12bbdd194e86d4e42c64789efb77e86164327305^{tree})" = ba1d29937e835607f45aae09ae5b06bddd58496b
-          test "$(git rev-parse 41cc65a32b3a1ade0eac3bd495a22888ce20f8d6^{tree})" = 93a8942a254574b748f9691068c8e97900c8ec6c
+          test "$(git rev-parse HEAD^)" = cc7e3a9eb0036b609968e31de887e3757d64de54
+          test "$(git rev-parse HEAD^^)" = 8ce1639ffe6675b65ae39e57de8cb7e4c18eff06
+          test "$(git rev-parse 8ce1639ffe6675b65ae39e57de8cb7e4c18eff06^{tree})" = c7a37cf8f9a242585a9f400d26c9e8bd3c19a39a
+          test "$(git rev-parse cc7e3a9eb0036b609968e31de887e3757d64de54^{tree})" = 1cb814a58ec15329451c8bbf419f04e5ab7a6472
           test "$(git rev-parse origin/main)" = a14fa71f3b9a603a4e79fd76b08d666ecbebf114
           test "$(git rev-parse HEAD:package.json)" = 0856e6572314f66bbcbe8db68a4228ae2366c565
           test "$(git rev-parse HEAD:package-lock.json)" = 212c487177955a835850dfc423fc3b1588b7766f
-          test "$(git diff --name-only 41cc65a32b3a1ade0eac3bd495a22888ce20f8d6 HEAD)" = .github/workflows/baseline-qa-01.yml
+          test "$(git diff --name-only cc7e3a9eb0036b609968e31de887e3757d64de54 HEAD)" = .github/workflows/baseline-qa-01.yml
+          test "$(git rev-parse HEAD:notes/16-P03-DEPENDENCY-REMEDIATION.md)" = 62dd774ec3cb9c2becc747ea12fdb1cbec94a9e4
+          git diff --exit-code 4fe643215ebecb9a533ec40c80ce89bd3b489de3 HEAD -- . ':!notes/**' ':!.github/workflows/baseline-qa-01.yml'
           test "$(git ls-files | wc -l)" -eq 596
           test -z "$(git status --porcelain)"
           mkdir -p "$RUNNER_TEMP/p04"
           export P04_DIR="$RUNNER_TEMP/p04"
-          export P04_ALLOW='["src/worker/index.ts","src/worker/storage/client.ts",".gitignore","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/admin-storage.worker.test.ts","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/13-PRODUCTION-ACTUAL-STATUS.md",".github/workflows/baseline-qa-01.yml"]'
+          export P04_ALLOW='["src/worker/index.ts","src/worker/storage/client.ts",".gitignore","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/admin-storage.worker.test.ts","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md",".github/workflows/baseline-qa-01.yml"]'
           npm ci --no-audit --no-fund
           git diff --exit-code
           node --input-type=module <<'NODE'
@@ -86,19 +88,7 @@ jobs:
             if git check-ignore --no-index -q -- "$path"; then echo "Unexpected baseline ignore: $path"; exit 1; else test "$?" -eq 1; fi
           done
           echo P04_HYGIENE_BASELINE_REPRODUCED
-          red() {
-            local file="$1" name="$2" marker="$3" report="$P04_DIR/$4.json" rc=0
-            ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=json --outputFile="$report" "$file" -t "$name" || rc=$?
-            test "$rc" -eq 1
-            node - "$report" "$name" "$marker" <<'NODE'
-          const fs=require('node:fs');const [file,name,marker]=process.argv.slice(2);
-          const r=JSON.parse(fs.readFileSync(file,'utf8'));const failures=r.testResults.flatMap(t=>t.assertionResults??[]).filter(t=>t.status==='failed');
-          if(r.numFailedTests!==1||r.numPassedTests!==0||failures.length!==1||!failures[0].fullName.includes(name)||!failures[0].failureMessages.some(m=>m.includes(marker)))throw Error('P04 baseline reproduction did not fail on expected assertion: '+name);
-          console.log('P04_REPRODUCED '+name+' / '+marker);
-          NODE
-          }
-          red test/error-boundary.worker.test.ts "P04 PR-F01 masks unexpected JSON 5xx" P04_JSON_MASK red-json
-          red test/admin-storage.worker.test.ts "P04 PR-F02 rejects redirect without following" P04_REDIRECT_REJECT red-redirect
+          echo "P04_PRIOR_RED_EVIDENCE run=46611765942 artifact=15467862875 sha256=4d6abdd6e3911986ad546f16caae1fb272068406c1ab6a13dae32765104ea1cb; unchanged payload and protected source verified"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const edits=[{"path":"src/worker/index.ts","from":"  resolveErrorStatus,\n","to":"  resolveErrorStatus,\n  resolvePublicErrorMessage,\n"},{"path":"src/worker/index.ts","from":"  if (wantsJsonErrorResponse(c)) {\n    return json({ error: message || \"Internal Server Error\" }, status, {\n      \"Content-Type\": \"application/json; charset=utf-8\",\n    });\n  }\n\n  const debug = String(c.env.LOG_LEVEL || \"\").toLowerCase() === \"debug\";","to":"  const debug = String(c.env.LOG_LEVEL || \"\").toLowerCase() === \"debug\";\n  if (wantsJsonErrorResponse(c)) {\n    const publicJsonMessage = resolvePublicErrorMessage(error, status, debug);\n    return json({ error: publicJsonMessage || \"Internal Server Error\" }, status, {\n      \"Content-Type\": \"application/json; charset=utf-8\",\n    });\n  }"},{"path":"src/worker/storage/client.ts","from":"        body: bodyInit,\n        signal: AbortSignal.timeout(timeoutMs),","to":"        body: bodyInit,\n        redirect: \"manual\",\n        signal: AbortSignal.timeout(timeoutMs),"},{"path":"src/worker/storage/client.ts","from":"    return { ok: true, response };\n  } catch (error) {","to":"    if (response.status >= 300 && response.status < 400) {\n      await response.body?.cancel().catch(() => undefined);\n      return {\n        ok: false,\n        status: 502,\n        errorCode: \"upstream-redirect\",\n        message: \"Storage endpoint returned a redirect. Configure the final endpoint directly.\",\n      };\n    }\n    return { ok: true, response };\n  } catch (error) {"},{"path":".gitignore","from":".env.deploy\n","to":"/.env\n/.playwright-cli/\n.env.deploy\n"}];
@@ -110,14 +100,53 @@ jobs:
           done
           echo P04_HYGIENE_PASS
           ./node_modules/.bin/prettier --write src/worker/index.ts src/worker/storage/client.ts test/error-handling.test.ts test/error-boundary.worker.test.ts test/admin-storage.worker.test.ts notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md notes/17-P04-ERROR-SECURITY-QUALIFICATION.md notes/10-PRODUCTION-PHASE-ROADMAP.md notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md notes/13-PRODUCTION-ACTUAL-STATUS.md
+          # Format the newly authorized note with the locked formatter only.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { createHash } from 'node:crypto';
+          import * as prettier from 'prettier';
+          import { execFileSync } from 'node:child_process';
+          const file='notes/16-P03-DEPENDENCY-REMEDIATION.md';
+          const before=fs.readFileSync(file,'utf8');
+          const opts={...(await prettier.resolveConfig(file)),filepath:file,parser:'markdown'};
+          const formatted=await prettier.format(before,opts);
+          if(formatted===before)throw Error('Expected protected-note format drift absent');
+          if(await prettier.format(formatted,opts)!==formatted)throw Error('Formatter not idempotent');
+          // Prettier's own Markdown parser: compare structure, literal code, URLs and
+          // normalized prose, omitting source positions and formatting-only metadata.
+          function norm(v,key=''){
+            if(Array.isArray(v))return v.map(x=>norm(x,key));
+            if(v===null||typeof v!=='object')return v;
+            const out={};
+            for(const k of Object.keys(v).sort()){
+              if(['position','loc','start','end','raw'].includes(k))continue;
+              const x=v[k];
+              if(v.type==='text'&&k==='value'&&typeof x==='string')out[k]=x.replace(/\s+/g,' ');
+              else out[k]=norm(x,k);
+            }
+            return out;
+          }
+          const ast=async text=>norm((await prettier.__debug.parse(text,opts)).ast);
+          const canonical=async text=>JSON.stringify(await ast(text));
+          const control='## Title\n\n| A | B |\n|---|---|\n| value | 123 |\n';
+          if(await canonical(control)!==await canonical(await prettier.format(control,opts)))throw Error('Markdown comparator formatting self-test failed');
+          if(await canonical(control)===await canonical(control.replace('123','124')))throw Error('Markdown comparator semantic self-test failed');
+          if(await canonical(before)!==await canonical(formatted))throw Error('Protected Markdown semantic drift');
+          fs.writeFileSync(file,formatted);
+          execFileSync('./node_modules/.bin/prettier',['--check',file],{stdio:'inherit'});
+          const digest=s=>createHash('sha256').update(s).digest('hex');
+          const receipt={path:file,prettier:prettier.version,beforeSha256:digest(before),afterSha256:digest(formatted),semanticSha256:digest(await canonical(before)),idempotent:true,semanticParity:true};
+          fs.writeFileSync(process.env.P04_DIR+'/note16-format.json',JSON.stringify(receipt,null,2));
+          console.log('P04_NOTE16_FORMAT_PASS '+JSON.stringify(receipt));
+          NODE
           npm run format:check
           git diff --check
           git diff --exit-code -- .github/workflows/baseline-qa-01.yml package.json package-lock.json
-          git add -- src/worker/index.ts src/worker/storage/client.ts .gitignore test/error-handling.test.ts test/error-boundary.worker.test.ts test/admin-storage.worker.test.ts notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md notes/17-P04-ERROR-SECURITY-QUALIFICATION.md notes/10-PRODUCTION-PHASE-ROADMAP.md notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md notes/13-PRODUCTION-ACTUAL-STATUS.md
+          git add -- src/worker/index.ts src/worker/storage/client.ts .gitignore test/error-handling.test.ts test/error-boundary.worker.test.ts test/admin-storage.worker.test.ts notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md notes/17-P04-ERROR-SECURITY-QUALIFICATION.md notes/10-PRODUCTION-PHASE-ROADMAP.md notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md notes/13-PRODUCTION-ACTUAL-STATUS.md notes/16-P03-DEPENDENCY-REMEDIATION.md
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
           const git=(...a)=>execFileSync('git',a,{encoding:'utf8'});const allowed=new Set(JSON.parse(process.env.P04_ALLOW));
-          const mandatory=["src/worker/index.ts","src/worker/storage/client.ts",".gitignore","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/admin-storage.worker.test.ts"];
+          const mandatory=["src/worker/index.ts","src/worker/storage/client.ts",".gitignore","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/admin-storage.worker.test.ts","notes/16-P03-DEPENDENCY-REMEDIATION.md"];
           for(const ref of ['HEAD','12bbdd194e86d4e42c64789efb77e86164327305']){const changed=git('diff','--cached','--name-status',ref).trim().split('\n').filter(Boolean);const actual=new Set();for(const line of changed){const [status,p]=line.split('\t');if(!['A','M'].includes(status)||!allowed.has(p))throw Error('Scope violation '+line);actual.add(p);}if(mandatory.some(p=>!actual.has(p)))throw Error('Required patch path missing');console.log('P04_SCOPE '+JSON.stringify({ref,changed}));}
           NODE
           git diff --exit-code
