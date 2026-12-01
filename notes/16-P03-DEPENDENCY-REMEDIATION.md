@@ -1,6 +1,6 @@
 # Gitra — P03 compatible dependency security remediation
 
-Status: RECOVERY-01 runtime and TOOLING-SCOPE-AMENDMENT compatible tooling remediation ACCEPTED; residual risk disposition pending. Historical planning and failures preserved below.
+Status: P03 implementation CLOSED / ACCEPTED WITH TEMPORARY NON-PRODUCTION DEFERRAL (owner approval 2026-12-01). Three of eight phase deliverables complete: P01 accepted, P02 audit complete with evidence substitution (CI wrapper failed), P03 compatible remediation accepted. P04–P08 not implemented. QA-F03 residual OPEN; CF-02 BLOCKED; production NO-GO. No production risk waiver. Historical planning and failures preserved below.
 
 ## Scope Lock
 
@@ -263,3 +263,13 @@ P03 TOOLING-SCOPE-AMENDMENT ACCEPTED; approved compatible runtime and tooling pa
 | zod (nested dev copy only) | high |
 
 Six full-audit package findings removed since RECOVERY-01: vite, vitest, @vitest/mocker, postcss, nanoid, source-map-js. Residuals correspond to previously deferred Cloudflare/Drizzle groups; retain QA-F03 OPEN. Do not equate npm production graph zero with full application security or live production readiness. All approved compatible updates completed; P03 closeout requires explicit residual-risk disposition (or separately authorized coordinated tooling migration qualification). Recommend documenting temporary deferral for non-production development only and proceeding to P04 after user approval; keep production NO-GO until final risk disposition and readiness gates. No automatic dependency migration, downgrade, force, or P04 execution under this approval.
+
+## P03 FINAL-CLOSEOUT — 2026-12-01
+
+P03 implementation CLOSED / ACCEPTED WITH TEMPORARY NON-PRODUCTION DEFERRAL (owner approval 2026-12-01). Three of eight phase deliverables complete: P01 accepted, P02 audit complete with evidence substitution (CI wrapper failed), P03 compatible remediation accepted. P04–P08 not implemented. QA-F03 residual OPEN; CF-02 BLOCKED; production NO-GO. No production risk waiver.
+
+- Owner-authorized documentation checkpoint: `0f506f73eb365d7c00d935cf7a4a1a0d56ae7eaf` / `582eff77e0ff1beed6f34a1e604dad565095243d`; existing candidate `qa/baseline-qa-01`, PR #1; frozen main `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`.
+- Immutable qualification: `4fe643215ebecb9a533ec40c80ce89bd3b489de3` / `07aaff5103fac1a90c2fc22d2fe84184a3187840`; [CI 46487519827](https://github.com/vibtoolshq/Gitra/actions/runs/46487519827), 7/7 terminal jobs independently checked success; 500 PASS / 1 real fixture SKIP per existing qualification record. GitHub compare confirms checkpoint is one descendant with only four Markdown paths changed. No fresh CI or production runtime proof.
+- Full audit 12 package findings (8 high, 4 moderate, 0 critical), runtime audit 0, 37 unique advisory IDs. Residual Cloudflare/Drizzle tooling findings temporarily deferred **only for non-production development**, not fixed, suppressed or accepted for production. Reassess before P08 or earlier if exposure changes; coordinated migration requires separate approval. Keep QA-F03 OPEN. No dependency migration, downgrade, override or audit bypass.
+- CF-02 real fixture remains BLOCKED; PR-F01/PR-F02/CF-04 remain OPEN for P04; P06–P08 runtime/staging/final gates outstanding. No merge, deploy, source, dependency, workflow or test change under closeout.
+- Next: proposed P04 only, separate approval required. Maximum 12 named paths from note 10 (six source/test/hygiene paths, two phase notes, three trackers, one conditional workflow). Reproduce before patch; preserve expected 4xx, JSON/HTML and Git framing, S3 signing/timeout/budget, R2 path and examples. Mock-only redirect/network/timeout evidence, dummy ignore paths; no external requests or live credentials. No new test endpoint or out-of-scope fixture injection. One isolated CI after approval; existing 500 assertions must remain, new tests counted separately, real fixture still SKIP unless independently authorized. STOP on drift or mandatory gate failure. Final closeout commit is documentation-only, not a new CI-tested tree.
