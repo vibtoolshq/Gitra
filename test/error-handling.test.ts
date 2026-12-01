@@ -6,6 +6,7 @@ import {
   getErrorStack,
   isGitReadMissError,
   resolveErrorStatus,
+  resolvePublicErrorMessage,
 } from "@/client/server/error";
 import { HttpError } from "@/shared/web/http";
 
@@ -52,5 +53,20 @@ describe("Phase-05 error inspection & fallback escaping helpers", () => {
     expect(isGitReadMissError(new Error("Path not a directory"))).toBe(true);
     expect(isGitReadMissError(new Error("Not a blob"))).toBe(true);
     expect(isGitReadMissError(new Error("R2 bucket timed out"))).toBe(false);
+  });
+});
+
+describe("P04 public error message contract", () => {
+  it("preserves explicit exposure and expected 4xx but masks unexpected 5xx", () => {
+    const marker = "P04_SYNTHETIC_MARKER";
+    expect(resolvePublicErrorMessage(new Error(marker), 500, false)).toBe("Internal Server Error");
+    expect(resolvePublicErrorMessage(new Error(marker), 500, true)).toBe(marker);
+    expect(resolvePublicErrorMessage(new HttpError(503, marker), 503, false)).toBe(
+      "Internal Server Error"
+    );
+    expect(
+      resolvePublicErrorMessage(new HttpError(503, marker, { expose: true }), 503, false)
+    ).toBe(marker);
+    expect(resolvePublicErrorMessage(new HttpError(400, marker), 400, false)).toBe(marker);
   });
 });

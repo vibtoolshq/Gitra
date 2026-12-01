@@ -293,9 +293,19 @@ async function dispatchS3Fetch(
         method: options.method,
         headers: outboundHeaders,
         body: bodyInit,
+        redirect: "manual",
         signal: AbortSignal.timeout(timeoutMs),
       })
     );
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel().catch(() => undefined);
+      return {
+        ok: false,
+        status: 502,
+        errorCode: "upstream-redirect",
+        message: "Storage endpoint returned a redirect. Configure the final endpoint directly.",
+      };
+    }
     return { ok: true, response };
   } catch (error) {
     const isTimeout = error instanceof Error && error.name === "TimeoutError";

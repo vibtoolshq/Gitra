@@ -4,16 +4,16 @@
 
 Active plan GITRA-PROD-PLAN-01; [freeze](08-PRODUCTION-BASELINE-FREEZE.md). P03 implementation CLOSED / ACCEPTED WITH TEMPORARY NON-PRODUCTION DEFERRAL (owner approval 2026-12-01). Three of eight phase deliverables complete: P01 accepted, P02 audit complete with evidence substitution (CI wrapper failed), P03 compatible remediation accepted. P04–P08 not implemented. QA-F03 residual OPEN; CF-02 BLOCKED; production NO-GO. No production risk waiver. Previous GITRA-BASELINE-QA-01 is separate: execution DONE, qualification FAILED, CI 46448511542 (6/7 jobs, 500 assertions PASS, one skipped); not counted as P01 success. Historical Cycle 1 5/5 and Cycle 2 3/3 are reported complete, do not repeat.
 
-| Phase | Status                      | Completed changes                                             | Next requirement                                       |
-| ----- | --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------ |
-| P01   | ACCEPTED                    | Qualified fallback patch and scoped formatting                | P02 requires separate approval                         |
-| P02   | AUDIT COMPLETE / CI FAIL    | Full/runtime findings, root reconstruction and candidate plan | P03 explicit approval; P02-R01 harness defect retained |
-| P03 | CLOSED / ACCEPTED | Hono/Zod and Vite/Vitest scoped remediation; production audit zero, full 12 | Temporary non-production deferral; QA-F03 OPEN; P04 separate approval |
-| P04 | FAILED / NOT ACCEPTED | Controlled red evidence + candidate hygiene; full format blocked on note 16 | Separate formatting-only scope amendment and recovery qualification |
-| P05   | BLOCKED on fixture          | None                                                          | Approved fixture provenance                            |
-| P06   | PENDING                     | None                                                          | Isolated runtime matrix                                |
-| P07   | PENDING / external approval | None                                                          | Staging/backup/restore                                 |
-| P08   | PENDING                     | None                                                          | Final review and release decision                      |
+| Phase | Status                      | Completed changes                                                           | Next requirement                                                      |
+| ----- | --------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| P01   | ACCEPTED                    | Qualified fallback patch and scoped formatting                              | P02 requires separate approval                                        |
+| P02   | AUDIT COMPLETE / CI FAIL    | Full/runtime findings, root reconstruction and candidate plan               | P03 explicit approval; P02-R01 harness defect retained                |
+| P03   | CLOSED / ACCEPTED           | Hono/Zod and Vite/Vitest scoped remediation; production audit zero, full 12 | Temporary non-production deferral; QA-F03 OPEN; P04 separate approval |
+| P04   | FAILED / NOT ACCEPTED       | Controlled red evidence + candidate hygiene; full format blocked on note 16 | Separate formatting-only scope amendment and recovery qualification   |
+| P05   | BLOCKED on fixture          | None                                                                        | Approved fixture provenance                                           |
+| P06   | PENDING                     | None                                                                        | Isolated runtime matrix                                               |
+| P07   | PENDING / external approval | None                                                                        | Staging/backup/restore                                                |
+| P08   | PENDING                     | None                                                                        | Final review and release decision                                     |
 
 ## Append-only phase record template
 

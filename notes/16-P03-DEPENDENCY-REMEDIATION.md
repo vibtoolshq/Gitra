@@ -247,20 +247,20 @@ P03 TOOLING-SCOPE-AMENDMENT ACCEPTED; approved compatible runtime and tooling pa
 
 ### Remaining 12 package findings
 
-| Package | Severity |
-| --- | --- |
-| @cloudflare/vite-plugin | high |
-| @cloudflare/vitest-pool-workers | high |
-| @esbuild-kit/core-utils | moderate |
-| @esbuild-kit/esm-loader | moderate |
-| drizzle-kit | moderate |
-| esbuild | moderate |
-| miniflare | high |
-| sharp | high |
-| undici | high |
-| wrangler | high |
-| ws | high |
-| zod (nested dev copy only) | high |
+| Package                         | Severity |
+| ------------------------------- | -------- |
+| @cloudflare/vite-plugin         | high     |
+| @cloudflare/vitest-pool-workers | high     |
+| @esbuild-kit/core-utils         | moderate |
+| @esbuild-kit/esm-loader         | moderate |
+| drizzle-kit                     | moderate |
+| esbuild                         | moderate |
+| miniflare                       | high     |
+| sharp                           | high     |
+| undici                          | high     |
+| wrangler                        | high     |
+| ws                              | high     |
+| zod (nested dev copy only)      | high     |
 
 Six full-audit package findings removed since RECOVERY-01: vite, vitest, @vitest/mocker, postcss, nanoid, source-map-js. Residuals correspond to previously deferred Cloudflare/Drizzle groups; retain QA-F03 OPEN. Do not equate npm production graph zero with full application security or live production readiness. All approved compatible updates completed; P03 closeout requires explicit residual-risk disposition (or separately authorized coordinated tooling migration qualification). Recommend documenting temporary deferral for non-production development only and proceeding to P04 after user approval; keep production NO-GO until final risk disposition and readiness gates. No automatic dependency migration, downgrade, force, or P04 execution under this approval.
 
