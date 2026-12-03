@@ -18,7 +18,7 @@ env:
 jobs:
   step01:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -52,222 +52,105 @@ jobs:
           test "$(npm --version)" = 11.12.1
           echo "FINAL_NPM_VERSION $(npm --version)"
           echo "$dir/bin" >> "$GITHUB_PATH"
-      - name: Recover protocol-qualified candidate exactly
-        id: recover
+      - name: Recover immutable candidate without application execution
         env:
           ARTIFACT_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD~1)" = a636c940e0e8e124fe2e381744e0dc7f0829f4e2
-          test "$(git rev-parse HEAD~1^{tree})" = f0debf46377e37e919a92b236ec61598373c58bd
+          test "$(git rev-parse HEAD~1)" = cb42f21c241ac4da0992d817f37febac4229223f
+          test "$(git rev-parse HEAD~1^{tree})" = a78d21681790947f7d9aed1562f9e076d6bede12
           test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
-          mkdir -p "$RUNNER_TEMP/step01" "$RUNNER_TEMP/recovery"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15781790308/zip" -o "$RUNNER_TEMP/recovery.zip"
-          unset ARTIFACT_TOKEN
-          echo '8b186f2d43990760e3bba74be5708885f9edb34b577dd8305863898b9cb37ec1  '"$RUNNER_TEMP/recovery.zip" | sha256sum -c -
-          unzip -tq "$RUNNER_TEMP/recovery.zip"
-          unzip -q "$RUNNER_TEMP/recovery.zip" -d "$RUNNER_TEMP/recovery"
+          mkdir -p "$RUNNER_TEMP/gate-evidence" "$RUNNER_TEMP/recovery"
           d="$RUNNER_TEMP/recovery"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15780500992/zip" -o "$RUNNER_TEMP/recovery.zip"
+          unset ARTIFACT_TOKEN
+          echo 'dc227a747d62ca297ce84bd950ebb94aae32713bcb531140e4e74426e97cf132  '"$RUNNER_TEMP/recovery.zip" | sha256sum -c -
+          unzip -tq "$RUNNER_TEMP/recovery.zip"
+          unzip -q "$RUNNER_TEMP/recovery.zip" -d "$d"
           (cd "$d" && sha256sum -c SHA256SUMS && sha256sum -c BLOBS.SHA256)
-          git checkout --detach a636c940e0e8e124fe2e381744e0dc7f0829f4e2
-          test "$(git rev-parse HEAD^{tree})" = f0debf46377e37e919a92b236ec61598373c58bd
+          git checkout --detach cb8664242c902f9fdc8690191e9bb6f008ff7187
+          test "$(git rev-parse HEAD^{tree})" = 7d83390012a3272658c974b510c1b5ac6c330009
           git apply --check --index "$d/patch.diff"
           git apply --index "$d/patch.diff"
-          test "$(git write-tree)" = cc83f6148f8d8f9ea805712edf504ed0302f14e4
-          git ls-files -s > "$RUNNER_TEMP/step01/recovered-index.txt"
-          cmp "$d/candidate-index.txt" "$RUNNER_TEMP/step01/recovered-index.txt"
-          git checkout "$GITHUB_SHA" -- .github/workflows/baseline-qa-01.yml
-          git write-tree > "$RUNNER_TEMP/step01/layered-tree.txt"
-          npm ci --no-audit --no-fund
+          test "$(git write-tree)" = 17caa96e44eeae81589a74328edfa295c6b40ab9
+          git ls-files -s > "$RUNNER_TEMP/gate-evidence/candidate-index.txt"
+          cmp "$d/candidate-index.txt" "$RUNNER_TEMP/gate-evidence/candidate-index.txt"
+          git grep -l -F '@cloudflare/vitest-pool-workers' -- ':!notes/**' ':!docs/**' ':!package-lock.json' > "$RUNNER_TEMP/gate-evidence/old-package-references.txt"
           git diff --exit-code
-          echo STEP01_RECOVERY_PASS
-      - name: Classify exact stale old-oid rejection and verify recovery
-        id: harness
+          echo "RECOVERED_TREE $(git write-tree)"
+      - name: Qualify official successor package graph in scratch only
         shell: bash
         run: |
           set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          scratch="$RUNNER_TEMP/qa-f03-successor"
+          mkdir -p "$scratch"
+          cp package.json package-lock.json "$scratch/"
+          cd "$scratch"
+          # Official Cloudflare rename: published stable successor, not a forced transitive override.
+          for p in @cloudflare/vitest-plugin @cloudflare/vite-plugin wrangler drizzle-kit; do
+            n=$(echo "$p" | tr '/@' '__')
+            npm view "$p@latest" version dependencies peerDependencies engines dist.integrity --json > "$d/meta-$n.json"
+          done
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           import assert from "node:assert/strict";
-          const p="test/scripts/final-production-acceptance.mjs";
-          let s=fs.readFileSync(p,"utf8");
-          function rep(a,b){assert.equal(s.split(a).length,2,"anchor "+a);s=s.replace(a,()=>b)}
-          // Source validation.ts emits exactly "stale old-oid" as receive report-status.
-          rep("non-fast-forward|fetch first|stale info|failed to update ref","non-fast-forward|fetch first|stale info|stale old-oid|failed to update ref");
-          rep('  record("race-recovery-ref", remoteOid(remote, 2).oid === oid(first, "HEAD"));','  record("race-recovery-ref", remoteOid(remote, 2).oid === oid(first, "HEAD"));\n  git("race-recovery-v1-fetch",["-C",second,"-c","protocol.version=1","fetch","origin"]);\n  record("race-recovery-v1-ref",oid(second,"refs/remotes/origin/main")===oid(first,"HEAD"));');
-          fs.writeFileSync(p,s);
-          NODE
-          node --check test/scripts/final-production-acceptance.mjs
-          ./node_modules/.bin/prettier --write test/scripts/final-production-acceptance.mjs
-          node --check test/scripts/final-production-acceptance.mjs
-          git add test/scripts/final-production-acceptance.mjs
-          # The production executable and counted test bytes must match the earlier 155-PASS candidate.
-          test "$(git diff --cached --name-only cc83f6148f8d8f9ea805712edf504ed0302f14e4 2>/dev/null | sort)" = "$(printf '%s\n' .github/workflows/baseline-qa-01.yml test/scripts/final-production-acceptance.mjs | sort)"
-          echo STEP01_HARNESS_ONLY_DELTA
-      - name: Focused production-built runtime diagnosis
-        id: runtime
-        env:
-          LANE: runtime-free-queues
-        shell: bash
-        run: |
-          set -euo pipefail
-          export EVIDENCE="$RUNNER_TEMP/step01/runtime"
-          mkdir -p "$EVIDENCE" .wrangler
-          test ! -e .dev.vars
-          test -z "${CLOUDFLARE_API_TOKEN:-}"
-          test -z "${CLOUDFLARE_ACCOUNT_ID:-}"
-          export LANE
-          export RUN_BROWSER=0
-           # Browser lifecycle was green on identical browser harness bytes in run 47218403893.
-          node --check test/scripts/final-production-acceptance.mjs
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import {randomBytes} from "node:crypto";
-          import {parseJsonc,resolveDeployConfig,buildGeneratedWranglerConfig} from "./scripts/cf-auto-deploy-lib.mjs";
-          const tier=process.env.LANE.includes("paid")?"paid":"free";
-          const queue=process.env.LANE.endsWith("queues");
-          const deployConfig=resolveDeployConfig({APP_NAME:"final-local",CLOUDFLARE_TIER:tier,USE_QUEUES:String(queue)});
-          const templateConfig=parseJsonc(fs.readFileSync("wrangler.jsonc","utf8"));
-          const cfg=buildGeneratedWranglerConfig({templateConfig,deployConfig,resources:{d1Name:"final-local-db",d1Id:"00000000-0000-0000-0000-000000000000",kvId:"00000000000000000000000000000000",r2Bucket:"final-local-repo",queueName:"final-local-queue"},configRelativeDir:".wrangler"});
-          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"debug",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
-          fs.writeFileSync(".wrangler/final.local.jsonc",JSON.stringify(cfg),{mode:0o600});
-          console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
-          NODE
-          state="$RUNNER_TEMP/final-local-state"
-          trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0" "$RUNNER_TEMP/gitra-v1"; echo FINAL_LOCAL_CLEANUP' EXIT
-          WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/final-runtime-build.log" 2>&1
-          mapfile -t configs < <(find dist -type f -name wrangler.json)
-          test "${#configs[@]}" -eq 1
-          printf '%s\n' "${configs[0]}" > "$EVIDENCE/built-config-path.txt"
-          ./node_modules/.bin/wrangler d1 migrations apply DB --local --config .wrangler/final.local.jsonc --persist-to "$state" > "$RUNNER_TEMP/final-local-d1.log" 2>&1
-          ./node_modules/.bin/wrangler dev --local --config "${configs[0]}" --ip 127.0.0.1 --port 38761 --persist-to "$state" > "$RUNNER_TEMP/final-built-worker.log" 2>&1 &
-          pid=$!
-          ready=0
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 3 http://127.0.0.1:38761/auth -o /dev/null; then ready=1; break; fi
-            kill -0 "$pid" || break
-            sleep 2
-          done
-          test "$ready" -eq 1
-          export WORKER_LOG="$RUNNER_TEMP/final-built-worker.log"
-          set +e
-          node test/scripts/final-production-acceptance.mjs
-          rc=$?
-          set -e
-          echo "$rc" > "$EVIDENCE/exit.txt"
-          # Export fixed known event labels and HTTP status only, never raw log lines.
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          const s=fs.readFileSync(process.env.WORKER_LOG,"utf8");
-          const events=["receive:block-busy","receive:ref-conflict","receive:lease-mismatch","receive:aborted","receive:cache-purge-failed","receive:repo-updated-at-failed","receive:repo-updated-at-touched","receive:finalize-committed","receive:unpack-failed","receive:cleanup-failed","receive:streaming-end","receive:stream-error","worker:unhandled-error","git:ls-refs-load-failed","repo-delete:inline-fallback","route-cache-sync:inline-fallback","queue:maintenance-skipped-no-binding","repo-delete:start","repo-delete:d1-deleted","repo-delete:routes-deleted","repo-delete:do-cleared","repo-delete:end","repo-delete:retry"];
-          const counts=Object.fromEntries(events.map(e=>[e,s.split(e).length-1]));
-          const statuses=[...s.matchAll(/\b(GET|POST)\s+\/founder\/final-repo(?:\.git)?\/(info\/refs|git-upload-pack|git-receive-pack)[^\n]*?\s([1-5][0-9]{2})\b/g)].map(m=>({method:m[1],route:m[2],status:Number(m[3])}));
-          fs.writeFileSync(process.env.EVIDENCE+"/worker-categories.json",JSON.stringify({counts,statuses},null,2));
-          if(counts["receive:ref-conflict"]+counts["receive:block-busy"]<1)throw Error("Missing server-side rejection evidence");
-          NODE
-          exit "$rc"
-      - name: Independent inline task and runtime controls
-        id: inline
-        if: "!cancelled() && steps.harness.outcome == 'success'"
-        env:
-          LANE: runtime-free-inline
-        shell: bash
-        run: |
-          set -euo pipefail
-          export EVIDENCE="$RUNNER_TEMP/step01/runtime-inline"
-          mkdir -p "$EVIDENCE" .wrangler
-          test ! -e .dev.vars
-          test -z "${CLOUDFLARE_API_TOKEN:-}"
-          test -z "${CLOUDFLARE_ACCOUNT_ID:-}"
-          export LANE
-          export RUN_BROWSER=0
-           # Browser lifecycle was green on identical browser harness bytes in run 47218403893.
-          node --check test/scripts/final-production-acceptance.mjs
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import {randomBytes} from "node:crypto";
-          import {parseJsonc,resolveDeployConfig,buildGeneratedWranglerConfig} from "./scripts/cf-auto-deploy-lib.mjs";
-          const tier=process.env.LANE.includes("paid")?"paid":"free";
-          const queue=process.env.LANE.endsWith("queues");
-          const deployConfig=resolveDeployConfig({APP_NAME:"final-local",CLOUDFLARE_TIER:tier,USE_QUEUES:String(queue)});
-          const templateConfig=parseJsonc(fs.readFileSync("wrangler.jsonc","utf8"));
-          const cfg=buildGeneratedWranglerConfig({templateConfig,deployConfig,resources:{d1Name:"final-local-db",d1Id:"00000000-0000-0000-0000-000000000000",kvId:"00000000000000000000000000000000",r2Bucket:"final-local-repo",queueName:"final-local-queue"},configRelativeDir:".wrangler"});
-          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"debug",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
-          fs.writeFileSync(".wrangler/final.local.jsonc",JSON.stringify(cfg),{mode:0o600});
-          console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
-          NODE
-          state="$RUNNER_TEMP/final-local-state"
-          trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0" "$RUNNER_TEMP/gitra-v1"; echo FINAL_LOCAL_CLEANUP' EXIT
-          WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/final-runtime-build.log" 2>&1
-          mapfile -t configs < <(find dist -type f -name wrangler.json)
-          test "${#configs[@]}" -eq 1
-          printf '%s\n' "${configs[0]}" > "$EVIDENCE/built-config-path.txt"
-          ./node_modules/.bin/wrangler d1 migrations apply DB --local --config .wrangler/final.local.jsonc --persist-to "$state" > "$RUNNER_TEMP/final-local-d1.log" 2>&1
-          ./node_modules/.bin/wrangler dev --local --config "${configs[0]}" --ip 127.0.0.1 --port 38761 --persist-to "$state" > "$RUNNER_TEMP/final-built-worker.log" 2>&1 &
-          pid=$!
-          ready=0
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 3 http://127.0.0.1:38761/auth -o /dev/null; then ready=1; break; fi
-            kill -0 "$pid" || break
-            sleep 2
-          done
-          test "$ready" -eq 1
-          export WORKER_LOG="$RUNNER_TEMP/final-built-worker.log"
-          set +e
-          node test/scripts/final-production-acceptance.mjs
-          rc=$?
-          set -e
-          echo "$rc" > "$EVIDENCE/exit.txt"
-          # Export fixed known event labels and HTTP status only, never raw log lines.
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          const s=fs.readFileSync(process.env.WORKER_LOG,"utf8");
-          const events=["receive:block-busy","receive:ref-conflict","receive:lease-mismatch","receive:aborted","receive:cache-purge-failed","receive:repo-updated-at-failed","receive:repo-updated-at-touched","receive:finalize-committed","receive:unpack-failed","receive:cleanup-failed","receive:streaming-end","receive:stream-error","worker:unhandled-error","git:ls-refs-load-failed","repo-delete:inline-fallback","route-cache-sync:inline-fallback","queue:maintenance-skipped-no-binding","repo-delete:start","repo-delete:d1-deleted","repo-delete:routes-deleted","repo-delete:do-cleared","repo-delete:end","repo-delete:retry"];
-          const counts=Object.fromEntries(events.map(e=>[e,s.split(e).length-1]));
-          const statuses=[...s.matchAll(/\b(GET|POST)\s+\/founder\/final-repo(?:\.git)?\/(info\/refs|git-upload-pack|git-receive-pack)[^\n]*?\s([1-5][0-9]{2})\b/g)].map(m=>({method:m[1],route:m[2],status:Number(m[3])}));
-          fs.writeFileSync(process.env.EVIDENCE+"/worker-categories.json",JSON.stringify({counts,statuses},null,2));
-          if(counts["receive:ref-conflict"]+counts["receive:block-busy"]<1)throw Error("Missing server-side rejection evidence");
-          NODE
-          exit "$rc"
-      - name: Export immutable consolidated candidate and scope evidence
-        if: "!cancelled() && steps.harness.outcome == 'success'"
-        shell: bash
-        run: |
-          set -euo pipefail
-          d="$RUNNER_TEMP/step01"
-          test -e "$d/recovered-index.txt"
-          git diff --exit-code
-          git diff --cached --check "$GITHUB_SHA"
-          git write-tree > "$d/tree.txt"
-          git ls-files -s > "$d/candidate-index.txt"
-          git diff --cached --binary --full-index "$GITHUB_SHA" > "$d/patch.diff"
-          git diff --cached --name-status "$GITHUB_SHA" > "$d/scope.txt"
-          git diff --cached --name-only "$GITHUB_SHA" > "$d/changed-paths.txt"
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import path from "node:path";
-          import {execFileSync} from "node:child_process";
-          import assert from "node:assert/strict";
-          const d=process.env.RUNNER_TEMP+"/step01";
-          const allowed=new Set(["package.json","package-lock.json","vite.config.ts","vitest.config.ts","test/pack-indexer-fixture.worker.test.ts","test/scripts/validate-fixture-indexer.ts","src/shared/storage/accounts.ts","src/worker/storage/client.ts","src/worker/routes/adminStorage.ts","test/storage-accounts.test.ts","test/admin-storage.worker.test.ts","src/client/server/error.ts","src/worker/index.ts","src/worker/common/logger.ts","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/logger.test.ts","src/worker/auth/origin.ts","src/worker/auth/rateLimit.ts","test/admin-auth.test.ts","test/admin-csrf.worker.test.ts","test/auth-production-setup.worker.test.ts","scripts/cf-auto-deploy.mjs","scripts/cf-auto-deploy-lib.mjs","test/cf-auto-deploy.node-test.ts",".github/workflows/deploy-cloudflare.yml","docs/CLOUDFLARE_DEPLOY.md","README.md",".dev.vars.example",".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs","notes/18-FINAL-PRODUCTION-01.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","src/worker/routes/git.ts","src/worker/git/core/protocol.ts","src/worker/git/receive/streamReceivePack.ts","src/worker/git/receive/pipeline.ts","src/worker/git/receive/request.ts","src/worker/git/receive/response.ts","src/worker/git/receive/support.ts","src/worker/do/repo/repoDO.ts","src/worker/do/repo/catalog/leases.ts","src/worker/do/repo/catalog/receive.ts","src/worker/do/repo/refs.ts","src/worker/auth/gitAuth.ts","src/worker/repositories/routeCache.ts","test/info-refs.worker.test.ts","test/receive-adv.worker.test.ts","test/streaming-receive.worker.test.ts","notes/19-FINAL-TWO-STEP-BASELINE.md","notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md","notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md","notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md","notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md","notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md","notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md","src/worker/git/operations/uploadStream/index.ts","test/fetch-streaming.worker.test.ts","src/worker/git/operations/fetch/protocol.ts"]);
-          const rows=fs.readFileSync(d+"/scope.txt","utf8").trim().split("\n").filter(Boolean);
-          for(const row of rows){
-           const [status,p]=row.split("\t");
-           assert.ok(allowed.has(p)&&["M","A"].includes(status),"scope violation "+row);
-           const dest=path.join(d,"blobs",p);fs.mkdirSync(path.dirname(dest),{recursive:true});
-           fs.writeFileSync(dest,execFileSync("git",["show",":"+p],{maxBuffer:4*1024*1024}));
+          const d=process.env.RUNNER_TEMP+"/gate-evidence";
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const replacements=["@cloudflare/vitest-plugin","@cloudflare/vite-plugin","wrangler","drizzle-kit"];
+          assert.ok(p.devDependencies["@cloudflare/vitest-pool-workers"]);
+          delete p.devDependencies["@cloudflare/vitest-pool-workers"];
+          for(const name of replacements){
+           const meta=JSON.parse(fs.readFileSync(d+"/meta-"+name.replace(/[/@]/g,"_")+".json","utf8"));
+           assert.match(meta.version,/^\d+\.\d+\.\d+$/);
+           assert.match(meta["dist.integrity"],/^sha512-/);
+           p.devDependencies[name]=meta.version;
           }
-          console.log("STEP01_SCOPE",rows.length,rows);
+          fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
+          fs.copyFileSync("package.json",d+"/probe-package.json");
+          console.log("EXACT_PROBE",Object.fromEntries(replacements.map(n=>[n,p.devDependencies[n]])));
           NODE
-          (cd "$d" && sha256sum patch.diff tree.txt candidate-index.txt scope.txt recovered-index.txt layered-tree.txt > SHA256SUMS && find blobs -type f -print0 | sort -z | xargs -0 sha256sum > BLOBS.SHA256)
-          echo STEP01_CANDIDATE_TREE "$(cat "$d/tree.txt")"
-      - name: Upload Step 01 evidence
+          set +e
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps > "$d/resolve.log" 2>&1
+          resolve=$?
+          set -e
+          echo "resolve $resolve" > "$d/exits.txt"
+          test "$resolve" -eq 0
+          cp package-lock.json "$d/probe-package-lock.json"
+          set +e
+          npm ls --all --package-lock-only --json > "$d/probe-peers.json" 2>"$d/probe-peers.stderr"; peers=$?
+          npm audit --package-lock-only --json > "$d/probe-full.json" 2>"$d/probe-full.stderr"; full=$?
+          npm audit --package-lock-only --omit=dev --json > "$d/probe-runtime.json" 2>"$d/probe-runtime.stderr"; runtime=$?
+          set -e
+          printf 'peers %s\nfull %s\nruntime %s\n' "$peers" "$full" "$runtime" >> "$d/exits.txt"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          for(const n of ["full","runtime"]){
+           const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/gate-evidence/probe-"+n+".json","utf8"));
+           if(a.error||!a.metadata?.vulnerabilities)throw Error("invalid audit "+n);
+           console.log("PROBE_AUDIT",n,a.metadata.vulnerabilities);
+          }
+          NODE
+          # No graph promotion, even if clean, before real test-config migration and targeted qualification.
+          test "$peers" -eq 0
+          test "$full" -eq 0
+          test "$runtime" -eq 0
+      - name: Verify original candidate remains byte-identical and seal evidence
+        if: "!cancelled()"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          test "$(git write-tree)" = 17caa96e44eeae81589a74328edfa295c6b40ab9
+          git diff --exit-code
+          git ls-files -s | cmp "$d/candidate-index.txt" -
+          printf '%s\n' '17caa96e44eeae81589a74328edfa295c6b40ab9' > "$d/preserved-tree.txt"
+          (cd "$d" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          echo QA_F03_CANDIDATE_PRESERVED
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: step01-consolidated-final-runtime-evidence
-          path: ${{ runner.temp }}/step01/
-          include-hidden-files: true
+          name: step01-qa-f03-successor-graph-evidence
+          path: ${{ runner.temp }}/gate-evidence/
           if-no-files-found: error
-          retention-days: 14
