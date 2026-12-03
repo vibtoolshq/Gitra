@@ -18,7 +18,7 @@ env:
 jobs:
   step01:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -52,14 +52,15 @@ jobs:
           test "$(npm --version)" = 11.12.1
           echo "FINAL_NPM_VERSION $(npm --version)"
           echo "$dir/bin" >> "$GITHUB_PATH"
-      - name: Recover immutable candidate without application execution
+      - name: Recover immutable candidate exactly
+        id: recover
         env:
           ARTIFACT_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD~1)" = cb42f21c241ac4da0992d817f37febac4229223f
-          test "$(git rev-parse HEAD~1^{tree})" = a78d21681790947f7d9aed1562f9e076d6bede12
+          test "$(git rev-parse HEAD~1)" = 1465ea97b200f6594b4dc17931730637fa81ceb2
+          test "$(git rev-parse HEAD~1^{tree})" = 04288dc906060187733d6d7b7bbd81075564282b
           test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
           mkdir -p "$RUNNER_TEMP/gate-evidence" "$RUNNER_TEMP/recovery"
           d="$RUNNER_TEMP/recovery"
@@ -79,7 +80,29 @@ jobs:
           git grep -l -F '@cloudflare/vitest-pool-workers' -- ':!notes/**' ':!docs/**' ':!package-lock.json' > "$RUNNER_TEMP/gate-evidence/old-package-references.txt"
           git diff --exit-code
           echo "RECOVERED_TREE $(git write-tree)"
-      - name: Qualify official successor package graph in scratch only
+      - name: Install preserved candidate and apply explicit alternate fixture mode
+        id: patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          git checkout "$GITHUB_SHA" -- AGENTS.md notes .github/workflows/baseline-qa-01.yml
+          git ls-files -s > "$d/layered-index.txt"
+          npm ci --no-audit --no-fund
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          const ops=[["vitest.config.ts","PACK_INDEXER_FIXTURE: process.env.PACK_INDEXER_FIXTURE === \"1\" ? \"1\" : \"\",","PACK_INDEXER_FIXTURE: [\"1\", \"alternate\"].includes(process.env.PACK_INDEXER_FIXTURE ?? \"\") ? process.env.PACK_INDEXER_FIXTURE : \"\","],["vitest.config.ts","const stem = \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";","const alternate = process.env.PACK_INDEXER_FIXTURE === \"alternate\";\n            const stem = alternate ? \"git-v2.52.0-real-history\" : \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";"],["vitest.config.ts","if (stat.size > (pack ? 64 : 16) * 1024 * 1024) {","if (stat.size > (pack ? 64 : 16) * 1024 * 1024 || (alternate && pack && stat.size < 42 * 1024 * 1024)) {"],["vitest.config.ts","process.env[pack ? \"PACK_INDEXER_PACK_SHA256\" : \"PACK_INDEXER_IDX_SHA256\"];","process.env[alternate ? (pack ? \"PACK_INDEXER_ALT_PACK_SHA256\" : \"PACK_INDEXER_ALT_IDX_SHA256\") : (pack ? \"PACK_INDEXER_PACK_SHA256\" : \"PACK_INDEXER_IDX_SHA256\")];"],["test/pack-indexer-fixture.worker.test.ts","const FIXTURE_PACK_NAME = \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";","const alternate = fixtureEnv.PACK_INDEXER_FIXTURE === \"alternate\";\nconst FIXTURE_PACK_NAME = alternate ? \"git-v2.52.0-real-history\" : \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";"],["test/pack-indexer-fixture.worker.test.ts","it.skipIf(fixtureEnv.PACK_INDEXER_FIXTURE !== \"1\")(","it.skipIf(![\"1\", \"alternate\"].includes(fixtureEnv.PACK_INDEXER_FIXTURE ?? \"\"))("],["test/pack-indexer-fixture.worker.test.ts","log.info(\"fixture:loaded\", {","if (alternate) expect(fixturePack.byteLength).toBeGreaterThanOrEqual(42 * 1024 * 1024);\n      log.info(\"fixture:loaded\", {\n        provenance: alternate ? \"git/git v2.52.0 real history\" : \"original\","],["test/pack-indexer-fixture.worker.test.ts","    \"uncommitted-fixture/dummy.pack\",","    \"uncommitted-fixture/dummy.pack\",\n    \"uncommitted-fixture/\" + (alternate ? \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\" : \"git-v2.52.0-real-history\") + \".pack\","],["test/scripts/validate-fixture-indexer.ts","const PACK_NAME = \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";","const alternate = process.env.PACK_INDEXER_FIXTURE === \"alternate\";\nconst PACK_NAME = alternate ? \"git-v2.52.0-real-history\" : \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";"],["test/scripts/validate-fixture-indexer.ts","const packData = readVerified(PACK_PATH, process.env.PACK_INDEXER_PACK_SHA256, 64 * 1024 * 1024);","const packData = readVerified(PACK_PATH, process.env[alternate ? \"PACK_INDEXER_ALT_PACK_SHA256\" : \"PACK_INDEXER_PACK_SHA256\"], 64 * 1024 * 1024);\n  if (alternate && packData.byteLength < 42 * 1024 * 1024) throw new Error(\"Alternate fixture below required size\");\n  console.log(\"Fixture provenance: \"+(alternate ? \"git/git v2.52.0 real history\" : \"original\"));"],["test/scripts/validate-fixture-indexer.ts","const expectedIdx = readVerified(IDX_PATH, process.env.PACK_INDEXER_IDX_SHA256, 16 * 1024 * 1024);","const expectedIdx = readVerified(IDX_PATH, process.env[alternate ? \"PACK_INDEXER_ALT_IDX_SHA256\" : \"PACK_INDEXER_IDX_SHA256\"], 16 * 1024 * 1024);"]];
+          for(const [p,a,b] of ops){const s=fs.readFileSync(p,"utf8");assert.equal(s.split(a).length,2,"anchor "+p+" "+a);fs.writeFileSync(p,s.replace(a,()=>b))}
+          NODE
+          ./node_modules/.bin/prettier --write vitest.config.ts test/pack-indexer-fixture.worker.test.ts test/scripts/validate-fixture-indexer.ts
+          git add vitest.config.ts test/pack-indexer-fixture.worker.test.ts test/scripts/validate-fixture-indexer.ts
+          git diff --exit-code
+          git write-tree > "$d/fixture-candidate-tree.txt"
+          echo ALTERNATE_MODE_READY
+      - name: Qualify successor plus patched TSX graph in scratch
+        id: graph
+        if: "!cancelled() && steps.patch.outcome == 'success'"
         shell: bash
         run: |
           set -euo pipefail
@@ -89,16 +112,17 @@ jobs:
           cp package.json package-lock.json "$scratch/"
           cd "$scratch"
           # Official Cloudflare rename: published stable successor, not a forced transitive override.
-          for p in @cloudflare/vitest-plugin @cloudflare/vite-plugin wrangler drizzle-kit; do
+          for p in @cloudflare/vitest-plugin @cloudflare/vite-plugin wrangler drizzle-kit tsx; do
             n=$(echo "$p" | tr '/@' '__')
-            npm view "$p@latest" version dependencies peerDependencies engines dist.integrity --json > "$d/meta-$n.json"
+            spec="$p@latest"; if [ "$p" = tsx ]; then spec=tsx@4.23.15; fi
+            npm view "$spec" version dependencies peerDependencies engines dist.integrity --json > "$d/meta-$n.json"
           done
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           import assert from "node:assert/strict";
           const d=process.env.RUNNER_TEMP+"/gate-evidence";
           const p=JSON.parse(fs.readFileSync("package.json","utf8"));
-          const replacements=["@cloudflare/vitest-plugin","@cloudflare/vite-plugin","wrangler","drizzle-kit"];
+          const replacements=["@cloudflare/vitest-plugin","@cloudflare/vite-plugin","wrangler","drizzle-kit","tsx"];
           assert.ok(p.devDependencies["@cloudflare/vitest-pool-workers"]);
           delete p.devDependencies["@cloudflare/vitest-pool-workers"];
           for(const name of replacements){
@@ -112,7 +136,7 @@ jobs:
           console.log("EXACT_PROBE",Object.fromEntries(replacements.map(n=>[n,p.devDependencies[n]])));
           NODE
           set +e
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps > "$d/resolve.log" 2>&1
+          timeout 180 npm install --package-lock-only --ignore-scripts --no-audit --no-fund --strict-peer-deps > "$d/resolve.log" 2>&1
           resolve=$?
           set -e
           echo "resolve $resolve" > "$d/exits.txt"
@@ -136,21 +160,217 @@ jobs:
           test "$peers" -eq 0
           test "$full" -eq 0
           test "$runtime" -eq 0
-      - name: Verify original candidate remains byte-identical and seal evidence
-        if: "!cancelled()"
+      - name: Promote only zero-audit graph and qualify official migration
+        id: migrate
+        if: "!cancelled() && steps.graph.outcome == 'success'"
         shell: bash
         run: |
           set -euo pipefail
           d="$RUNNER_TEMP/gate-evidence"
-          test "$(git write-tree)" = 17caa96e44eeae81589a74328edfa295c6b40ab9
+          cp "$d/probe-package.json" package.json
+          cp "$d/probe-package-lock.json" package-lock.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          for(const p of ["vitest.config.ts","test/tsconfig.json"]){
+           const s=fs.readFileSync(p,"utf8");
+           assert.equal(s.split("@cloudflare/vitest-pool-workers").length,2);
+           fs.writeFileSync(p,s.replace("@cloudflare/vitest-pool-workers","@cloudflare/vitest-plugin"));
+          }
+          NODE
+          npm ci --strict-peer-deps --no-audit --no-fund
+          npm ls --all --json > "$d/installed-peers.json"
+          npm audit --json > "$d/installed-full.json"
+          npm audit --omit=dev --json > "$d/installed-runtime.json"
+          npm run typecheck > "$d/migration-typecheck.log" 2>&1
+          npm run build > "$d/migration-free.log" 2>&1
+          npm run build:paid > "$d/migration-paid.log" 2>&1
+          npm run test -- --reporter=json --outputFile="$d/migration-unit.json"
+          npm run test:auth -- --reporter=json --outputFile="$d/migration-auth.json"
+          npm run test:workers -- --reporter=json --outputFile="$d/migration-workers.json"
+          ./node_modules/.bin/drizzle-kit check --config drizzle-d1.config.ts > "$d/drizzle-d1-check.log" 2>&1
+          ./node_modules/.bin/drizzle-kit check --config drizzle-repo-do.config.ts > "$d/drizzle-repo-check.log" 2>&1
+          git add package.json package-lock.json vitest.config.ts test/tsconfig.json
           git diff --exit-code
-          git ls-files -s | cmp "$d/candidate-index.txt" -
-          printf '%s\n' '17caa96e44eeae81589a74328edfa295c6b40ab9' > "$d/preserved-tree.txt"
-          (cd "$d" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          echo QA_F03_CANDIDATE_PRESERVED
+          echo SECURE_GRAPH_QUALIFIED
+      - name: Generate pinned real-history non-thin pack and independent native index
+        id: fixture
+        if: "!cancelled() && steps.patch.outcome == 'success' && (steps.graph.outcome != 'success' || steps.migrate.outcome == 'success')"
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+          d="$RUNNER_TEMP/gate-evidence"
+          repo="$RUNNER_TEMP/git-real-history"
+          out="$RUNNER_TEMP/real-packs"
+          repeat="$RUNNER_TEMP/repeat-packs"
+          mkdir -p "$out" "$repeat" uncommitted-fixture
+          test ! -L uncommitted-fixture
+          test ! -e uncommitted-fixture/git-v2.52.0-real-history.pack
+          git --version > "$d/native-git-version.txt"
+          sha256sum "$(command -v git)" > "$d/native-git-sha256.txt"
+          git init -q "$repo"
+          git -C "$repo" remote add origin https://github.com/git/git.git
+          timeout 240 git -C "$repo" fetch --no-tags --depth=30000 origin refs/tags/v2.52.0
+          test "$(git -C "$repo" rev-parse FETCH_HEAD)" = 8273149fa7c8cbc30474b3d0028b62e2a474e152
+          test "$(git -C "$repo" rev-parse 'FETCH_HEAD^{commit}')" = 9a2fb147f2c61d0cab52c883e7e26f5b7948e3ed
+          test "$(git -C "$repo" rev-parse 'FETCH_HEAD^{tree}')" = 94f1ac8de654644ceff7b83c48619d420e6d37b6
+          git -C "$repo" rev-list --objects --topo-order 'FETCH_HEAD^{commit}' | sort -k1,1 > "$RUNNER_TEMP/fixture-objects.txt"
+          sha256sum "$RUNNER_TEMP/fixture-objects.txt" > "$d/object-selection-sha256.txt"
+          wc -l "$RUNNER_TEMP/fixture-objects.txt" > "$d/object-selection-count.txt"
+          git -C "$repo" rev-parse --is-shallow-repository > "$d/shallow.txt"
+          if [ -f "$repo/.git/shallow" ]; then sort "$repo/.git/shallow" > "$d/shallow-boundaries.txt"; fi
+          pack() {
+           timeout 300 git -C "$repo" -c pack.threads=1 -c pack.windowMemory=128m pack-objects --index-version=2 --max-pack-size=46m --delta-base-offset --threads=1 --window=10 --depth=50 --compression=6 --no-reuse-delta --no-reuse-object "$1/pack" < "$RUNNER_TEMP/fixture-objects.txt" > "$2"
+          }
+          pack "$out" "$d/pack-list.txt"
+          pack "$repeat" "$d/repeated-pack-list.txt"
+          cmp "$d/pack-list.txt" "$d/repeated-pack-list.txt"
+          python - "$out" "$repeat" "$d" <<'PY'
+          import pathlib,sys,hashlib,json
+          out,repeat,d=map(pathlib.Path,sys.argv[1:])
+          def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          files=sorted(out.glob('*.pack'))
+          assert files
+          rows=[]
+          for p in files:
+           q=repeat/p.name
+           assert q.is_file() and digest(p)==digest(q),p.name
+           rows.append({'name':p.name,'bytes':p.stat().st_size,'sha256':digest(p)})
+          (d/'pack-reproducibility.json').write_text(json.dumps(rows,indent=2))
+          choices=[p for p in files if 42*1024**2<=p.stat().st_size<=64*1024**2]
+          assert choices,'no qualifying size'
+          p=sorted(choices,key=lambda p:(-p.stat().st_size,p.name))[0]
+          (d/'selected-pack.txt').write_text(str(p)+'\n')
+          PY
+          selected="$(cat "$d/selected-pack.txt")"
+          dest="uncommitted-fixture/git-v2.52.0-real-history"
+          cp "$selected" "$dest.pack"
+          git -C "$repo" index-pack --index-version=2 -o "$GITHUB_WORKSPACE/$dest.idx" "$GITHUB_WORKSPACE/$dest.pack" > "$d/native-index-pack.txt"
+          cmp "$selected" "$dest.pack"
+          cmp "$(dirname "$selected")/$(basename "$selected" .pack).idx" "$dest.idx"
+          git -C "$repo" verify-pack -v "$GITHUB_WORKSPACE/$dest.idx" > "$RUNNER_TEMP/verify-pack.txt"
+          python - "$dest.pack" "$dest.idx" "$RUNNER_TEMP/verify-pack.txt" "$d" <<'PY'
+          import pathlib,sys,json,hashlib,struct,collections
+          p,i,v,d=map(pathlib.Path,sys.argv[1:])
+          raw=p.read_bytes()
+          magic,version,count=struct.unpack('>4sII',raw[:12])
+          assert magic==b'PACK' and version==2
+          assert hashlib.sha1(raw[:-20]).digest()==raw[-20:]
+          assert 42*1024**2<=len(raw)<=64*1024**2 and 0<i.stat().st_size<=16*1024**2
+          types=collections.Counter(); depths=collections.Counter()
+          for line in v.read_text().splitlines():
+           fields=line.split()
+           if len(fields) in (5,7) and len(fields[0])==40 and fields[1] in ('blob','tree','commit','tag'):
+            types[fields[1]]+=1
+            if len(fields)==7:depths[int(fields[5])]+=1
+          assert sum(types.values())==count,(types,count)
+          assert types['blob']>0 and types['tree']>0 and types['commit']>0
+          assert sum(depths.values())>=1000 and max(depths)>=2
+          stats={'source':'https://github.com/git/git','tag':'v2.52.0','commit':'9a2fb147f2c61d0cab52c883e7e26f5b7948e3ed','tree':'94f1ac8de654644ceff7b83c48619d420e6d37b6','pack_bytes':len(raw),'idx_bytes':i.stat().st_size,'objects':count,'types':dict(types),'delta_depths':dict(depths),'delta_count':sum(depths.values()),'pack_sha256':hashlib.sha256(raw).hexdigest(),'idx_sha256':hashlib.sha256(i.read_bytes()).hexdigest(),'pack_sha1':raw[-20:].hex(),'non_thin_native_index_verified':True,'reproduced':True}
+          (d/'fixture-provenance.json').write_text(json.dumps(stats,indent=2))
+          print('FIXTURE_PROVENANCE',json.dumps(stats))
+          PY
+          sha256sum "$dest.pack" "$dest.idx" > "$d/fixture-files.SHA256"
+          sha256sum -c "$d/fixture-files.SHA256"
+          echo "PACK_INDEXER_ALT_PACK_SHA256=$(sha256sum "$dest.pack" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "PACK_INDEXER_ALT_IDX_SHA256=$(sha256sum "$dest.idx" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "PACK_INDEXER_FIXTURE=alternate" >> "$GITHUB_ENV"
+      - name: Standalone real fixture byte and budget verification
+        id: standalone
+        if: "!cancelled() && steps.fixture.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          sha256sum -c "$d/fixture-files.SHA256"
+          ./node_modules/.bin/tsx test/scripts/validate-fixture-indexer.ts > "$d/standalone-fixture.log" 2>&1
+          grep -E 'Objects:|Subrequests:|Idx match:|Budget:|Fixture provenance:' "$d/standalone-fixture.log"
+          grep -q 'All validations passed.' "$d/standalone-fixture.log"
+      - name: Worker real fixture and confinement regression
+        id: worker
+        if: "!cancelled() && steps.fixture.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          sha256sum -c "$d/fixture-files.SHA256"
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/worker-fixture.json" > "$d/worker-fixture.log" 2>&1
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==3||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("mandatory fixture or negative missing");console.log("FIXTURE_WORKER_PASS",a.numPassedTests)' "$d/worker-fixture.json"
+          grep -E 'fixture:loaded|fixture:stats' "$d/worker-fixture.log"
+      - name: Preserved lock assessment and typecheck
+        id: audit
+        if: "!cancelled() && steps.patch.outcome == 'success' && (steps.graph.outcome != 'success' || steps.migrate.outcome == 'success')"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          npm run typecheck > "$d/typecheck.log" 2>&1
+          set +e
+          npm ls --all --json > "$d/current-peers.json" 2>"$d/current-peers.stderr"; peers=$?
+          npm audit --json > "$d/current-full.json" 2>"$d/current-full.stderr"; full=$?
+          npm audit --omit=dev --json > "$d/current-runtime.json" 2>"$d/current-runtime.stderr"; prod=$?
+          set -e
+          sha256sum package-lock.json > "$d/current-lock-sha256.txt"
+          printf 'peers %s\nfull %s\nruntime %s\n' "$peers" "$full" "$prod" > "$d/current-exits.txt"
+          node -e 'for(const f of process.argv.slice(1)){const a=require(f);if(a.error||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log("CURRENT_AUDIT",a.metadata.vulnerabilities)}' "$d/current-full.json" "$d/current-runtime.json"
+          test "$peers" -eq 0
+          test "$prod" -eq 0
+          test "$full" -eq 0
+      - name: Export immutable consolidated candidate and scope evidence
+        if: "!cancelled() && steps.patch.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          cp "$d/candidate-index.txt" "$d/recovered-index.txt"
+          git rev-parse "$GITHUB_SHA^{tree}" > "$d/layered-tree.txt"
+          git diff --exit-code
+          git diff --cached --check "$GITHUB_SHA"
+          git write-tree > "$d/tree.txt"
+          git ls-files -s > "$d/candidate-index.txt"
+          git diff --cached --binary --full-index "$GITHUB_SHA" > "$d/patch.diff"
+          git diff --cached --name-status "$GITHUB_SHA" > "$d/scope.txt"
+          git diff --cached --name-only "$GITHUB_SHA" > "$d/changed-paths.txt"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import {execFileSync} from "node:child_process";
+          import assert from "node:assert/strict";
+          const d=process.env.RUNNER_TEMP+"/gate-evidence";
+          const allowed=new Set(["package.json","package-lock.json","vite.config.ts","vitest.config.ts","test/pack-indexer-fixture.worker.test.ts","test/scripts/validate-fixture-indexer.ts","src/shared/storage/accounts.ts","src/worker/storage/client.ts","src/worker/routes/adminStorage.ts","test/storage-accounts.test.ts","test/admin-storage.worker.test.ts","src/client/server/error.ts","src/worker/index.ts","src/worker/common/logger.ts","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/logger.test.ts","src/worker/auth/origin.ts","src/worker/auth/rateLimit.ts","test/admin-auth.test.ts","test/admin-csrf.worker.test.ts","test/auth-production-setup.worker.test.ts","scripts/cf-auto-deploy.mjs","scripts/cf-auto-deploy-lib.mjs","test/cf-auto-deploy.node-test.ts",".github/workflows/deploy-cloudflare.yml","docs/CLOUDFLARE_DEPLOY.md","README.md",".dev.vars.example",".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs","notes/18-FINAL-PRODUCTION-01.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","src/worker/routes/git.ts","src/worker/git/core/protocol.ts","src/worker/git/receive/streamReceivePack.ts","src/worker/git/receive/pipeline.ts","src/worker/git/receive/request.ts","src/worker/git/receive/response.ts","src/worker/git/receive/support.ts","src/worker/do/repo/repoDO.ts","src/worker/do/repo/catalog/leases.ts","src/worker/do/repo/catalog/receive.ts","src/worker/do/repo/refs.ts","src/worker/auth/gitAuth.ts","src/worker/repositories/routeCache.ts","test/info-refs.worker.test.ts","test/receive-adv.worker.test.ts","test/streaming-receive.worker.test.ts","notes/19-FINAL-TWO-STEP-BASELINE.md","notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md","notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md","notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md","notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md","notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md","notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md","src/worker/git/operations/uploadStream/index.ts","test/fetch-streaming.worker.test.ts","src/worker/git/operations/fetch/protocol.ts","test/tsconfig.json"]);
+          const rows=fs.readFileSync(d+"/scope.txt","utf8").trim().split("\n").filter(Boolean);
+          for(const row of rows){
+           const [status,p]=row.split("\t");
+           assert.ok(allowed.has(p)&&["M","A"].includes(status),"scope violation "+row);
+           const dest=path.join(d,"blobs",p);fs.mkdirSync(path.dirname(dest),{recursive:true});
+           fs.writeFileSync(dest,execFileSync("git",["show",":"+p],{maxBuffer:4*1024*1024}));
+          }
+          console.log("STEP01_SCOPE",rows.length,rows);
+          NODE
+          (cd "$d" && sha256sum patch.diff tree.txt candidate-index.txt scope.txt recovered-index.txt layered-tree.txt > SHA256SUMS && find blobs -type f -print0 | sort -z | xargs -0 sha256sum > BLOBS.SHA256)
+          echo STEP01_CANDIDATE_TREE "$(cat "$d/tree.txt")"
+      - name: Seal all gate evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gate-evidence"
+          find . -type f ! -name ALL.SHA256 -print0 | sort -z | xargs -0 sha256sum > ALL.SHA256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: step01-qa-f03-successor-graph-evidence
+          name: step01-alternative-gate-evidence
           path: ${{ runner.temp }}/gate-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: "!cancelled() && steps.fixture.outcome == 'success'"
+        with:
+          name: step01-real-history-fixture
+          path: |
+            uncommitted-fixture/git-v2.52.0-real-history.pack
+            uncommitted-fixture/git-v2.52.0-real-history.idx
+          compression-level: 0
+          retention-days: 30
           if-no-files-found: error
