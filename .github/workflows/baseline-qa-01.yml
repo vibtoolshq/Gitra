@@ -52,102 +52,64 @@ jobs:
           test "$(npm --version)" = 11.12.1
           echo "FINAL_NPM_VERSION $(npm --version)"
           echo "$dir/bin" >> "$GITHUB_PATH"
-      - name: Recover first Step 01 candidate and preserve provenance
+      - name: Recover latest Step 01 candidate and preserve provenance
         id: recover
         env:
           ARTIFACT_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = a0fb6a5ac93200b2eacfda36cb8b9ae9a9c4ddd9
-          test "$(git rev-parse HEAD^^)" = 72bd32f712fef4d25ce76c4691388d22e35e49ed
-          test "$(git rev-parse HEAD^^{tree})" = 33621ba495b97dfad895f0970e381505ff140400
+          test "$(git rev-parse HEAD^)" = db56ee1b35f04adb53b64ce2b224a77bda96372f
+          test "$(git rev-parse HEAD^^)" = eb7eef5b318f5f3ef25b449f37072cb9f46b405d
+          test "$(git rev-parse HEAD^^{tree})" = c84bf33873edb8af44dc70319591c4cee73d96d9
           test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/baseline-qa-01.yml
           mkdir -p "$RUNNER_TEMP/step01" "$RUNNER_TEMP/recovery"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15778731314/zip" -o "$RUNNER_TEMP/recovery.zip"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15779667068/zip" -o "$RUNNER_TEMP/recovery.zip"
           unset ARTIFACT_TOKEN
-          echo '5d1b1466c72dbdef4e21eea71d8680cbde249eb118a15d7a2294cbb4a44b1b8d  '"$RUNNER_TEMP/recovery.zip" | sha256sum -c -
+          echo '269e64cf143343a35f8cbbd194f5182b130eb0ca87506c8b471e8ddf0e7d341f  '"$RUNNER_TEMP/recovery.zip" | sha256sum -c -
           unzip -tq "$RUNNER_TEMP/recovery.zip"
           unzip -q "$RUNNER_TEMP/recovery.zip" -d "$RUNNER_TEMP/recovery"
           d="$RUNNER_TEMP/recovery"
           (cd "$d" && sha256sum -c SHA256SUMS && sha256sum -c BLOBS.SHA256)
-          git checkout --detach a0fb6a5ac93200b2eacfda36cb8b9ae9a9c4ddd9
+          git checkout --detach eb7eef5b318f5f3ef25b449f37072cb9f46b405d
           git apply --check --index "$d/patch.diff"
           git apply --index "$d/patch.diff"
-          test "$(git write-tree)" = a1a984115be19584fb03bbcc23d35ad73cfec806
+          test "$(git write-tree)" = aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea
           git ls-files -s > "$RUNNER_TEMP/step01/recovered-index.txt"
           cmp "$d/candidate-index.txt" "$RUNNER_TEMP/step01/recovered-index.txt"
-          git checkout "$GITHUB_SHA" -- .github/workflows/baseline-qa-01.yml
+          git checkout "$GITHUB_SHA" -- notes .github/workflows/baseline-qa-01.yml
           git write-tree > "$RUNNER_TEMP/step01/layered-tree.txt"
           npm ci --no-audit --no-fund
           git diff --exit-code
           echo STEP01_RECOVERY_PASS
-      - name: Correct proven harness defects and independent acceptance controls
+      - name: Apply exact protocol and discovery edits
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const ops=[["src/worker/git/core/protocol.ts","import { getLimiter } from \"@/worker/git/operations/limits\";","import { getLimiter } from \"@/worker/git/operations/limits\";\nimport { loadPeeledTagTargets } from \"@/worker/git/object-store\";\nimport { createLogger } from \"@/worker/common/logger\";"],["src/worker/git/core/protocol.ts","  cacheCtx?: CacheContext\n) {\n  if (service === \"git-upload-pack\") {","  cacheCtx?: CacheContext,\n  uploadVersion: 0 | 1 | 2 = 2\n) {\n  if (service === \"git-upload-pack\" && uploadVersion === 2) {"],["src/worker/git/core/protocol.ts","\"Content-Type\": \"application/x-git-upload-pack-advertisement\",","\"Content-Type\": \"application/x-git-upload-pack-advertisement\",\n        \"Vary\": \"Git-Protocol\","],["src/worker/git/core/protocol.ts","  // git-receive-pack uses v0-style advertisement","  if (service === \"git-upload-pack\") {\n    // Legacy Smart HTTP discovers real refs and HEAD, not v2 commands.\n    const log=createLogger(env.LOG_LEVEL,{service:\"GitAdvertisement\",repoId});\n    if(!repoId) return new Response(\"Repository unavailable\\n\",{status:503});\n    try {\n      const stub=getRepoStub(env,repoId);\n      const {head,refs}=await getLimiter(cacheCtx).run(\"do:legacy-head-and-refs\",()=>stub.getHeadAndRefs());\n      const tags=refs.filter(r=>r.name.startsWith(\"refs/tags/\"));\n      const peeled=tags.length?await loadPeeledTagTargets(env,repoId,tags,cacheCtx):new Map<string,string>();\n      const caps=[\"multi_ack_detailed\",\"side-band-64k\",\"ofs-delta\",\"agent=git-on-cloudflare/0.1\"];\n      if(head?.target) caps.push(\"symref=HEAD:\"+head.target);\n      const advertised:{name:string;oid:string}[]=[];\n      const headOid=head?.oid??refs.find(r=>r.name===head?.target)?.oid;\n      if(headOid) advertised.push({name:\"HEAD\",oid:headOid});\n      for(const ref of refs){\n        advertised.push(ref);\n        const target=peeled.get(ref.name);\n        if(target) advertised.push({name:ref.name+\"^{}\",oid:target});\n      }\n      const lines=[pktLine(\"# service=git-upload-pack\\n\"),flushPkt()];\n      if(uploadVersion===1) lines.push(pktLine(\"version 1\\n\"));\n      if(!advertised.length) advertised.push({name:\"capabilities^{}\",oid:\"0000000000000000000000000000000000000000\"});\n      for(const [i,ref] of advertised.entries()) lines.push(pktLine(ref.oid+\" \"+ref.name+(i===0?\"\\0\"+caps.join(\" \"):\"\")+\"\\n\"));\n      lines.push(flushPkt());\n      log.debug(\"git:legacy-advertisement\",{version:uploadVersion,refs:refs.length});\n      return new Response(asBodyInit(concatChunks(lines)),{status:200,headers:{\"Content-Type\":\"application/x-git-upload-pack-advertisement\",\"Cache-Control\":responseCacheControl(cacheCtx),\"Vary\":\"Git-Protocol\"}});\n    } catch(error){\n      log.warn(\"git:legacy-advertisement-failed\",{error:String(error)});\n      return new Response(\"Repository discovery temporarily unavailable\\n\",{status:503,headers:{\"Retry-After\":\"10\",\"Cache-Control\":\"no-store\",\"Vary\":\"Git-Protocol\"}});\n    }\n  }\n\n  // git-receive-pack uses v0-style advertisement"],["src/worker/routes/git.ts","return handleFetchV2Streaming(env, route.doName, body, request.signal, cacheCtx);","return handleFetchV2Streaming(env, route.doName, body, request.signal, cacheCtx, isLegacyFetchBody);"],["src/worker/routes/git.ts","return await capabilityAdvertisement(c.env, service, route.doName, cacheCtx);","const protocols=(c.req.header(\"Git-Protocol\") ?? \"\").split(\":\");\n    const uploadVersion=protocols.includes(\"version=2\") ? 2 : protocols.includes(\"version=1\") ? 1 : 0;\n    return await capabilityAdvertisement(c.env, service, route.doName, cacheCtx, uploadVersion);"],["src/worker/git/operations/uploadStream/index.ts","import { pktLine } from \"@/worker/git/core\";","import { pktLine, decodePktLines, concatChunks } from \"@/worker/git/core\";\nimport { asBodyInit } from \"@/worker/common/webtypes\";"],["src/worker/git/operations/uploadStream/index.ts","  cacheCtx?: CacheContext\n): Promise<Response> {","  cacheCtx?: CacheContext,\n  legacy = false\n): Promise<Response> {"],["src/worker/git/operations/uploadStream/index.ts","  const log = createLogger(env.LOG_LEVEL, { service: \"StreamFetchV2\", repoId });","  const log=createLogger(env.LOG_LEVEL,{service:legacy?\"StreamFetchLegacy\":\"StreamFetchV2\",repoId});\n  const firstWant=legacy?decodePktLines(body).find(item=>item.type===\"line\"&&item.text.startsWith(\"want \")):undefined;\n  const capabilities=firstWant?.type===\"line\"?firstWant.text.trim().split(/\\s+/).slice(2):[];\n  const sideband=!legacy||capabilities.includes(\"side-band-64k\");\n  const multiAck=capabilities.includes(\"multi_ack_detailed\");\n  if(legacy&&capabilities.includes(\"side-band\")&&!sideband) return new Response(\"Unsupported side-band capability\\n\",{status:400});\n  // Legacy stateless negotiation uses ACK/NAK packets without v2 section markers.\n  const legacyAck=(acks:string[],final:boolean)=>{\n    if(final) return [pktLine(acks.length?\"ACK \"+acks[acks.length-1]+\"\\n\":\"NAK\\n\")];\n    return [...(multiAck?acks.map(oid=>pktLine(\"ACK \"+oid+\" common\\n\")):[]),pktLine(\"NAK\\n\")];\n  };\n  const negotiation=(acks:string[])=>legacy?new Response(asBodyInit(concatChunks(legacyAck(acks,false))),{status:200,headers:{\"Content-Type\":\"application/x-git-upload-pack-result\",\"Cache-Control\":responseCacheControl(cacheCtx)}}):buildAckOnlyResponse(acks,cacheCtx);"],["src/worker/git/operations/uploadStream/index.ts","return buildAckOnlyResponse([], cacheCtx);","return negotiation([]);"],["src/worker/git/operations/uploadStream/index.ts","return buildAckOnlyResponse(ackOids, cacheCtx);","return negotiation(ackOids);"],["src/worker/git/operations/uploadStream/index.ts","  const responseStream = new ReadableStream<Uint8Array>({","  const legacyAcks=legacy&&haves.length?await findCommonHaves(env,repoId,haves,cacheCtx):[];\n  const responseStream = new ReadableStream<Uint8Array>({"],["src/worker/git/operations/uploadStream/index.ts","const streamLog = createLogger(env.LOG_LEVEL, { service: \"StreamFetchV2\", repoId });","const streamLog = log;"],["src/worker/git/operations/uploadStream/index.ts","controller.enqueue(pktLine(\"packfile\\n\"));","if(legacy){for(const packet of legacyAck(legacyAcks,true))controller.enqueue(packet)}\n        else controller.enqueue(pktLine(\"packfile\\n\"));"],["src/worker/git/operations/uploadStream/index.ts","emitProgress(controller, \"Preparing pack...\\n\");","if(sideband) emitProgress(controller, \"Preparing pack...\\n\");"],["src/worker/git/operations/uploadStream/index.ts","onProgress: (msg) => progressMux.push(msg),","onProgress: (msg) => {if(sideband) progressMux.push(msg)},"],["src/worker/git/operations/uploadStream/index.ts","emitFatal(controller, `Unable to assemble pack: ${packResult.failure.reason}`);","if(sideband) emitFatal(controller, `Unable to assemble pack: ${packResult.failure.reason}`);\n          else {controller.error(new Error(\"Unable to assemble pack\"));return}"],["src/worker/git/operations/uploadStream/index.ts","        await pipePackWithSideband(packResult.stream, controller, {\n          signal: plan.signal,\n          progressMux,\n          log: streamLog,\n        });","        if(sideband) {\n          await pipePackWithSideband(packResult.stream,controller,{signal:plan.signal,progressMux,log:streamLog});\n        } else {\n          // Without negotiated sideband, deliver raw PACK bytes.\n          const reader=packResult.stream.getReader();\n          try {\n            while(!plan.signal?.aborted){\n              const {done,value}=await reader.read();\n              if(done) break;\n              controller.enqueue(value);\n            }\n          } finally {if(plan.signal?.aborted) await reader.cancel();reader.releaseLock();}\n        }"],["src/worker/git/operations/uploadStream/index.ts","emitFatal(controller, String(error));","if(sideband) emitFatal(controller, legacy ? \"Unable to stream pack\" : String(error));"],["test/info-refs.worker.test.ts","import { decodePktLinePayloads } from \"./util/fetch-protocol\";","import { decodePktLinePayloads } from \"./util/fetch-protocol\";\nimport { seedPackFirstRepo } from \"./util/pack-first\";"]];
+          for(const [p,a,b] of ops){const s=fs.readFileSync(p,"utf8");assert.equal(s.split(a).length,2,"anchor "+p+" "+a.slice(0,80));fs.writeFileSync(p,s.replace(a,()=>b))}
+          NODE
+      - name: Complete protocol regression and runtime harness patch
         id: harness
         shell: bash
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import assert from "node:assert/strict";
-          const p="test/scripts/final-production-acceptance.mjs";
-          let s=fs.readFileSync(p,"utf8");
-          function replace(a,b){assert.equal(s.split(a).length,2,"anchor "+a.slice(0,90));s=s.replace(a,()=>b);}
-          replace('await cdp("Page.navigate", { url: base + "/auth" });','await cdp("Page.navigate", { url: base + "/auth?next=%2Fadmin" });');
-          const anchor='  const remote = base + "/founder/final-repo.git",';
-          replace(anchor,String.raw`  // Exercise real queue/inline deletion independently from the Git protocol probe.
-            try {
-              const q = await request("/auth/api/repositories",json({namespaceSlug:"founder",slug:"final-queue-probe",visibility:"private",description:"Disposable queue control",initializeReadme:true}));
-              const qbody = await q.json();
-              record("task-repo-create",q.ok&&qbody.ok&&!!qbody.id);
-              const before = await request("/auth/api/repositories");
-              const beforeRows=await before.json();
-              record("task-repo-before",before.ok&&beforeRows.repositories.some(x=>x.id===qbody.id));
-              const purge=await request("/founder/final-queue-probe/admin/purge",json({confirm:"purge-founder/final-queue-probe"},"DELETE"));
-              const pr=await purge.json();
-              const queued=process.env.LANE.endsWith("queues");
-              record("task-dispatch",purge.status===(queued?202:200)&&pr.ok&&pr.queued===queued,{status:purge.status,queued:pr.queued});
-              let removed=false;
-              for(let i=0;i<60;i++){
-                const res=await request("/auth/api/repositories");
-                if(res.ok&&!(await res.json()).repositories.some(x=>x.id===qbody.id)){removed=true;break}
-                await delay(1000);
-              }
-              record("task-repo-removed",removed,{queued});
-            } catch {
-              independentFailure=true;
-              rows.push({name:"task-independent-failure",ok:false});
-              fs.writeFileSync(path.join(out,"runtime.json"),JSON.stringify(rows,null,2));
-            }
-            const remote = base + "/founder/final-repo.git",
-          `);
-          // Preserve real legacy failure; do not substitute successful v2 for v0.
-          const clone=s.indexOf('  git("v0-clone",');
-          const fetch=s.indexOf('  git("v2-fetch",',clone);
-          assert.ok(clone>0&&fetch>clone);
-          const block=s.slice(clone,fetch);
-          s=s.slice(0,clone)+String.raw`  try {
-          `+block+String.raw`    const legacy=snapshot("legacy-required-postcondition",remote,second);
-              record("legacy-required-ref",legacy.head!==null&&legacy.v0.oid===legacy.head&&legacy.v2.oid===legacy.head);
-            } catch {
-              independentFailure=true;
-              rows.push({name:"legacy-independent-failure",ok:false});
-              fs.writeFileSync(path.join(out,"runtime.json"),JSON.stringify(rows,null,2));
-            }
-            // Independently exercise v2 follow-on operations from an actual valid clone.
-            fs.rmSync(second,{recursive:true,force:true});
-            git("independent-v2-clone",["-c","protocol.version=2","clone",remote,second]);
-            const actual=snapshot("independent-v2-clone-ref",remote,second);
-            record("independent-v2-clone-parent",actual.head!==null&&actual.head===actual.v2.oid);
-          `+s.slice(fetch);
-          replace('  git("v0-fetch", ["-C", second, "-c", "protocol.version=0", "fetch", "origin"]);','  git("independent-v2-fetch", ["-C", second, "-c", "protocol.version=2", "fetch", "origin"]);\n  const legacyFetch=gitResult(["-C",second,"-c","protocol.version=0","fetch","origin"]);\n  const legacyRef=remoteOid(remote,0);\n  if(classifyGit(legacyFetch)!=="ok"||legacyRef.oid!==oid(second,"HEAD")){independentFailure=true;rows.push({name:"legacy-fetch-required",ok:false,detail:{category:classifyGit(legacyFetch),remote:legacyRef.oid,head:oid(second,"HEAD")}});fs.writeFileSync(path.join(out,"runtime.json"),JSON.stringify(rows,null,2));}');
-          fs.writeFileSync(p,s);
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const ops=[["test/scripts/final-production-acceptance.mjs","    fs.rmSync(profile, { recursive: true, force: true });","    try {fs.rmSync(profile,{recursive:true,force:true,maxRetries:12,retryDelay:150});record(\"browser-profile-cleanup\",!fs.existsSync(profile));} catch(error){record(\"browser-profile-cleanup\",false,{code:[\"ENOTEMPTY\",\"EBUSY\",\"EPERM\",\"EACCES\"].includes(error?.code)?error.code:\"other\"});}\n    record(\"browser-process-cleanup\",p.exitCode!==null||p.signalCode!==null);"],["test/scripts/final-production-acceptance.mjs","    } catch {\n      independentFailure = true;\n      rows.push({ name: \"browser-independent-failure\", ok: false });","    } catch(error) {\n      independentFailure = true;\n      rows.push({name:\"browser-independent-failure\",ok:false,detail:{name:error?.name===\"AssertionError\"?\"AssertionError\":\"Error\",code:[\"ENOTEMPTY\",\"EBUSY\",\"EPERM\",\"EACCES\"].includes(error?.code)?error.code:\"other\"}});"],["test/scripts/final-production-acceptance.mjs","    snapshot(\"legacy-clone-parent\", remote, second);","    const legacyClone=snapshot(\"legacy-clone-parent\",remote,second);\n    record(\"legacy-clone-ancestry\",legacyClone.head===pushed.head&&legacyClone.origin===pushed.head&&legacyClone.v0.oid===pushed.head);"],["test/scripts/final-production-acceptance.mjs","    snapshot(\"before-second-push\", remote, second);","    const next=snapshot(\"before-second-push\",remote,second);\n    record(\"legacy-commit-parent\",next.parent===pushed.head);"],["test/scripts/final-production-acceptance.mjs","    const legacy = snapshot(\"legacy-required-postcondition\", remote, second);","    const v1=path.join(temp,\"gitra-v1\");\n    git(\"v1-clone\",[\"-c\",\"protocol.version=1\",\"clone\",remote,v1]);\n    record(\"v1-clone-ref\",oid(v1,\"HEAD\")===secondPushed.head&&remoteOid(remote,1).oid===secondPushed.head);\n    commit(v1,\"final-v1.txt\",\"synthetic v1\\n\");\n    record(\"v1-commit-parent\",oid(v1,\"HEAD^\")===secondPushed.head);\n    git(\"v1-push\",[\"-C\",v1,\"-c\",\"protocol.version=1\",\"push\",\"origin\",\"HEAD:refs/heads/main\"]);\n    const v1Head=oid(v1,\"HEAD\");\n    record(\"v1-push-ref\",v1Head!==null&&remoteOid(remote,1).oid===v1Head&&remoteOid(remote,2).oid===v1Head);\n    git(\"legacy-v0-fetch-advance\",[\"-C\",second,\"-c\",\"protocol.version=0\",\"fetch\",\"origin\"]);\n    record(\"legacy-v0-fetch-oid\",oid(second,\"refs/remotes/origin/main\")===v1Head);\n    git(\"legacy-v0-fast-forward\",[\"-C\",second,\"merge\",\"--ff-only\",\"origin/main\"]);\n    const legacy=snapshot(\"legacy-required-postcondition\",remote,second);\n    fs.rmSync(v1,{recursive:true,force:true});"],["test/scripts/final-production-acceptance.mjs","  git(\"sync-main\", [\"-C\", first, \"reset\", \"--hard\", \"origin/main\"]);","  git(\"sync-main\", [\"-C\", first, \"reset\", \"--hard\", \"origin/main\"]);\n  record(\"race-common-base\",oid(first,\"HEAD\")===oid(second,\"HEAD\"));"],["test/scripts/final-production-acceptance.mjs","    race.filter((x) => x === 0).length === 1 && race.every((x) => x !== null),\n    { exits: race }","    race.filter(x=>x.category===\"ok\").length===1&&race.filter(x=>[\"ref-conflict\",\"lease-busy\"].includes(x.category)).length===1,\n    {results:race}"],["test/scripts/final-production-acceptance.mjs","  git(\"refs-read\", [\"-C\", first, \"fetch\", \"origin\"]);","  const winner=oid(race[0].category===\"ok\"?first:second,\"HEAD\");\n  record(\"race-winner-ref\",winner!==null&&remoteOid(remote,2).oid===winner);\n  git(\"refs-read\",[\"-C\",first,\"fetch\",\"origin\"]);\n  record(\"race-winner-fetch\",oid(first,\"refs/remotes/origin/main\")===winner);\n  git(\"race-recovery-reset\",[\"-C\",first,\"reset\",\"--hard\",\"origin/main\"]);\n  git(\"race-integrity\",[\"-C\",first,\"fsck\",\"--strict\"]);\n  commit(first,\"race-recovery.txt\",\"recovered\\n\");\n  git(\"race-recovery-push\",[\"-C\",first,\"push\",\"origin\",\"HEAD:refs/heads/main\"]);\n  record(\"race-recovery-ref\",remoteOid(remote,2).oid===oid(first,\"HEAD\"));"]];
+          for(const [p,a,b] of ops){const s=fs.readFileSync(p,"utf8");assert.equal(s.split(a).length,2,"anchor "+p+" "+a.slice(0,80));fs.writeFileSync(p,s.replace(a,()=>b))}
+          let p="test/info-refs.worker.test.ts",s=fs.readFileSync(p,"utf8");assert.equal(s.split('new Request(url, { method: "GET" })').length,3);fs.writeFileSync(p,s.replaceAll('new Request(url, { method: "GET" })','new Request(url, { method: "GET", headers: {"Git-Protocol":"version=2"} })')+"\nit(\"legacy v0/v1 discovery advertises actual HEAD, symref and refs\",async()=>{\n const owner=\"o\",repo=uniqueRepoId(\"legacy-advertisement\");\n await setupRepoForTests(env,owner,repo);\n const seeded=await seedPackFirstRepo(owner+\"/\"+repo);\n for(const version of [0,1]){\n   const res=await workerExports.default.fetch(new Request(\"https://example.com/\"+owner+\"/\"+repo+\".git/info/refs?service=git-upload-pack\",{headers:version===1?{\"Git-Protocol\":\"version=1\"}:{}}));\n   expect(res.status).toBe(200);\n   expect(res.headers.get(\"Vary\")).toBe(\"Git-Protocol\");\n   const lines=decodePktLinePayloads(new Uint8Array(await res.arrayBuffer()));\n   expect(lines[0]).toBe(\"# service=git-upload-pack\\n\");\n   expect(lines.includes(\"version 1\\n\")).toBe(version===1);\n   expect(lines.includes(\"version 2\\n\")).toBe(false);\n   expect(lines.find(x=>x.startsWith(seeded.nextCommit.oid+\" HEAD\\0\"))).toContain(\"symref=HEAD:refs/heads/main\");\n   expect(lines).toContain(seeded.nextCommit.oid+\" refs/heads/main\\n\");\n }\n});\n");
+          p="test/fetch-streaming.worker.test.ts";s=fs.readFileSync(p,"utf8");const i=s.indexOf('  it("F-17: accepts legacy v0/v1');assert.ok(i>0);const tail=s.slice(i),anchor="    expect(new TextDecoder().decode(bytes.subarray(4, 13))).toBe(\"packfile\\n\");";assert.equal(tail.split(anchor).length,2);fs.writeFileSync(p,s.slice(0,i)+tail.replace(anchor,()=>"    const packets=decodePktLines(bytes);\n    expect(packets[0]).toMatchObject({type:\"line\",text:\"ACK \"+firstCommit+\"\\n\"});\n    expect(packets.some(p=>p.type===\"line\"&&p.raw[0]===1&&new TextDecoder().decode(p.raw.subarray(1,5))===\"PACK\")).toBe(true);\n    expect(packets.some(p=>p.type===\"line\"&&p.text===\"packfile\\n\")).toBe(false);\n    const raw=await workerExports.default.fetch(\"https://example.com/\"+owner+\"/\"+repo+\"/git-upload-pack\",{\n      method:\"POST\",body:asBufferSource(concatChunks([pktLine(\"want \"+secondCommit+\" ofs-delta\\n\"),flushPkt(),pktLine(\"done\\n\")]))\n    });\n    expect(raw.status).toBe(200);\n    expect(new TextDecoder().decode(new Uint8Array(await raw.arrayBuffer()).subarray(0,12))).toBe(\"0008NAK\\nPACK\");"));
+          p="test/scripts/final-production-acceptance.mjs";s=fs.readFileSync(p,"utf8");const a=s.indexOf("async function parallelPush("),b=s.indexOf("function commit(",a);assert.ok(a>=0&&b>a);fs.writeFileSync(p,s.slice(0,a)+"async function parallelPush(dir) {\n  return new Promise(resolve=>{\n    const p=spawn(\"git\",[\"-C\",dir,\"push\",\"origin\",\"HEAD:refs/heads/main\"],{env:gitEnv(pat),stdio:[\"ignore\",\"ignore\",\"pipe\"]});\n    let stderr=\"\",timedOut=false;\n    p.stderr.on(\"data\",chunk=>{if(stderr.length<131072)stderr+=String(chunk).slice(0,131072-stderr.length)});\n    const timer=setTimeout(()=>{timedOut=true;p.kill(\"SIGKILL\")},60000);\n    p.once(\"error\",()=>{clearTimeout(timer);resolve({status:null,category:\"spawn-or-signal\"})});\n    p.once(\"close\",(status,signal)=>{clearTimeout(timer);resolve({status,category:classifyGit({status,signal,stderr,error:timedOut?{code:\"ETIMEDOUT\"}:undefined})})});\n  });\n}\n"+s.slice(b));
           NODE
           node --check test/scripts/final-production-acceptance.mjs
-          ./node_modules/.bin/prettier --write test/scripts/final-production-acceptance.mjs
+          ./node_modules/.bin/prettier --write src/worker/git/core/protocol.ts src/worker/routes/git.ts src/worker/git/operations/uploadStream/index.ts test/info-refs.worker.test.ts test/fetch-streaming.worker.test.ts test/scripts/final-production-acceptance.mjs
           node --check test/scripts/final-production-acceptance.mjs
-          git add test/scripts/final-production-acceptance.mjs
-          echo STEP01_HARNESS_CORRECTION_PASS
+          git add src/worker/git/core/protocol.ts src/worker/routes/git.ts src/worker/git/operations/uploadStream/index.ts test/info-refs.worker.test.ts test/fetch-streaming.worker.test.ts test/scripts/final-production-acceptance.mjs
+          git diff --exit-code
+          echo STEP01_CONSOLIDATED_PATCH_APPLIED
       - name: Focused production-built runtime diagnosis
         id: runtime
         env:
@@ -178,7 +140,7 @@ jobs:
           console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
           NODE
           state="$RUNNER_TEMP/final-local-state"
-          trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0"; echo FINAL_LOCAL_CLEANUP' EXIT
+          trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0" "$RUNNER_TEMP/gitra-v1"; echo FINAL_LOCAL_CLEANUP' EXIT
           WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/final-runtime-build.log" 2>&1
           mapfile -t configs < <(find dist -type f -name wrangler.json)
           test "${#configs[@]}" -eq 1
@@ -240,7 +202,7 @@ jobs:
           console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
           NODE
           state="$RUNNER_TEMP/final-local-state"
-          trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0"; echo FINAL_LOCAL_CLEANUP' EXIT
+          trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0" "$RUNNER_TEMP/gitra-v1"; echo FINAL_LOCAL_CLEANUP' EXIT
           WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/final-runtime-build.log" 2>&1
           mapfile -t configs < <(find dist -type f -name wrangler.json)
           test "${#configs[@]}" -eq 1
@@ -279,10 +241,33 @@ jobs:
           d="$RUNNER_TEMP/step01"
           npm run typecheck > "$d/typecheck.log" 2>&1
           ./node_modules/.bin/vitest run --config vitest.unit.config.ts test/storage-accounts.test.ts test/error-handling.test.ts test/admin-auth.test.ts test/logger.test.ts --reporter=json --outputFile="$d/focused-unit.json" > "$d/unit.log" 2>&1
-          ./node_modules/.bin/vitest run --config vitest.config.ts test/streaming-receive.worker.test.ts test/admin-storage.worker.test.ts test/error-boundary.worker.test.ts test/admin-csrf.worker.test.ts test/auth-production-setup.worker.test.ts test/info-refs.worker.test.ts test/receive-adv.worker.test.ts test/queue-malformed.worker.test.ts test/repository-delete.worker.test.ts test/route-cache-sync.worker.test.ts test/fetch-streaming.worker.test.ts --reporter=json --outputFile="$d/focused-worker.json" > "$d/worker.log" 2>&1
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/streaming-receive.worker.test.ts test/admin-storage.worker.test.ts test/error-boundary.worker.test.ts test/admin-csrf.worker.test.ts test/auth-production-setup.worker.test.ts test/info-refs.worker.test.ts test/receive-adv.worker.test.ts test/queue-malformed.worker.test.ts test/repository-delete.worker.test.ts test/route-cache-sync.worker.test.ts test/fetch-streaming.worker.test.ts test/fetch-acks.worker.test.ts test/git-acl.worker.test.ts test/ls-refs.worker.test.ts test/ls-refs-filters.worker.test.ts --reporter=json --outputFile="$d/focused-worker.json" > "$d/worker.log" 2>&1
           ./node_modules/.bin/tsx --test test/cf-auto-deploy.node-test.ts > "$d/deploy-node.log" 2>&1
           node -e 'for(const f of process.argv.slice(1)){const r=require(f);console.log("STEP01_FOCUSED",f,r.numPassedTests,r.numFailedTests,r.numPendingTests);if(r.numFailedTests||r.numPendingTests)process.exitCode=1}' "$d/focused-unit.json" "$d/focused-worker.json"
           grep '^# pass ' "$d/deploy-node.log"
+      - name: Verify remaining dependency and fixture gates
+        if: "!cancelled() && steps.harness.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step01"
+          set +e
+          npm audit --json > "$d/audit-full.json" 2>"$d/audit-full.stderr"; full=$?
+          npm audit --omit=dev --json > "$d/audit-runtime.json" 2>"$d/audit-runtime.stderr"; prod=$?
+          npm ls --all --json > "$d/npm-ls.json" 2>"$d/npm-ls.stderr"; peers=$?
+          set -e
+          printf 'full %s\nruntime %s\npeers %s\n' "$full" "$prod" "$peers" > "$d/dependency-exits.txt"
+          node -e 'for(const f of process.argv.slice(1)){const a=require(f);if(a.error||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log("STEP01_AUDIT",a.metadata.vulnerabilities)}' "$d/audit-full.json" "$d/audit-runtime.json"
+          for p in @cloudflare/vite-plugin @cloudflare/vitest-pool-workers wrangler drizzle-kit esbuild ws undici sharp; do npm view "$p@latest" version dependencies peerDependencies engines dist.integrity --json > "$d/metadata-$(echo "$p" | tr '/@' '__').json"; done
+          git diff --exit-code -- package-lock.json package.json
+          set +e
+          PACK_INDEXER_FIXTURE=1 ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts -t 'generates idx matching fixture byte-for-byte' --reporter=json --outputFile="$d/required-fixture.json" > "$d/fixture.log" 2>&1; fixture=$?
+          set -e
+          echo "$fixture" > "$d/fixture-exit.txt"
+          test "$peers" -eq 0
+          test "$prod" -eq 0
+          test "$full" -eq 0
+          test "$fixture" -eq 0
       - name: Export immutable consolidated candidate and scope evidence
         if: "!cancelled() && steps.harness.outcome == 'success'"
         shell: bash
@@ -303,7 +288,7 @@ jobs:
           import {execFileSync} from "node:child_process";
           import assert from "node:assert/strict";
           const d=process.env.RUNNER_TEMP+"/step01";
-          const allowed=new Set(["package.json","package-lock.json","vite.config.ts","vitest.config.ts","test/pack-indexer-fixture.worker.test.ts","test/scripts/validate-fixture-indexer.ts","src/shared/storage/accounts.ts","src/worker/storage/client.ts","src/worker/routes/adminStorage.ts","test/storage-accounts.test.ts","test/admin-storage.worker.test.ts","src/client/server/error.ts","src/worker/index.ts","src/worker/common/logger.ts","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/logger.test.ts","src/worker/auth/origin.ts","src/worker/auth/rateLimit.ts","test/admin-auth.test.ts","test/admin-csrf.worker.test.ts","test/auth-production-setup.worker.test.ts","scripts/cf-auto-deploy.mjs","scripts/cf-auto-deploy-lib.mjs","test/cf-auto-deploy.node-test.ts",".github/workflows/deploy-cloudflare.yml","docs/CLOUDFLARE_DEPLOY.md","README.md",".dev.vars.example",".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs","notes/18-FINAL-PRODUCTION-01.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","src/worker/routes/git.ts","src/worker/git/core/protocol.ts","src/worker/git/receive/streamReceivePack.ts","src/worker/git/receive/pipeline.ts","src/worker/git/receive/request.ts","src/worker/git/receive/response.ts","src/worker/git/receive/support.ts","src/worker/do/repo/repoDO.ts","src/worker/do/repo/catalog/leases.ts","src/worker/do/repo/catalog/receive.ts","src/worker/do/repo/refs.ts","src/worker/auth/gitAuth.ts","src/worker/repositories/routeCache.ts","test/info-refs.worker.test.ts","test/receive-adv.worker.test.ts","test/streaming-receive.worker.test.ts","notes/19-FINAL-TWO-STEP-BASELINE.md","notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md","notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md","notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md","notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md","notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md","notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md"]);
+          const allowed=new Set(["package.json","package-lock.json","vite.config.ts","vitest.config.ts","test/pack-indexer-fixture.worker.test.ts","test/scripts/validate-fixture-indexer.ts","src/shared/storage/accounts.ts","src/worker/storage/client.ts","src/worker/routes/adminStorage.ts","test/storage-accounts.test.ts","test/admin-storage.worker.test.ts","src/client/server/error.ts","src/worker/index.ts","src/worker/common/logger.ts","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/logger.test.ts","src/worker/auth/origin.ts","src/worker/auth/rateLimit.ts","test/admin-auth.test.ts","test/admin-csrf.worker.test.ts","test/auth-production-setup.worker.test.ts","scripts/cf-auto-deploy.mjs","scripts/cf-auto-deploy-lib.mjs","test/cf-auto-deploy.node-test.ts",".github/workflows/deploy-cloudflare.yml","docs/CLOUDFLARE_DEPLOY.md","README.md",".dev.vars.example",".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs","notes/18-FINAL-PRODUCTION-01.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","src/worker/routes/git.ts","src/worker/git/core/protocol.ts","src/worker/git/receive/streamReceivePack.ts","src/worker/git/receive/pipeline.ts","src/worker/git/receive/request.ts","src/worker/git/receive/response.ts","src/worker/git/receive/support.ts","src/worker/do/repo/repoDO.ts","src/worker/do/repo/catalog/leases.ts","src/worker/do/repo/catalog/receive.ts","src/worker/do/repo/refs.ts","src/worker/auth/gitAuth.ts","src/worker/repositories/routeCache.ts","test/info-refs.worker.test.ts","test/receive-adv.worker.test.ts","test/streaming-receive.worker.test.ts","notes/19-FINAL-TWO-STEP-BASELINE.md","notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md","notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md","notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md","notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md","notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md","notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md","src/worker/git/operations/uploadStream/index.ts","test/fetch-streaming.worker.test.ts","src/worker/git/operations/fetch/protocol.ts"]);
           const rows=fs.readFileSync(d+"/scope.txt","utf8").trim().split("\n").filter(Boolean);
           for(const row of rows){
            const [status,p]=row.split("\t");
@@ -319,7 +304,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: step01-consolidated-recovery-evidence
+          name: step01-consolidated-protocol-evidence
           path: ${{ runner.temp }}/step01/
           include-hidden-files: true
           if-no-files-found: error
