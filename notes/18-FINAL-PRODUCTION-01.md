@@ -91,7 +91,7 @@ Definitive safe dependency mutation allowlist: EMPTY until a compatible non-vuln
 
 ## 6. Proposed exact repository write allowlist
 
-Maximum 38 paths (including 3 additions relative to frozen source). This is the bounded consolidated implementation proposal for known findings, NOT permission to implement yet. Paths for conditional findings are writable only with reproducible evidence and required minimal test/documentation compatibility. All other existing blobs protected, including historical notes except explicit format-only paths, all UI design, schema/migration files, Wrangler templates and public assets. No fixture binary committed. No blanket src/** permission. Exact dependency graph or architectural changes outside this scope must be explicitly reviewed; no speculative edits.
+Maximum 38 paths (including 3 additions relative to frozen source). This is the bounded consolidated implementation proposal for known findings, NOT permission to implement yet. Paths for conditional findings are writable only with reproducible evidence and required minimal test/documentation compatibility. All other existing blobs protected, including historical notes except explicit format-only paths, all UI design, schema/migration files, Wrangler templates and public assets. No fixture binary committed. No blanket src/\*\* permission. Exact dependency graph or architectural changes outside this scope must be explicitly reviewed; no speculative edits.
 
 ### Dependency graph (conditional only)
 
@@ -175,3 +175,79 @@ S06: P08 requires independent artifact digest, same-tree and full protected-path
 ## 8. Current disposition
 
 Discovery runtime incomplete because of agent script syntax failure, browser untested, fixture pair not available and no live staging authorization. Fresh dependency registry metadata does not prove a fully patched compatible graph. All 596 files inventoried but not exhaustive semantic inspection. There is one freshly reproduced application-adjacent test defect (F01), two source-confirmed application policy defects (F07/F08; integration repro pending), five other static risks (F02/F03/F04/F06/F09), two qualification gaps (F05/F10) and one reproduced agent harness defect (R01), plus QA-F03 dependency group and CF-02/CF-06 acceptance gaps (overlap, not additive). Counts do not mean there are no other defects. Exact bounded scope for known findings is ready for a single consolidated approval, not an exhaustive all-defects guarantee. Do not start application/dependency implementation under discovery authorization. No new branch/PR, rerun, main merge, release, PC/RDP build or deployment. Production NO-GO.
+
+## 9. Approved consolidated implementation execution — 2026-12-03 UTC
+
+The user subsequently approved the exact 38-path scope and one consolidated implementation from 8be2bd85cfaf9d17d9719cd902b85a905d29fba0 / e9dd070838e0087b88298e41ff9e90fa94b390de. Sections 1–8 remain historical discovery evidence; this section supersedes that disposition. The implementation is not a new phase.
+
+Actual trigger history (all push events on the existing branch):
+
+| Run         | Commit                                   | Disposition                                |
+| ----------- | ---------------------------------------- | ------------------------------------------ |
+| 47207061740 | 0baa26c2a78eb1c7444b499ad315af3d05ac3b8e | Definition failure; zero jobs              |
+| 47207352213 | df97ada89dce116733465d0f08e881adf20978ff | Definition failure; zero jobs              |
+| 47207638631 | 22b23a2a92fc6ca20c139a166a946fd09237feda | Terminal failure; 14 actual jobs executed  |
+
+Agent defects: initial generated shell block exceeded GitHub's 21,000-character run limit; split the same payload into five bounded steps. The initial generator also expanded a JavaScript replacement dollar-apostrophe sequence, duplicating a YAML suffix and corrupting a TAP-count grep. Corrected both in the existing workflow; no application or candidate payload mutation across trigger repairs. The first two triggers ran zero jobs, not full CI runs. Run 47207638631 was the only actual full candidate qualification, attempt 1, 2026-12-03 21:32:04–21:34:13 UTC. No rerun after its terminal result.
+
+### Exact isolated candidate and independent evidence
+
+- Qualification trigger HEAD: 22b23a2a92fc6ca20c139a166a946fd09237feda; tree b0b6125ab17ad7969ebe28b4069c81877f4d3f9e.
+- Derived candidate tree: 9317fc431c84a4133ada369fdfd1afa6ba398451; 599 tracked blobs; 26 changed paths relative to approved source (24 modifications and 2 new files), all within the 38-path allowlist. Payload has 36 exact replacements and 25 paths before workflow formatting.
+- Prepare and all 12 qualification lanes verified the same candidate tree. Independent reconstruction of Git tree from artifact index reproduced 9317fc431c84a4133ada369fdfd1afa6ba398451. All 573 unchanged baseline blob/mode/path records matched independently calculated SHA-256 9a82fc8b0867e90ed99b88cd976a84f5eb6e073e31f366790849ff950e917099.
+- Candidate archive 15776116438, 163140 bytes, SHA-256 22a7f60407c2a010979e7d73b266ee879d470cc9d55925a2fe66320071ab7cb8; ZIP CRC valid. 30 of 32 checksum entries present directly and verified. GitHub upload-artifact excluded hidden .github files; independently reconstructed both from exact trigger source plus patch hunks and matched both remaining SHA-256 manifest entries. All 24 available exported blobs matched candidate index Git blob IDs; two hidden file postimages validated by independent SHA-256 and patch/index identities. All 32 manifest entries verified across direct and reconstructed evidence.
+- package-lock.json unchanged (212c487177955a835850dfc423fc3b1588b7766f). package.json candidate changes only the dev binding and direct deployment command ordering; dependency declarations, package metadata and lock preserved. These scripts-only changes address explicitly recorded F02/F03 root causes. No safe dependency mutation accepted.
+- Candidate remains isolated, NOT published to branch. Current branch includes only qualification workflow and evidence notes relative to approved source. Existing PR #1 remains draft. Main unchanged at a14fa71f3b9a603a4e79fd76b08d666ecbebf114. No main merge, deployment, release, external staging mutations, new branch/PR, personal PC/RDP builds or new phase.
+
+### Regression and mandatory gate evidence
+
+| Lane / gate                           | Result                         |
+| ------------------------------------- | ------------------------------ |
+| Prepare and 5 focused red controls    | PASS; 5/5 baseline failures    |
+| Static format, typecheck, Free/Paid   | PASS                           |
+| Four credential-free deploy dry runs  | 4/4 PASS                       |
+| Unit tests                            | 99 PASS                        |
+| Node tests                            | 44 PASS                        |
+| Auth suite                            | 3 PASS                         |
+| Worker A                              | 153 PASS                       |
+| Worker B                              | 92 PASS                        |
+| Worker C general                      | 124 PASS                       |
+| Synthetic fixture and path rejection  | 2 PASS; optional fixture skip |
+| Required original fixture             | FAIL closed; CF-02 BLOCKED     |
+| Development Host check                | PASS; loopback 200, denied 403 |
+| Full dependency gate                  | FAIL; 12 rows                  |
+| Four production-built runtime lanes   | 4/4 failed at second Git push  |
+| Final production gate                 | FAIL; NO-GO                    |
+
+Total 517 normal regression tests PASS (historical 507 preserved plus 10 new); zero failures in those normal suites. One real fixture failed in the separately required invocation; two other tests filtered in that invocation. Optional invocation correctly skipped the real fixture. No fixture:loaded/stats or original byte comparison evidence. Six of 14 jobs succeeded; eight failed, including the final gate. All qualification lanes completed tracked-mutation parity checks. Four runtime cleanup trap markers observed; this is execution evidence, not independent external recovery proof.
+
+Reproduced 5 targeted red controls and green assertions: mapped IPv6, arbitrary internal not-found classification, strict forwarded-origin policy, reserved log fields and credential redaction, cyclic/BigInt safe logging. F01 missing fixture now explicitly fails; F04 non-fixture path negative passes. F02 actual development host negative passes. F03 mock build/migration failure-order and four dry-runs pass; actual external recovery not run. F05 mocked credential-bearing HTTP denial, F08 Worker JSON/HTML masking and F09 oversized response cancellation passed in Worker A. No real external DNS/egress test, no distributed global rate-limit claim. F10 production forwarded origin denied in real local runtime; distributed limiter architecture still open. Candidate F06 redaction is bounded by implemented policy, not a proof of universal secret absence. F03 adds production environment name and concurrency, but independent GitHub environment reviewer protection has not been established.
+
+### QA-F03 dependency investigation — blocked
+
+Locked full audit 12 rows (8 high, 4 moderate), runtime audit zero, npm ls exit 0. Exact approved direct investigation graph resolved in a scratch lock-only workspace with no scripts and no tracked mutations: Cloudflare Vite plugin 1.72.0, Vitest pool 0.23.0, Wrangler 4.171.0, Drizzle Kit 0.31.11. Resolver exit 0, candidate npm ls --package-lock-only exit 0. Investigated full audit still 12 rows (8 high, 4 moderate), 24 unique advisory URLs, with alpha/beta Miniflare edges, nested ws 8.21.0/8.22.0, Zod 4.4.3, sharp 0.35.2, undici 7.29.0, legacy esbuild 0.18.20 and root esbuild 0.27.3. No exact safe graph. No upgrade, downgrade, blanket override, prerelease migration or security disposition accepted. Preserve locked versions. Dependency artifact 15776121358, SHA-256 35442f3e7b574707a7f3013ce772e34af9987d65f1945586f226bd86b478deba, contains both audits, exact metadata, investigated manifest/lock and npm ls.
+
+### Actual production-built runtime and remaining blocker
+
+All four Free/Paid x queues/inline lanes built and launched dist/final_local/wrangler.json via local Wrangler. Each executed 19 successful controls, including actual production auth render, demo denial, forged forwarded-origin rejection, initial admin, locked setup, authenticated admin, private repository creation with README, unauthenticated token denial, push/pull PAT creation, anonymous private read denial, v2 clone, pull-only push denial, v2-configured push, legacy v0 clone, and local commit preparation. The command configured with protocol.version=0 for the second push exited 1 in every lane (4/4). The harness aborted after that assertion. Git push uses receive-pack, so the evidence does not establish a protocol-specific server defect; the actual second-push cause is unqualified. The harness omitted sanitized Git stderr and Worker diagnostic capture to avoid leaking credentials, preventing conclusive RCA. This is a new runtime acceptance blocker, not a verified application root cause. Git engine files remain protected; no speculative engine edit. Fetch, concurrency/lease, branch/tag CRUD, web commit, PAT revocation, browser desktop/mobile and real queue work were not reached. Actual local queue binding configurations launched but queue task execution was not proven. Browser tooling exists in the harness but was not executed; no accessibility claim. Independent external staging, DNS/TLS trust, distributed rate limits and rollback/restore remain blocked by missing authorized resources and fixture provenance. No additional full CI loop.
+
+### Evidence manifest and disposition
+
+Run: https://github.com/vibtoolshq/Gitra/actions/runs/47207638631
+
+| Artifact             | ID          | SHA-256                                                          |
+| -------------------- | ----------- | ---------------------------------------------------------------- |
+| final-reviewed-patch | 15776116438 | 22a7f60407c2a010979e7d73b266ee879d470cc9d55925a2fe66320071ab7cb8 |
+| dependency           | 15776121358 | 35442f3e7b574707a7f3013ce772e34af9987d65f1945586f226bd86b478deba |
+| unit-node            | 15774963893 | 48297207c0ba0afa043384b80544da8efc574dcc67b2c20462b78ba1bde4ca25 |
+| auth                 | 15775801736 | 01e1d4f0da3bdec8bfb67cbb6994ad9e4d6e88c3c11ef7c95edfa14cf87453d2 |
+| worker-a             | 15775238709 | c56bab09a581d83b95ab322ae1759d812a1ccd82afd8b57e594ac60cae5c8d7e |
+| worker-b             | 15775841775 | 44a664f67847261148ad3500d0104404451c0e9d8c790fd3c757e10dc2de419e |
+| worker-c             | 15776456212 | f1323eb9256cdeb2067c071fa2ac552ea03ef782732b230965e9149414b9ffb1 |
+| host                 | 15776935869 | cd23cc899f2a7a38208533885d24793d5aa841df799c6591c764d2a07a96e733 |
+| runtime-free-queues  | 15775651869 | 35d8cb54b2343099fe8f27350fbf94f0e0a98ec07cef2a9870914789b7b785c2 |
+| runtime-free-inline  | 15774697246 | 2dac8220d3df2b56d93d0ce3dbfe50ff8867405383b7b9c210fd07e5804f7e28 |
+| runtime-paid-queues  | 15774642287 | 35d8cb54b2343099fe8f27350fbf94f0e0a98ec07cef2a9870914789b7b785c2 |
+| runtime-paid-inline  | 15776535942 | 100832d8701113d964b42881817dcdb06f3ff90bfc6a1d6e6a84e0ee36410a50 |
+
+All 12 ZIP digests and CRC independently verified. No production acceptance or candidate publication. Preserve the exact artifact and review evidence; the next continuation must start with this already-tested candidate, not a fresh discovery or blind full rerun. Only genuinely new out-of-scope engine/architecture changes require bounded approval after evidence. Original fixture and external staging inputs remain mandatory. Production NO-GO.
