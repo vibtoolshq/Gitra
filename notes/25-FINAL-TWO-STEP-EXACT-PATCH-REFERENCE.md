@@ -187,3 +187,35 @@ This is source evidence of the architecture boundary, not proof of live bypass. 
 - Expected Step 01 validation uses focused tests only plus format/typecheck, syntax and actual bounded runtime controls; exact candidate revision exported. Step 02 requalifies immutable final candidate and external gates.
 
 Do not assume a final code patch for an unresolved root cause. Any proposed new algorithm must be tied to reproducible red control, exact owning file, minimal diff and green postcondition, inside note 21 scope. No speculative version or architecture change.
+
+## Step 01 terminal update — 2026-12-03
+
+STEP 01 PARTIAL / BLOCKED — 2026-12-03 UTC. No application candidate published; STEP 02 NOT STARTED; production NO-GO. This is a continuation of the existing approved two-step sequence, not another phase.
+
+CI 47213461834 and 47214295009 terminal FAILURE. Exact candidate aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea exported, 606 tracked blobs, 24 changed paths vs trigger, 582 protected records verified. 132 focused tests PASS (38 unit, 83 Worker, 11 Node); historical 517 tests preserved, not rerun in this step. Actual Free queue/inline repo deletion and v2 follow-on Git/PAT/web commit controls observed; desktop/mobile login/layout and zero uncaught exceptions observed but browser wrapper failure remains. Legacy discovery missing refs creates parentless clone; ref-conflict is expected second-push rejection. Exact fix requires protected shared upload-stream handler and F-17 test (plus shared ACK helper if necessary), not a speculative receive lease edit. Full audit 12 / runtime 0, original fixture fail closed, external staging and global auth/storage/recovery open. See note 22 terminal detail, note 20 RCA, note 21 exact conditional scope amendment, note 25 artifact/source proof. No new phase.
+
+### Actual latest artifact and exact code proof
+
+Latest artifact [15779667068](https://github.com/vibtoolshq/Gitra/actions/runs/47214295009/artifacts/15779667068), tree aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea, SHA256 269e64cf143343a35f8cbbd194f5182b130eb0ca87506c8b471e8ddf0e7d341f, patch SHA256 6dcb710706771d4d33d60dde3b5100021f5177ed4c0564e5451a3dec7518b083. First diagnostic artifact [15778731314](https://github.com/vibtoolshq/Gitra/actions/runs/47213461834/artifacts/15778731314), tree a1a984115be19584fb03bbcc23d35ad73cfec806, SHA256 5d1b1466c72dbdef4e21eea71d8680cbde249eb118a15d7a2294cbb4a44b1b8d.
+
+Actual source in src/worker/git/core/protocol.ts:
+
+```typescript
+if (service === "git-upload-pack") {
+  const chunks: Uint8Array[] = [];
+  chunks.push(pktLine("version 2\n"));
+```
+
+Actual source in src/worker/git/operations/uploadStream/index.ts:106:
+
+```typescript
+controller.enqueue(pktLine("packfile\n"));
+```
+
+Protected F-17 at test/fetch-streaming.worker.test.ts:1204:
+
+```typescript
+expect(new TextDecoder().decode(bytes.subarray(4, 13))).toBe("packfile\n");
+```
+
+Actual first run diagnostic remote main v2 93951a9b307fb1a0571565fe9ad226a3041bd80b, v0 null; legacy clone HEAD/parent/origin null; parentless local commit c97d86dede30bf8d192a1f1335dbd3d6ddee2bfa; v0-push exit 1 category ref-conflict. No raw stderr credential exposure. Actual next code diff requires explicit scope amendment; not yet written or qualified. Latest artifact contains all 24 changed postimages and original focused reports; see note 22.

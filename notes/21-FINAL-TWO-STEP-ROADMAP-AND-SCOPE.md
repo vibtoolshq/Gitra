@@ -156,3 +156,18 @@ Production remains NO-GO until all mandatory gates pass.
 ```
 
 Note: the Step 01 approval authorizes no staging account/resources and no unlisted architecture change. The Step 02 acceptance authorization is the single planned final gate, not a repeated approval for Step 01 in-scope fixes. Two steps are a work organization decision, not a guarantee that absent inputs or unproven defects will be resolved.
+
+## Step 01 terminal update — 2026-12-03
+
+STEP 01 PARTIAL / BLOCKED — 2026-12-03 UTC. No application candidate published; STEP 02 NOT STARTED; production NO-GO. This is a continuation of the existing approved two-step sequence, not another phase.
+
+CI 47213461834 and 47214295009 terminal FAILURE. Exact candidate aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea exported, 606 tracked blobs, 24 changed paths vs trigger, 582 protected records verified. 132 focused tests PASS (38 unit, 83 Worker, 11 Node); historical 517 tests preserved, not rerun in this step. Actual Free queue/inline repo deletion and v2 follow-on Git/PAT/web commit controls observed; desktop/mobile login/layout and zero uncaught exceptions observed but browser wrapper failure remains. Legacy discovery missing refs creates parentless clone; ref-conflict is expected second-push rejection. Exact fix requires protected shared upload-stream handler and F-17 test (plus shared ACK helper if necessary), not a speculative receive lease edit. Full audit 12 / runtime 0, original fixture fail closed, external staging and global auth/storage/recovery open. See note 22 terminal detail, note 20 RCA, note 21 exact conditional scope amendment, note 25 artifact/source proof. No new phase.
+
+### Exact necessary STEP 01 scope amendment — proposed, not approved
+
+Retain existing 61 paths; add only the following conditional owners (maximum 64 total), with causal minimal diff:
+- `src/worker/git/operations/uploadStream/index.ts` — real protocol-aware upload stream framing while reusing exact existing planner, limiter, streaming and pack logic.
+- `test/fetch-streaming.worker.test.ts` — correct F-17 legacy protocol assertion; preserve all 517 test cases, no test deletion or weakened negative; add explicit legacy postconditions.
+- `src/worker/git/operations/fetch/protocol.ts` — only if the shared ACK/NAK helper must support protocol-aware framing; no unrelated edit.
+
+Existing approved `src/worker/git/core/protocol.ts`, `src/worker/routes/git.ts`, `test/info-refs.worker.test.ts`, harness and workflow remain authorized for minimal causal change. Legacy v0 default/v1 header and v2 explicit negotiation, refs/HEAD/symref and correct ACK/NAK/pack framing, sideband negotiation and no full-pack buffering; preserve v2, auth, limiter, DO authority, tag/lease and API behavior. No change to receive lease merely to accept non-fast-forward. Browser wrapper/cleanup diagnostic and parallel push category/winner ref assertions still need focused harness work. One bounded continuation of STEP 01; no additional phase, no broad scope, no repeated discovery. Do not edit these three additional paths before explicit approval. QA-F03/fixture and external inputs remain separate mandatory gates, not reasons to fabricate acceptance.

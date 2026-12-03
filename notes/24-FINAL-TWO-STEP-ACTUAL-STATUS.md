@@ -27,3 +27,9 @@ Historical accepted CI: 507 normal PASS. Latest isolated candidate: 517 normal P
 ## Update record after each step
 
 Step 01: record exact source changes, actual bug root cause, focused tests, preserved features, verified candidate and remaining dependencies/fixture/staging gates. Step 02: record each actual working runtime operation, queue evidence, browser proof and actual staging/rollback, exact qualified tree and publication decision. Preserve historical feature claims separately. No new feature added by this planning pass. Step 01/02 accepted 0/2; production NO-GO.
+
+## Step 01 terminal update — 2026-12-03
+
+STEP 01 PARTIAL / BLOCKED — 2026-12-03 UTC. No application candidate published; STEP 02 NOT STARTED; production NO-GO. This is a continuation of the existing approved two-step sequence, not another phase.
+
+CI 47213461834 and 47214295009 terminal FAILURE. Exact candidate aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea exported, 606 tracked blobs, 24 changed paths vs trigger, 582 protected records verified. 132 focused tests PASS (38 unit, 83 Worker, 11 Node); historical 517 tests preserved, not rerun in this step. Actual Free queue/inline repo deletion and v2 follow-on Git/PAT/web commit controls observed; desktop/mobile login/layout and zero uncaught exceptions observed but browser wrapper failure remains. Legacy discovery missing refs creates parentless clone; ref-conflict is expected second-push rejection. Exact fix requires protected shared upload-stream handler and F-17 test (plus shared ACK helper if necessary), not a speculative receive lease edit. Full audit 12 / runtime 0, original fixture fail closed, external staging and global auth/storage/recovery open. See note 22 terminal detail, note 20 RCA, note 21 exact conditional scope amendment, note 25 artifact/source proof. No new phase.

@@ -50,3 +50,13 @@ Affected locked rows: @cloudflare/vite-plugin, @cloudflare/vitest-pool-workers, 
 ## 5. Decision
 
 The only new verified runtime failure is FINAL-R02; exact code fix cannot responsibly be locked before causality is known. Note 21 gives a bounded conditional path proposal to avoid serial approvals. All other identified in-scope candidate fixes are preserved; only missing or failing gates remain. No application changes in this planning pass.
+
+## Step 01 terminal update — 2026-12-03
+
+STEP 01 PARTIAL / BLOCKED — 2026-12-03 UTC. No application candidate published; STEP 02 NOT STARTED; production NO-GO. This is a continuation of the existing approved two-step sequence, not another phase.
+
+CI 47213461834 and 47214295009 terminal FAILURE. Exact candidate aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea exported, 606 tracked blobs, 24 changed paths vs trigger, 582 protected records verified. 132 focused tests PASS (38 unit, 83 Worker, 11 Node); historical 517 tests preserved, not rerun in this step. Actual Free queue/inline repo deletion and v2 follow-on Git/PAT/web commit controls observed; desktop/mobile login/layout and zero uncaught exceptions observed but browser wrapper failure remains. Legacy discovery missing refs creates parentless clone; ref-conflict is expected second-push rejection. Exact fix requires protected shared upload-stream handler and F-17 test (plus shared ACK helper if necessary), not a speculative receive lease edit. Full audit 12 / runtime 0, original fixture fail closed, external staging and global auth/storage/recovery open. See note 22 terminal detail, note 20 RCA, note 21 exact conditional scope amendment, note 25 artifact/source proof. No new phase.
+
+### FINAL-R02 source-confirmed RCA
+
+See note 22 terminal evidence. The upload-pack capability advertisement always emits version 2 in src/worker/git/core/protocol.ts:19–42. Legacy requests reach v2 streaming through src/worker/routes/git.ts:103–219,479–499; shared uploadStream/index.ts:34–62,106 emits v2 acknowledgment and packfile frames. Old F-17 assertion at test/fetch-streaming.worker.test.ts:1179–1221 enshrines incorrect framing. This is why legacy ls-remote and clone can exit zero with no ref/HEAD, leading to a root commit and legitimate non-fast-forward rejection. Both variants repeated it; v2 ref parity and later v2 operations succeeded. No receive lease root cause. Source fix NOT implemented; exact protected owners must be authorized.

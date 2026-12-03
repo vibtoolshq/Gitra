@@ -54,3 +54,13 @@ The commands above are future hosted reconstruction commands, not executed proje
 - [25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md](25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md)
 
 Historical P01–P04 accepted (P03 residual tooling still open); P05–P08 are remaining gates, not separate new implementation phases. Final two-step execution: 0/2 accepted; previous prepared candidate has useful partial evidence, not zero progress. Production NO-GO. No final accepted baseline can be frozen until all mandatory gates satisfy Step 02.
+
+## Step 01 terminal update — 2026-12-03
+
+STEP 01 PARTIAL / BLOCKED — 2026-12-03 UTC. No application candidate published; STEP 02 NOT STARTED; production NO-GO. This is a continuation of the existing approved two-step sequence, not another phase.
+
+CI 47213461834 and 47214295009 terminal FAILURE. Exact candidate aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea exported, 606 tracked blobs, 24 changed paths vs trigger, 582 protected records verified. 132 focused tests PASS (38 unit, 83 Worker, 11 Node); historical 517 tests preserved, not rerun in this step. Actual Free queue/inline repo deletion and v2 follow-on Git/PAT/web commit controls observed; desktop/mobile login/layout and zero uncaught exceptions observed but browser wrapper failure remains. Legacy discovery missing refs creates parentless clone; ref-conflict is expected second-push rejection. Exact fix requires protected shared upload-stream handler and F-17 test (plus shared ACK helper if necessary), not a speculative receive lease edit. Full audit 12 / runtime 0, original fixture fail closed, external staging and global auth/storage/recovery open. See note 22 terminal detail, note 20 RCA, note 21 exact conditional scope amendment, note 25 artifact/source proof. No new phase.
+
+### Latest continuation freeze
+
+Prior branch trigger eb7eef5b318f5f3ef25b449f37072cb9f46b405d / c84bf33873edb8af44dc70319591c4cee73d96d9, 604 tracked blobs, is the parent of this approved evidence-only commit. Resolve actual descendant HEAD/tree from Git, never guess self-referential SHA. Candidate aa1fb16b5a72a3448cbf729e8e8f1f314f28a5ea belongs to artifact 15779667068, not branch. Reconstruct at exact trigger using patch, verify Git tree and 582 protected records, layer later evidence notes separately. First diagnostic artifact 15778731314 remains immutable. No Step 01 accepted baseline yet.
