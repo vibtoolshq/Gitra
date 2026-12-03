@@ -59,10 +59,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = db56ee1b35f04adb53b64ce2b224a77bda96372f
-          test "$(git rev-parse HEAD^^)" = eb7eef5b318f5f3ef25b449f37072cb9f46b405d
-          test "$(git rev-parse HEAD^^{tree})" = c84bf33873edb8af44dc70319591c4cee73d96d9
-          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/baseline-qa-01.yml
+          test "$(git rev-parse HEAD~1)" = f0c1e4c78fabb5cb6233c0e035f33d82d7ebcbe7
+          test "$(git rev-parse HEAD~1^{tree})" = 3b1f55fc7e2d055aa93d061f58d13abbfa865142
+          test "$(git rev-parse HEAD~2)" = db56ee1b35f04adb53b64ce2b224a77bda96372f
+          test "$(git rev-parse HEAD~2^{tree})" = bc30d3744d2ba5c6ee3e20fa76a817c2493134ae
+          test "$(git rev-parse HEAD~3)" = eb7eef5b318f5f3ef25b449f37072cb9f46b405d
+          test "$(git rev-parse HEAD~3^{tree})" = c84bf33873edb8af44dc70319591c4cee73d96d9
+          test "$(git diff --name-only HEAD~2 HEAD)" = .github/workflows/baseline-qa-01.yml
+          echo STEP01_PARENT_CHAIN_VERIFIED
           mkdir -p "$RUNNER_TEMP/step01" "$RUNNER_TEMP/recovery"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15779667068/zip" -o "$RUNNER_TEMP/recovery.zip"
           unset ARTIFACT_TOKEN
