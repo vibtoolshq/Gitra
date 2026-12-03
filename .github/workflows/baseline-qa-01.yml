@@ -86,8 +86,9 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 0baa26c2a78eb1c7444b499ad315af3d05ac3b8e
-          test "$(git rev-parse HEAD^^)" = 8be2bd85cfaf9d17d9719cd902b85a905d29fba0
+          test "$(git rev-parse HEAD^)" = df97ada89dce116733465d0f08e881adf20978ff
+          test "$(git rev-parse HEAD^^)" = 0baa26c2a78eb1c7444b499ad315af3d05ac3b8e
+          test "$(git rev-parse HEAD^^^)" = 8be2bd85cfaf9d17d9719cd902b85a905d29fba0
           test "$(git rev-parse 8be2bd85cfaf9d17d9719cd902b85a905d29fba0^{tree})" = e9dd070838e0087b88298e41ff9e90fa94b390de
           test "$(git rev-parse origin/main)" = a14fa71f3b9a603a4e79fd76b08d666ecbebf114
           test "$(git diff --name-only 8be2bd85cfaf9d17d9719cd902b85a905d29fba0 HEAD)" = .github/workflows/baseline-qa-01.yml
@@ -299,7 +300,9 @@ jobs:
           test "${#files[@]}" -eq 7
           printf '%s\n' "${files[@]}"
           ./node_modules/.bin/tsx --test "${files[@]}" | tee "$RUNNER_TEMP/final-node.log"
-          grep -E '^# (tests|pass) 44
+          grep -Fx '# tests 44' "$RUNNER_TEMP/final-node.log"
+          grep -Fx '# pass 44' "$RUNNER_TEMP/final-node.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/final-node.log"
       - name: Auth tests
         if: matrix.lane == 'auth' && steps.install.outcome == 'success'
         run: |
@@ -490,56 +493,6 @@ jobs:
           done
           test "$ready" -eq 1
           node test/scripts/final-production-acceptance.mjs
-      - name: Verify no tracked mutations
-        if: "!cancelled() && steps.install.outcome == 'success'"
-        shell: bash
-        run: |
-          git diff --exit-code
-          test "$(git write-tree)" = "${{ needs.prepare.outputs.tree }}"
-          test -z "$(git ls-files --others --exclude-standard)"
- "$RUNNER_TEMP/final-node.log"
-          grep -Fx '# fail 0' "$RUNNER_TEMP/final-node.log"
-      - name: Auth tests
-        if: matrix.lane == 'auth' && steps.install.outcome == 'success'
-        run: npm run test:auth -- --reporter=verbose
-      - name: General Worker batch
-        if: startsWith(matrix.lane, 'worker-') && steps.install.outcome == 'success'
-        env:
-          LANE: ${{ matrix.lane }}
-          PACK_INDEXER_FIXTURE: "0"
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t all < <(git ls-files 'test/*.worker.test.ts' | LC_ALL=C sort)
-          test "${#all[@]}" -eq 62
-          mapfile -t general < <(printf '%s\n' "${all[@]}" | grep -vxE 'test/(auth|pack-indexer-fixture)\.worker\.test\.ts')
-          test "${#general[@]}" -eq 60
-          case "$LANE" in
-            worker-a) offset=0 ;;
-            worker-b) offset=20 ;;
-            worker-c) offset=40 ;;
-            *) exit 1 ;;
-          esac
-          batch=("${general[@]:offset:20}")
-          test "${#batch[@]}" -eq 20
-          printf 'BATCH %s\n' "$LANE"
-          printf '%s\n' "${batch[@]}"
-          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-worker.json" "${batch[@]}"
-          case "$LANE" in worker-a) expected=153 ;; worker-b) expected=92 ;; worker-c) expected=124 ;; esac
-          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==Number(process.argv[2])||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Worker count mismatch");console.log("FINAL_WORKER_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/final-worker.json" "$expected"
-      - name: Synthetic pack indexer
-        if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
-        env:
-          PACK_INDEXER_FIXTURE: "0"
-        run: |
-          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose test/pack-indexer-fixture.worker.test.ts -t "indexes a multi-object pack with mixed types and deltas"
-      - name: Real fixture evidence boundary
-        if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
-        shell: bash
-        run: |
-          test ! -e uncommitted-fixture/pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1.pack
-          test ! -e uncommitted-fixture/pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1.idx
-          echo "BLOCKED_MISSING_FIXTURE; CF-02 OPEN; real assertion NOT RUN"
       - name: Verify no tracked mutations
         if: "!cancelled() && steps.install.outcome == 'success'"
         shell: bash
