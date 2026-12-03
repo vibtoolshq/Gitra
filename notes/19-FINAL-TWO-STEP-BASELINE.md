@@ -1,0 +1,56 @@
+# Gitra — final two-step continuation baseline
+
+> Planning and evidence only. This is the existing GITRA-FINAL-PRODUCTION-01, reorganized into exactly two final steps. No executable change, CI execution, release, external resource authorization, or production acceptance is conveyed by this document.
+
+## 1. Authoritative identity
+
+Verified 2026-12-03 UTC via authenticated GitHub refs, recursive tree, existing PR and Actions API; archived qualification bytes reopened and checked independently.
+
+- Canonical repository: https://github.com/vibtoolshq/Gitra
+- Branch: `qa/baseline-qa-01`; existing [draft PR #1](https://github.com/vibtoolshq/Gitra/pull/1).
+- Frozen planning parent HEAD: `face6eb9e79fa3be1bbd0bd5f44a4e91bccdd384`.
+- Planning parent Git tree: `8f038eafae84c4cdbedcbe138aa66627966c2da9`.
+- 597 tracked blobs; recursive tree non-truncated.
+- Frozen main: `a14fa71f3b9a603a4e79fd76b08d666ecbebf114`; no merge or deployment.
+- Prior approved starting point: `8be2bd85cfaf9d17d9719cd902b85a905d29fba0` / `e9dd070838e0087b88298e41ff9e90fa94b390de`.
+- Since that point, exactly four changed paths, all workflow/evidence notes: `.github/workflows/baseline-qa-01.yml`, `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`, `notes/13-PRODUCTION-ACTUAL-STATUS.md`, `notes/18-FINAL-PRODUCTION-01.md`. Other 593 tracked blobs unchanged. No application candidate was published.
+- Package manifest blob `0856e6572314f66bbcbe8db68a4228ae2366c565`; lock blob `212c487177955a835850dfc423fc3b1588b7766f` unchanged in branch.
+
+The documentation-only commit introducing notes 19–25 has this exact parent. Its own HEAD/tree must be obtained from Git after the commit; do not embed a guessed self-referential hash. The actual continuation branch may include only these seven new Markdown files and an append-only navigation notice in note 18. Verify the exact diff, file count 604, main parity and no new Actions run. If anything differs, stop before executable changes.
+
+## 2. Separate tested candidate — NOT accepted
+
+- Historical accepted regression: [CI 46614732772](https://github.com/vibtoolshq/Gitra/actions/runs/46614732772), 507 tests PASS, real fixture skipped.
+- Latest actual qualification: [CI 47207638631](https://github.com/vibtoolshq/Gitra/actions/runs/47207638631), attempt 1, terminal FAILURE, 6 PASS / 8 FAIL jobs, 517 normal tests PASS.
+- Trigger HEAD `22b23a2a92fc6ca20c139a166a946fd09237feda`; tree `b0b6125ab17ad7969ebe28b4069c81877f4d3f9e`.
+- Isolated candidate tree `9317fc431c84a4133ada369fdfd1afa6ba398451`; 599 tracked blobs; 26 changed paths relative to approved source, 573 protected unchanged; 24 modified and 2 added. Actual patch parent is the qualification trigger, not today's notes-only HEAD.
+- Reviewed patch archive [15776116438](https://github.com/vibtoolshq/Gitra/actions/runs/47207638631/artifacts/15776116438), 163140 bytes; SHA-256 `22a7f60407c2a010979e7d73b266ee879d470cc9d55925a2fe66320071ab7cb8`.
+- `patch.diff` SHA-256 `758335e6b31538e4496b3a8c3d8c894c92696b0c082a185eb86b3e3d68607701`; `candidate-index.txt` SHA-256 `968de6722fc4bbc07cf2c24271af1a9745db90e43a81221eaeb1430c8af2c727`.
+- Evidence archive (12 original CI ZIPs) [Drive copy](https://drive.google.com/file/d/1_0Td-2hhab_83eN6sI1OQZ1IBI5NwR8V/view), SHA-256 `3f57658c224092052e34448e651dfcee38ec1ac3767dab00a522fc43534c9069`. All 12 nested archive SHA-256 values rechecked against manifest, ZIP CRC valid; independently reconstructed the candidate Git tree from all 599 index entries during this planning pass. Six manifest files and 24 exported blobs rechecked directly. Prior note 18 documents independent reconstruction of the two omitted hidden workflow blobs.
+- Handoff: [verified Drive record](https://docs.google.com/document/d/1qs_JgZCQ5hdf0WJQ070G1T997XmCLKgs/edit).
+
+## 3. Immutable reconstruction protocol
+
+On hosted runner only: checkout exact trigger commit; verify its tree and artifact digest; apply the binary full-index patch to the index; compare `git write-tree` with the candidate tree. Compare every indexed blob, mode and path; verify protected parity, patch/checksum and exact dependency declarations. Never reconstruct from loose snippets or blindly apply the old patch to the current branch: the three newer notes and this planning set would be overwritten. Keep old candidate immutable. Explicitly layer current documentation onto a new derived candidate as a separately recorded delta; preserve all note 18 terminal evidence. A new tree requires its own evidence, not inheritance of fresh test status.
+
+```bash
+git rev-parse HEAD
+git rev-parse HEAD^{tree}
+git ls-files -s
+git apply --check --index "$EVIDENCE/patch.diff"
+git apply --index "$EVIDENCE/patch.diff"
+test "$(git write-tree)" = 9317fc431c84a4133ada369fdfd1afa6ba398451
+```
+
+The commands above are future hosted reconstruction commands, not executed project builds in this documentation pass. They assume the exact trigger HEAD and validated artifact; no force update. Use `AGENTS.md` invariants, canonical helpers, typed DO outcomes, limiter and transactional boundaries.
+
+## 4. Navigation and status
+
+- [20-FINAL-TWO-STEP-FORENSIC-REPORT.md](20-FINAL-TWO-STEP-FORENSIC-REPORT.md)
+- [21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md](21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md)
+- [22-FINAL-TWO-STEP-EXECUTION-LOG.md](22-FINAL-TWO-STEP-EXECUTION-LOG.md)
+- [23-FINAL-TWO-STEP-ERROR-HANDLING.md](23-FINAL-TWO-STEP-ERROR-HANDLING.md)
+- [24-FINAL-TWO-STEP-ACTUAL-STATUS.md](24-FINAL-TWO-STEP-ACTUAL-STATUS.md)
+- [25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md](25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md)
+
+Historical P01–P04 accepted (P03 residual tooling still open); P05–P08 are remaining gates, not separate new implementation phases. Final two-step execution: 0/2 accepted; previous prepared candidate has useful partial evidence, not zero progress. Production NO-GO. No final accepted baseline can be frozen until all mandatory gates satisfy Step 02.

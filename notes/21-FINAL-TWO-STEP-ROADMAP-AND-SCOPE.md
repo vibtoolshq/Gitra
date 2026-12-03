@@ -1,0 +1,158 @@
+# Gitra — final two-step roadmap and exact Scope Lock
+
+> Planning and evidence only. This is the existing GITRA-FINAL-PRODUCTION-01, reorganized into exactly two final steps. No executable change, CI execution, release, external resource authorization, or production acceptance is conveyed by this document.
+
+## 1. Execution model
+
+The user's requested Phase-01/Phase-02 are aliases for Step 01/02 of the SAME FINAL-PRODUCTION-01, not new roadmap phases. P05–P08 map to these steps; P01–P04 historical acceptance preserved. Exactly two implementation/acceptance stages, no micro-phases, no repeated full discovery, no separate per-defect approval. Current planning parent in note 19; starting application bytes are exact tested candidate `9317fc431c84a4133ada369fdfd1afa6ba398451`. Current branch holds only workflow/notes, not candidate.
+
+## 2. Step 01 — consolidated remediation and candidate preparation
+
+Status: NOT STARTED under new two-step sequence. Existing 517-PASS candidate is recovered, not rewritten.
+
+1. Verify freeze and reconstruct prior candidate exactly; layer documentation delta separately; freeze original patch and baseline manifests.
+2. Before any new hosted job, validate workflow YAML, expression quoting, unique step names, every run block <= 21000 characters, script syntax, shell syntax and exact immutable artifact refs. Preserve automatic push on existing QA branch. No secret-bearing job logs. One targeted hosted preparation workflow, no unnecessary full matrix.
+3. Reproduce FINAL-R02 with diagnostic harness, keep production-built Worker; run disjoint controls, capture safe ref/OID/state and status, classify exact failing owner. Validate every assertion, including expected denial reason; negative command must not pass on arbitrary process failure. Browser and queue lanes should produce independent results even if a Git check fails. Keep overall failure fail-closed.
+4. Retain all 26 candidate paths from run 47207638631 except evidence-only note reconciliation. Keep 517 normal assertions, no feature or UI changes. Only modify remediation code further if tests identify a real regression. If causal Git source fix lies within conditional amendment below, fix minimal proven owner with focused red/green; if outside it, no edit until one explicit exact amendment.
+5. Resolve QA-F03 in isolated scratch. Preserve Hono 4.13.16, Zod 4.6.6, Vite 8.1.6, Vitest 4.1.12 and other accepted direct pins unless evidence-backed approved graph requires otherwise. Verify exact before/after graph, peer integrity, lock integrity and fresh full/runtime audit. Do not publish an unsafe candidate. No risk acceptance by agent.
+6. Recover original pack/idx from owner-authorized source, independently verify SHA-256 and exact path; keep binaries out of Git. Validate fixture reader, standalone and Worker byte equality/budget. Missing provenance stays blocked. Add negative and positive fixture cases without fake evidence.
+7. Address F10 distributed counter and F05 external policy only within proven existing design; check same-isolate race, expiry/restart, forwarded-origin and credentialed storage negatives. If stronger architecture or provider trust requires new resources/schema, record exact design and approval boundary; no invented global atomicity.
+8. Complete every feasible scoped fix in ONE candidate, including deployment failure sequencing and regression tests. Run focused tests, syntax/static checks, preserve baseline test assertions, artifact checksums, protected parity. Prepare immutable final candidate, export patch/index and all changed blobs including hidden files without secrets. Record pending external gates distinctly. Do not publish application code before Step 02 acceptance.
+
+### Step 01 exact existing 38-path maximum
+
+The earlier approval already covers these paths only, subject to conditions in note 18. This is not permission to edit every listed file; retained fixes need no redundant modifications. Original historical notes 16/17 remain formatting-only with semantic parity. Package-lock is conditional on verified graph, source schema remains protected.
+
+- `package.json`
+- `package-lock.json`
+- `vite.config.ts`
+- `vitest.config.ts`
+- `test/pack-indexer-fixture.worker.test.ts`
+- `test/scripts/validate-fixture-indexer.ts`
+- `src/shared/storage/accounts.ts`
+- `src/worker/storage/client.ts`
+- `src/worker/routes/adminStorage.ts`
+- `test/storage-accounts.test.ts`
+- `test/admin-storage.worker.test.ts`
+- `src/client/server/error.ts`
+- `src/worker/index.ts`
+- `src/worker/common/logger.ts`
+- `test/error-handling.test.ts`
+- `test/error-boundary.worker.test.ts`
+- `test/logger.test.ts`
+- `src/worker/auth/origin.ts`
+- `src/worker/auth/rateLimit.ts`
+- `test/admin-auth.test.ts`
+- `test/admin-csrf.worker.test.ts`
+- `test/auth-production-setup.worker.test.ts`
+- `scripts/cf-auto-deploy.mjs`
+- `scripts/cf-auto-deploy-lib.mjs`
+- `test/cf-auto-deploy.node-test.ts`
+- `.github/workflows/deploy-cloudflare.yml`
+- `docs/CLOUDFLARE_DEPLOY.md`
+- `README.md`
+- `.dev.vars.example`
+- `.github/workflows/baseline-qa-01.yml`
+- `test/scripts/final-production-acceptance.mjs`
+- `notes/18-FINAL-PRODUCTION-01.md`
+- `notes/10-PRODUCTION-PHASE-ROADMAP.md`
+- `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`
+- `notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md`
+- `notes/13-PRODUCTION-ACTUAL-STATUS.md`
+- `notes/16-P03-DEPENDENCY-REMEDIATION.md`
+- `notes/17-P04-ERROR-SECURITY-QUALIFICATION.md`
+
+### Proposed conditional Git RCA scope amendment — 16 exact existing paths
+
+These paths are currently READ-ONLY under the previous 38-path approval. To avoid repeated approvals, request one explicit conditional authorization in the Step 01 command, limited to the minimal causal subset proven by red/green evidence. Listing does not assert any of them is defective. All other engine files stay protected; no schema/migrations, new bindings, new auth authority or unrelated Git refactor.
+
+- `src/worker/routes/git.ts`
+- `src/worker/git/core/protocol.ts`
+- `src/worker/git/receive/streamReceivePack.ts`
+- `src/worker/git/receive/pipeline.ts`
+- `src/worker/git/receive/request.ts`
+- `src/worker/git/receive/response.ts`
+- `src/worker/git/receive/support.ts`
+- `src/worker/do/repo/repoDO.ts`
+- `src/worker/do/repo/catalog/leases.ts`
+- `src/worker/do/repo/catalog/receive.ts`
+- `src/worker/do/repo/refs.ts`
+- `src/worker/auth/gitAuth.ts`
+- `src/worker/repositories/routeCache.ts`
+- `test/info-refs.worker.test.ts`
+- `test/receive-adv.worker.test.ts`
+- `test/streaming-receive.worker.test.ts`
+
+The evidence currently identifies the harness as the first writable owner, not the Git engine. Prefer only `test/scripts/final-production-acceptance.mjs` and `.github/workflows/baseline-qa-01.yml` if harness-only RCA. Conditional engine paths are NOT authorized by this planning request; approval block below explicitly asks for bounded evidence-conditioned permission. No edit if hypothesis disproved. Read other source/tests freely, do not widen writes. Queue runtime evidence should use existing harness and existing tests first; actual new queue defect outside this list requires exact amendment, not speculative broad write.
+
+### Additional notes-only scope for both steps
+
+- `notes/19-FINAL-TWO-STEP-BASELINE.md`
+- `notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+
+Step 01 may append exact records to notes 19–25, existing 38-path notes and format only named files; no unlisted doc changes. Step 01 executable maximum after explicit proposed amendment is existing 38 + 16 conditional paths + 7 new planning notes = 61 distinct paths; only a necessary subset may differ. If additional paths not approved, maximum 45 distinct paths (38 existing + 7 notes). No wildcard permission. This planning commit itself is limited to seven new notes plus note 18 navigation append.
+
+### Step 01 exit gate
+
+Exact causal outcome for FINAL-R02, focused red/green or harness correction, no unexplained regression, preserved 517 assertions, immutable candidate provenance, dependency decision and fixture input disposition, all feasible in-scope implementation complete. A failed/missing prerequisite must not erase successful work. If an unresolved mandatory defect remains, Step 01 is partial/blocked and cannot be claimed accepted. No external stage mutation under this step without separate explicit authorization. No new phase.
+
+## 3. Step 02 — final production qualification and closeout
+
+Status: NOT STARTED. One final qualification of the immutable Step 01 candidate, not a second implementation wave. If Step 02 discovers a defect, return to the existing Step 01 scope; never weaken gates or silently change tested tree. Do not blindly retry.
+
+- Exact locked install, peer/dependency integrity and audit; format/typecheck; Free/Paid builds; all four dry-run variants.
+- 517 existing normal assertions plus explicit new count; zero failed or unapproved skipped mandatory cases. Required original fixture loaded/stats/index byte equality/subrequests < 5000. No synthetic substitution.
+- Built Worker, actual local Free/Paid x queue/inline. Real CLI clone/fetch/repeated push, stale-negative, concurrent non-fast-forward and lease contention with expected result/recovery; branch/tag CRUD; repo CRUD/web commit; read-only PAT denial, revoked PAT, RBAC, initial admin/setup locked, CSRF, demo denied. Separate runtime categories, safe diagnostics, no false pass on generic nonzero.
+- Real queued task processing versus inline behavior with state-transition proof, failure/retry/idempotence, not just binding presence. Existing `src/worker/tasks/dispatch.ts` and `queue.ts` remain read-only unless exact future amendment.
+- Real browser at 1440x900 and 390x844, authenticated interaction, keyboard/focus, labels/accessibility, console/page errors, layout without UI redesign; no screenshots/secrets from live user data.
+- Authorized disposable Cloudflare staging: actual Free/Paid tier applicability, D1/KV/R2/DO/queue integration, scoped test S3/R2 endpoint, TLS/egress and credential rotation, cross-isolate rate-limit evidence, failed build/migration/deploy interruption, rollback + data restore and cleanup. No production resource. Record backup/restore scope and verified recovered state. Staging account/prefix/IDs/domain/plan/budget/secret-store/backup/cleanup approval absent; require owner to explicitly supply/authorize before mutation.
+- Independently verify exact candidate tree, patch/blob/index/archive SHA-256, every gate and protected path parity. Retain test evidence, independent review of existing PR #1, production environment actual required reviewers. Do not equate YAML environment name to protected approval.
+- If and only if all mandatory gates pass, non-force expected-SHA publication to existing QA branch of exact qualified tree. If evidence docs updated after testing, retain original tested tree identity, document docs-only descendant, verify formatting and executable blob parity before publication. Freeze accepted baseline and sync Drive handoff/root records if supported.
+- GO/NO-GO separate from merge/release/deploy permission. No main merge, release or production deployment.
+
+### Step 02 exact write scope
+
+No application, dependency, test, workflow, schema, config, public asset, UI or external production mutation during acceptance of frozen candidate. Qualification orchestration must already be prepared in Step 01. Only append evidence and freeze in the following exact paths after acceptance; historical notes preserved. If an executable change is necessary, return to Step 01; no untested candidate publication.
+
+- `notes/19-FINAL-TWO-STEP-BASELINE.md`
+- `notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/18-FINAL-PRODUCTION-01.md`
+- `notes/10-PRODUCTION-PHASE-ROADMAP.md`
+- `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`
+- `notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md`
+- `notes/13-PRODUCTION-ACTUAL-STATUS.md`
+
+### Step 02 exit gate
+
+All mandatory acceptance gates PASS; no unresolved security-risk disposition, missing fixture, unverified external recovery, missing independent review or unexplained runtime failure. If any condition remains, NO-GO, preserve exact tested candidate and evidence. No publication of an unqualified application candidate.
+
+## 4. Approval command for Step 01 (proposal; not executed)
+
+```text
+APPROVED — GITRA-FINAL-PRODUCTION-01 / FINAL TWO-STEP EXECUTION — STEP 01 ONLY
+
+Use canonical vibtoolshq/Gitra, existing qa/baseline-qa-01 and draft PR #1.
+Verify HEAD/tree of the documentation-only freeze introducing notes/19–25 against note 19 parent; no guessed SHA.
+Recover exact tested candidate tree 9317fc431c84a4133ada369fdfd1afa6ba398451 from CI 47207638631, artifact 15776116438, verified SHA-256.
+Follow notes/19–25, note 18 and AGENTS.md.
+Authorize existing 38-path Scope Lock and exact 7 planning-note paths.
+Authorize the 16 named conditional Git RCA paths in note 21 ONLY for the smallest proven causal subset; otherwise read-only.
+Execute STEP 01 as one consolidated implementation; no new phase/branch/PR, no separate approval for in-scope fixes.
+First reproduce second-push failure with safe evidence; preserve all 517 normal regression assertions, previous candidate fixes, features, API, architecture, UI and schemas.
+Qualify QA-F03 exact graph and original fixture if available; no unsafe upgrade, fake fixture, security waiver or external resource mutation.
+Complete focused hosted validation and immutable candidate export; preserve all evidence even if blocked.
+Do not start STEP 02 without its acceptance authorization; no full CI loop, main merge, release, production deployment, force push or personal PC/RDP build.
+Production remains NO-GO until all mandatory gates pass.
+```
+
+Note: the Step 01 approval authorizes no staging account/resources and no unlisted architecture change. The Step 02 acceptance authorization is the single planned final gate, not a repeated approval for Step 01 in-scope fixes. Two steps are a work organization decision, not a guarantee that absent inputs or unproven defects will be resolved.

@@ -1,0 +1,52 @@
+# Gitra — final production forensic findings
+
+> Planning and evidence only. This is the existing GITRA-FINAL-PRODUCTION-01, reorganized into exactly two final steps. No executable change, CI execution, release, external resource authorization, or production acceptance is conveyed by this document.
+
+## 1. Evidence grades and source boundary
+
+Current branch and isolated candidate are distinct (note 19). This is a targeted forensic reconciliation of existing source, authoritative note 18, CI 47207638631, candidate patch/index, archived JSON/TAP evidence and dependency lock graph, not a claim of a new exhaustive line-by-line codebase audit. Earlier full inventory and historical F/S findings remain in notes 09, 15–18. Do not reopen accepted work without regression evidence.
+
+- REPRODUCED: execution observed, causal result only when demonstrated.
+- CANDIDATE GREEN: isolated patch regression passed, publication blocked.
+- OPEN: reproducible failure, exact cause not established.
+- QUALIFICATION GAP: source concern or missing external proof, not demonstrated exploit.
+- BLOCKED: input or authorization absent.
+
+## 2. Findings register
+
+- FINAL-F01 / CF-02, P0: false-PASS fixture gate reproduced in discovery 47200948328. Candidate `test/pack-indexer-fixture.worker.test.ts:118–126` explicit skip only when optional; mandatory run failed with FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED. Candidate gate behavior GREEN; original 42 MiB pack/idx unavailable, CF-02 BLOCKED. No substitute.
+- FINAL-F02, P1: unrestricted Vite host. Candidate `vite.config.ts:19–24`, `package.json` dev script loopback default and explicit opt-in; real Host check loopback 200/untrusted 403 PASS. Keep preview compatibility and approved host positive control.
+- FINAL-F03, P0: remote mutation before production bundle verification. Candidate `scripts/cf-auto-deploy.mjs:411–432,504+`, `scripts/cf-auto-deploy-lib.mjs`, direct deploy scripts, workflow concurrency/environment; mock ordering and four dry-runs PASS. Real protected reviewers, external build/migration/deploy interruption, rollback/restore not established. Do not call Worker rollback data restoration.
+- FINAL-F04, P1: test-only unrestricted fixture reader. Candidate `vitest.config.ts:46–78`, fixture and standalone Node validator confined to exact pair, SHA-256 and size; path rejection test GREEN. Real fixture still blocked.
+- FINAL-F05, P0 qualification gap: production credential-bearing storage HTTPS, initial literal SSRF and redirect. Candidate `src/worker/storage/client.ts:249,718–754` and `src/worker/routes/adminStorage.ts`; mocked HTTP credential rejection GREEN. Public HTTP/local compatibility preserved by intention; verify it. DNS/egress and real external endpoint not proven.
+- FINAL-F06, P1: reserved structured logging fields, untrusted credential fields and serialization failures. Candidate `src/worker/common/logger.ts:31–115`, `test/logger.test.ts` two red/green tests PASS. No proof of universal redaction; add exact Git diagnostic policy without exposing raw credentials or lease tokens.
+- FINAL-F07, P1: WHATWG mapped IPv4 canonicalization. Candidate `src/shared/storage/accounts.ts:108–118`; red/green endpoint tests PASS. No actual external SSRF request.
+- FINAL-F08, P1: arbitrary "not found" error matched generic 404 and exposed internal text. Candidate `src/client/server/error.ts:57–63`; helper and Worker JSON/HTML synthetic marker negative GREEN. Preserve typed 4xx, canonical Git misses and debug behavior.
+- FINAL-F09, P1: unbounded response body consumption. Candidate `src/worker/storage/client.ts:188–216,428`; 8 MiB list XML, 64 KiB error bounds, cancellation tests GREEN. Preserve streamed file downloads, pagination and existing 25 MiB uploads.
+- FINAL-F10, P0 qualification gap: production forwarded-origin trust restricted in candidate `src/worker/auth/origin.ts:58,138`; unit and actual local runtime forged-origin denial PASS. Global distributed auth rate limiter is not atomic: `src/worker/auth/rateLimit.ts:39–54,211–237` synchronous isolate-local increment then KV get/merge/put. No demonstrated bypass or global guarantee. If a strongly consistent design is necessary, new schema/bindings are not authorized; record evidence and require explicit bounded architecture approval. Do not fake global correctness with local tests.
+- FINAL-R01, P0: original inline ESM top-level return replaced by standalone syntax-checked `test/scripts/final-production-acceptance.mjs`. Four actual production-built variants reached Git operations. Two initial workflow definition failures (oversized shell block and duplicate YAML tail) repaired, zero jobs ran in those attempts. Current harness has incomplete diagnostic/continuation coverage; see FINAL-R02.
+- FINAL-R02, P0, NEW reproduced acceptance failure: second Git push configured with `protocol.version=0` exited 1 in all four Free/Paid x queue/inline variants. Each achieved 19 preceding controls; first push and legacy clone passed. No stderr class, HTTP/report-status or ref snapshot was exported. `git()` at candidate lines 57–64 records only exit/signal and throws through record; lines 342–361 show sequence. This is NOT proof of a v0-specific server defect. Git pushes use receive-pack; client option alone does not identify the cause. Test stale refs, post-push visibility, thin-pack connectivity, receive lease/cleanup, authentication/transport, harness assumptions and report-status as hypotheses, not confirmed bugs. Diagnose in Step 01; no speculative engine patch.
+- QA-F03, P0 release gate: 12 affected full-graph package rows (8 high, 4 moderate), runtime-only 0; npm ls exit 0. Exact investigated direct graph resolved but still 12 rows (audit exit 1) and prerelease edges. Preserve manifest dependency declarations and lock until secure graph is proven or explicit independent risk disposition. No risk waiver presently.
+- P06 remaining coverage: fetch, concurrent push, branch/tag create/delete, repository/web commit CRUD, PAT revocation, browser desktop/mobile interaction and accessibility, actual queue execution were not reached or not independently proven. These are acceptance gaps, not additional confirmed bugs.
+- P07/P08: external staging account/resource authorization, distributed/auth/storage and backup/restore evidence absent; final publish prohibited. All remediation candidate changes remain isolated.
+
+## 3. Git failure source trace and concrete hypotheses
+
+Read-only live source inspected at frozen parent:
+- `src/worker/routes/git.ts:221–281,479–550` authenticates receive-pack route, delegates to `handleStreamingReceivePackPOST`; post-state-change callback touches D1 updatedAt and purges refs/branch cache.
+- `src/worker/git/receive/streamReceivePack.ts:264–374` begins lease, returns 503 on active lease, handles abort and pipeline.
+- `src/worker/git/receive/pipeline.ts:43–147,310–390` cleanup/retry, staged pack and finalize; tagged lease_mismatch path.
+- `src/worker/do/repo/repoDO.ts:189–212` begin/abort/finalize delegation.
+- `src/worker/do/repo/catalog/leases.ts:33–72` reads lease, puts lease, snapshots refs/pack catalog, token-matched abort.
+- `src/worker/do/repo/catalog/receive.ts:53–182` transactional finalize and lease validation.
+- Existing `test/streaming-receive.worker.test.ts:145,370,412,567,630,656` covers create push/fetch, stale old OID cleanup, thin pack bases, abort, lease busy and invalid refs. These passed within normal suites but do not replace actual CLI evidence.
+
+First reproduce on exact candidate. Record git version, mode, local HEAD/parent, advertised remote refs before and after first push and before second push, exit/signal, bounded normalized stderr classification, safe request correlation and receive result category. Assert first push actually changed remote ref and second clone parent equals that OID. Compare v2/v2, v2/v0 and v0/v0 on isolated repos, no silent sleeps/retries or forced push. Diagnose fresh clone versus stale ref separately; if stale negative expected, assert rejection and correct state. Use exact minimal source patch only if causal red/green evidence proves owner. Never bypass lease, authentication, connectivity or transaction.
+
+## 4. Dependency rows and decision
+
+Affected locked rows: @cloudflare/vite-plugin, @cloudflare/vitest-pool-workers, @esbuild-kit/core-utils, @esbuild-kit/esm-loader, drizzle-kit, esbuild, miniflare, sharp, undici, wrangler, ws, zod. Source: dependency ZIP 15776121358, full audit and investigated audit, same candidate. Investigated direct versions 1.72.0 / 0.23.0 / 4.171.0 / 0.31.11. Nested examples: Wrangler 4.170.0 and 4.124.0, Miniflare 5.20260815.0-alpha and 5.20261129.0-beta, ws 8.21.0 and 8.22.0, Zod 4.4.3, esbuild 0.18.20 and 0.27.3. Fresh security metadata may change; no speculative new pins authorized. Read exact audit JSON advisory/range/path and npm view integrity, distinguish transitive effect from advisory, validate peer closure in scratch. No npm audit fix --force, arbitrary override, downgrade or lock-only "PASS" claim. See note 25 for artifact references.
+
+## 5. Decision
+
+The only new verified runtime failure is FINAL-R02; exact code fix cannot responsibly be locked before causality is known. Note 21 gives a bounded conditional path proposal to avoid serial approvals. All other identified in-scope candidate fixes are preserved; only missing or failing gates remain. No application changes in this planning pass.

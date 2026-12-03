@@ -251,3 +251,7 @@ Run: https://github.com/vibtoolshq/Gitra/actions/runs/47207638631
 | runtime-paid-inline  | 15776535942 | 100832d8701113d964b42881817dcdb06f3ff90bfc6a1d6e6a84e0ee36410a50 |
 
 All 12 ZIP digests and CRC independently verified. No production acceptance or candidate publication. Preserve the exact artifact and review evidence; the next continuation must start with this already-tested candidate, not a fresh discovery or blind full rerun. Only genuinely new out-of-scope engine/architecture changes require bounded approval after evidence. Original fixture and external staging inputs remain mandatory. Production NO-GO.
+
+## 10. Two-step continuation navigation — 2026-12-03 UTC
+
+The user requested a documentation-first consolidation into exactly two final execution steps within this same FINAL-PRODUCTION-01. See [baseline and index](19-FINAL-TWO-STEP-BASELINE.md), [forensic findings](20-FINAL-TWO-STEP-FORENSIC-REPORT.md), [roadmap and exact proposed scope](21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md), [execution ledger](22-FINAL-TWO-STEP-EXECUTION-LOG.md), [error handling](23-FINAL-TWO-STEP-ERROR-HANDLING.md), [actual status](24-FINAL-TWO-STEP-ACTUAL-STATUS.md) and [exact patch proof](25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md). Section 9 remains authoritative historical terminal evidence. No source or workflow change in this documentation commit; new conditional engine paths require explicit approval; no staging authorization or production GO. Current planning parent HEAD/tree recorded in note 19; verify its notes-only descendant before Step 01.
