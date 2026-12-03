@@ -1,4 +1,4 @@
-name: GITRA-FINAL-PRODUCTION-01
+name: GITRA-FINAL-PRODUCTION-01 Step 01
 
 on:
   push:
@@ -9,23 +9,22 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CI: "true"
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
-  prepare:
+  step01:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    outputs:
-      tree: ${{ steps.patch.outputs.tree }}
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "22.22.0"
       - name: Bootstrap exact isolated npm resolver
@@ -53,408 +52,121 @@ jobs:
           test "$(npm --version)" = 11.12.1
           echo "FINAL_NPM_VERSION $(npm --version)"
           echo "$dir/bin" >> "$GITHUB_PATH"
-      - name: Initialize bounded patch payload
+      - name: Recover exact previously tested candidate
+        env:
+          ARTIFACT_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/final"
-          : > "$RUNNER_TEMP/final/payload.json"
-      - name: Load immutable patch payload 1 of 5
-        shell: bash
-        run: |
-          printf '%s' '{"edits":[{"path":"vite.config.ts","from":"    host: \"0.0.0.0\",\n    port: 3000,\n    allowedHosts: true,","to":"    // Preview operators must explicitly opt in to network binding and trusted hosts.\n    host: process.env.GITRA_DEV_HOST || \"127.0.0.1\",\n    port: 3000,\n    allowedHosts: (process.env.GITRA_DEV_ALLOWED_HOSTS || \"\").split(\",\").map((host) => host.trim()).filter(Boolean),"},{"path":"package.json","from":"\"dev\": \"vite dev --host 0.0.0.0 --port 3000\"","to":"\"dev\": \"vite dev --port 3000\""},{"path":"package.json","from":"\"deploy\": \"npm run db:migrate && npm run build && wrangler deploy\"","to":"\"deploy\": \"npm run build && npm run db:migrate && wrangler deploy\""},{"path":"package.json","from":"\"deploy:paid\": \"wrangler d1 migrations apply DB --remote --config wrangler.paid.jsonc && npm run build:paid && wrangler deploy\"","to":"\"deploy:paid\": \"npm run build:paid && wrangler d1 migrations apply DB --remote --config wrangler.paid.jsonc && wrangler deploy\""},{"path":"vitest.config.ts","from":"import { readFileSync, existsSync } from \"node:fs\";","to":"import { readFileSync, lstatSync, realpathSync } from \"node:fs\";\nimport { createHash } from \"node:crypto\";"},{"path":"vitest.config.ts","from":"            const url = new URL(request.url);\n            const filePath = decodeURIComponent(url.pathname.slice(1));\n            const resolved = path.resolve(import.meta.dirname, filePath);\n            if (!existsSync(resolved)) {\n              return new Response(\"not found\", { status: 404 });\n            }\n            const data = readFileSync(resolved);\n            return new Response(data, {\n              headers: { \"Content-Length\": String(data.byteLength) },\n            });","to":"            // Never grant the Worker arbitrary access to the host filesystem.\n            const root = path.resolve(import.meta.dirname, \"uncommitted-fixture\");\n            const stem = \"pack-395a180893e59dad8ef9d7fa135ecd8b1b399bb1\";\n            let name: string;\n            try {\n              name = decodeURIComponent(new URL(request.url).pathname.slice(1));\n            } catch {\n              return new Response(\"invalid fixture path\", { status: 400 });\n            }\n            const pack = name === \"uncommitted-fixture/\" + stem + \".pack\";\n            const idx = name === \"uncommitted-fixture/\" + stem + \".idx\";\n            if (!pack && !idx) return new Response(\"forbidden fixture path\", { status: 403 });\n            const resolved = path.join(root, stem + (pack ? \".pack\" : \".idx\"));\n            try {\n              if (realpathSync(root) !== root || lstatSync(root).isSymbolicLink()) {\n                return new Response(\"invalid fixture directory\", { status: 403 });\n              }\n              const stat = lstatSync(resolved);\n              if (!stat.isFile() || stat.isSymbolicLink() || realpathSync(resolved) !== resolved) {\n                return new Response(\"invalid fixture file\", { status: 403 });\n              }\n              if (stat.size > (pack ? 64 : 16) * 1024 * 1024) {\n                return new Response(\"fixture exceeds size bound\", { status: 413 });\n              }\n              const expected = process.env[pack ? \"PACK_INDEXER_PACK_SHA256\" : \"PACK_INDEXER_IDX_SHA256\"];\n              const data = readFileSync(resolved);\n              if (!expected || !/^[a-f0-9]{64}$/i.test(expected) || createHash(\"sha256\").update(data).digest(\"hex\") !== expected.toLowerCase()) {\n                return new Response(\"fixture provenance mismatch\", { status: 422 });\n              }\n              return new Response(data, { headers: { \"Content-Length\": String(data.byteLength) } });\n            } catch {\n              return new Response(\"fixture unavailable\", { status: 404 });\n            }"},{"path":"test/pack-indexer-fixture.worker.test.ts","from":" * uncommitted-fixture/ when present. Skipped when the fixture is not available.","to":" * uncommitted-fixture/ when explicitly enabled. Required runs fail on missing or unverified files."},{"path":"test/pack-indexer-fixture.worker.test.ts","from":"  it(\"generates idx matching fixture byte-for-byte\", { timeout: 120_000 }, async () => {\n    if (fixtureEnv.PACK_INDEXER_FIXTURE !== \"1\") {\n      console.log(\"SKIP: set PACK_INDEXER_FIXTURE=1 to run the 42 MiB fixture validation\");\n      return;\n    }","to":"  it.skipIf(fixtureEnv.PACK_INDEXER_FIXTURE !== \"1\")(\"generates idx matching fixture byte-for-byte\", { timeout: 120_000 }, async () => {"},{"path":"test/pack-indexer-fixture.worker.test.ts","from":"    if (!fixturePack || !fixtureIdx) {\n      console.log(\"SKIP: fixture not found in uncommitted-fixture/\");\n      return;\n    }","to":"    if (!fixturePack || !fixtureIdx) {\n      throw new Error(\"FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED\");\n    }"},{"path":"src/shared/storage/accounts.ts","from":"    const octets = parseIpv4Octets(mapped);\n    if (octets) return isDisallowedIpv4(octets);","to":"    const octets = parseIpv4Octets(mapped);\n    if (octets) return isDisallowedIpv4(octets);\n    // WHATWG URL serializes mapped IPv4 addresses as two hexadecimal words.\n    const match = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(mapped);\n    if (match) {\n      const high = Number.parseInt(match[1]!, 16);\n      const low = Number.parseInt(match[2]!, 16);\n      return isDisallowedIpv4([high >>> 8, high & 255, low >>> 8, low & 255]);\n    }"},{"path":"src/client/server/error.ts","from":"  return /not found/i.test(getErrorMessage(error)) ? 404 : 500;","to":"  // Only canonical expected misses qualify; arbitrary infrastructure text is not a public 404.\n  return /^(ref|object|path) not found$/i.test(getErrorMessage(error)) ? 404 : 500;"},{"path":"src/worker/storage/client.ts","from":"async function readResponseTextSafe(res: Response): Promise<string> {\n  try {\n    return await res.text();\n  } catch {\n    return \"\";\n  }\n}","to":"// ListObjectsV2 has a finite key/page contract; downloads remain streaming.\nconst MAX_LIST_XML_BYTES = 8 * 1024 * 1024;\nconst MAX_ERROR_XML_BYTES = 64 * 1024;\n\nasync function readResponseTextSafe(res: Response, maxBytes: number): Promise<string> {\n  if (!res.body) return \"\";\n  const reader = res.body.getReader();\n  const decoder = new TextDecoder();\n  let total = 0;\n  const chunks: string[] = [];\n  try {\n    while (true) {\n      const { done, value } = await reader.read();\n      if (done) break;\n      total += value.byteLength;\n      if (total > maxBytes) {\n        await reader.cancel().catch(() => undefined);\n        return \"\";\n      }\n      chunks.push(decoder.decode(value, { stream: true }));\n    }\n    chunks.push(decoder.decode());\n    return chunks.join(\"\");\n  } catch {\n    await reader.cancel().catch(() => undefined);\n    return \"\";\n  } finally {\n    reader.releaseLock();\n  }\n}"},{"path":"src/worker/storage/client.ts","from":"  const body = await readResponseTextSafe(res);","to":"  const body = await readResponseTextSafe(res, MAX_ERROR_XML_BYTES);"},{"path":"src/worker/storage/client.ts","from":"  const xml = await readResponseTextSafe(fetched.response);","to":"  const xml = await readResponseTextSafe(fetched.response, MAX_LIST_XML_BYTES);"},{"path":"src/worker/storage/client.ts","from":"import type { CacheContext } from \"@/worker/cache\";","to":"import type { CacheContext } from \"@/worker/cache\";\nimport { isProductionRuntime } from \"@/worker/auth/adminAuth\";"},{"path":"src/worker/storage/client.ts","from":"  const endpointCheck = validateStorageEndpointUrl(target.endpointUrl);","to":"  const endpointCheck = validateStorageEndpointUrl(target.endpointUrl, {\n    allowHttp: !target.credentials || !isProductionRuntime(ctx.env),\n  });"},{"path":"src/worker/storage/client.ts","from":"  options?: { expiresInSec?: number; filename?: string }","to":"  options?: { expiresInSec?: number; filename?: string; requireHttps?: boolean }"},{"path":"src/worker/storage/client.ts","from":"  const expiresInSec = Math.max(60, Math.min(3600, Math.floor(options?.expiresInSec ?? 300)));","to":"  const endpoint = validateStorageEndpointUrl(target.endpointUrl, { allowHttp: !options?.requireHttps });\n  if (!endpoint.ok) {\n    return { ok: false, status: 400, errorCode: endpoint.code, message: endpoint.message };\n  }\n  const expiresInSec = Math.max(60, Math.min(3600, Math.floor(options?.expiresInSec ?? 300)));"},{"path":"src/worker/routes/adminStorage.ts","from":"import { sameOriginViolation } from \"@/worker/auth/origin\";","to":"import { sameOriginViolation } from \"@/worker/auth/origin\";\nimport { isProductionRuntime } from \"@/worker/auth/adminAuth\";"},{"path":"src/worker/routes/adminStorage.ts","from":"    const endpointCheck = validateStorageEndpointUrl(input.endpointUrl);","to":"    const endpointCheck = validateStorageEndpointUrl(input.endpointUrl, {\n      allowHttp: !isProductionRuntime(c.env) || (!input.ac' >> "$RUNNER_TEMP/final/payload.json"
-      - name: Load immutable patch payload 2 of 5
-        shell: bash
-        run: |
-          printf '%s' 'cessKeyId && !input.secretAccessKey && input.accessMode !== \"private\"),\n    });"},{"path":"src/worker/routes/adminStorage.ts","from":"    const endpointCheck = validateStorageEndpointUrl(nextEndpointRaw);","to":"    const endpointCheck = validateStorageEndpointUrl(nextEndpointRaw, {\n      allowHttp: !isProductionRuntime(c.env) || (nextAccessMode !== \"private\" && !input.accessKeyId && !input.secretAccessKey && (input.clearCredentials || !existing.accessKeyIdEnc)),\n    });"},{"path":"src/worker/routes/adminStorage.ts","from":"    const endpointCheck = validateStorageEndpointUrl(endpointRaw);","to":"    const endpointCheck = validateStorageEndpointUrl(endpointRaw, {\n      allowHttp: !isProductionRuntime(c.env) || (accessMode !== \"private\" && !input.accessKeyId && !input.secretAccessKey && !savedRow?.accessKeyIdEnc),\n    });"},{"path":"src/worker/routes/adminStorage.ts","from":"      const link = await createStorageDownloadUrl(resolved.target, keyCheck.value, { filename });","to":"      const link = await createStorageDownloadUrl(resolved.target, keyCheck.value, {\n        filename, requireHttps: isProductionRuntime(c.env),\n      });"},{"path":"src/worker/common/logger.ts","from":"function emit(\n","to":"// Bound diagnostic values without modifying the structured log context.\nconst RESERVED_FIELDS = new Set([\"level\", \"service\", \"repoId\", \"doId\", \"requestId\", \"msg\"]);\nconst CREDENTIAL_FIELD = /^(?:authorization|cookie|set-cookie|password|confirmPassword|secret|secretAccessKey|accessKeyId|sessionSecret|sessionToken|token|pat|apiKey|apiToken|credentials|clientSecret|refreshToken|accessToken)$/i;\nfunction redactText(value: string): string {\n  return value\n    .replace(/\\b(Bearer|Basic)\\s+[A-Za-z0-9+/=_\\-.]+/gi, \"$1 [REDACTED]\")\n    .replace(/\\b(?:goc_pat_|goc_stsec_)[A-Za-z0-9_-]+/g, \"[REDACTED]\")\n    .replace(/\\b(password|secretAccessKey|sessionSecret|apiToken|accessToken|refreshToken)\\s*[:=]\\s*(?:\"[^\"]*\"|'"'"'[^'"'"']*'"'"'|[^\\s,;]+)/gi, \"$1=[REDACTED]\")\n    .slice(0, 4096);\n}\n\nfunction safeDiagnostic(value: unknown, seen: WeakSet<object>, depth = 0): unknown {\n  if (typeof value === \"string\") return redactText(value);\n  if (typeof value === \"bigint\") return value.toString();\n  if (typeof value === \"function\" || typeof value === \"symbol\") return \"[unsupported]\";\n  if (value === null || typeof value !== \"object\") return value;\n  if (depth >= 5 || seen.has(value)) return \"[bounded]\";\n  seen.add(value);\n  if (value instanceof Error) return { name: redactText(value.name), message: redactText(value.message) };\n  if (Array.isArray(value)) return value.slice(0, 40).map((item) => safeDiagnostic(item, seen, depth + 1));\n  const result: Record<string, unknown> = Object.create(null);\n  for (const key of Object.keys(value).slice(0, 40)) {\n    try {\n      const descriptor = Object.getOwnPropertyDescriptor(value, key);\n      result[key] = CREDENTIAL_FIELD.test(key) ? \"[REDACTED]\" : descriptor && \"value\" in descriptor ? safeDiagnostic(descriptor.value, seen, depth + 1) : \"[accessor]\";\n    } catch {\n      result[key] = \"[unavailable]\";\n    }\n  }\n  return result;\n}\n\nfunction emit(\n"},{"path":"src/worker/common/logger.ts","from":"  entry.msg = msg;\n  if (extra) {\n    for (const [k, v] of Object.entries(extra)) entry[k] = v;\n  }\n  const line = JSON.stringify(entry);","to":"  entry.msg = redactText(msg);\n  if (extra) {\n    const seen = new WeakSet<object>();\n    try {\n      for (const key of Object.keys(extra).slice(0, 40)) {\n        if (RESERVED_FIELDS.has(key) || key === \"__proto__\" || key === \"constructor\" || key === \"prototype\") continue;\n        const descriptor = Object.getOwnPropertyDescriptor(extra, key);\n        entry[key] = CREDENTIAL_FIELD.test(key) ? \"[REDACTED]\" : descriptor && \"value\" in descriptor ? safeDiagnostic(descriptor.value, seen) : \"[accessor]\";\n      }\n    } catch {\n      entry.diagnostics = \"[unavailable]\";\n    }\n  }\n  const line = JSON.stringify(entry);"},{"path":"src/worker/auth/origin.ts","from":"import type { AppContext } from \"@/worker/routes/hono\";","to":"import type { AppContext } from \"@/worker/routes/hono\";\nimport { isProductionRuntime } from \"./adminAuth\";"},{"path":"src/worker/auth/origin.ts","from":"  referer?: string;\n};","to":"  referer?: string;\n  trustProxy?: boolean;\n};"},{"path":"src/worker/auth/origin.ts","from":"  if (originUrl.origin === parsedRequestUrl.origin) {\n    return true;\n  }","to":"  if (originUrl.origin === parsedRequestUrl.origin) {\n    return true;\n  }\n  // Production Worker requests carry their public URL; do not trust client-supplied proxy headers.\n  if (headers?.trustProxy === false) return false;"},{"path":"src/worker/auth/origin.ts","from":"    secFetchSite,\n    referer,\n  });","to":"    secFetchSite,\n    referer,\n    trustProxy: !isProductionRuntime(c.env),\n  });"},{"path":"scripts/cf-auto-deploy.mjs","from":"  resolveDeployConfig,\n} from","to":"  resolveDeployConfig,\n  runBuildBeforeMigration,\n} from"},{"path":"scripts/cf-auto-deploy.mjs","from":"  // Phase A: Idempotent Cloudflare Resource Discovery / Provisioning","to":"  // Preflight the exact tier/queue bundle shape with disposable local identifiers\n  // before any Cloudflare resource provisioning or schema mutation.\n  fs.mkdirSync(GENERATED_DIR, { recursive: true });\n  const preflightPath = path.join(GENERATED_DIR, \"preflight.generated.jsonc\");\n  const preflightConfig = buildGeneratedWranglerConfig({\n    templateConfig, deployConfig,\n    resources: {\n      d1Name: deployConfig.resourceNames.d1Name,\n      d1Id: \"00000000-0000-0000-0000-000000000000\",\n      kvId: \"00000000000000000000000000000000\",\n      r2Bucket: deployConfig.resourceNames.r2Bucket,\n      queueName: deployConfig.resourceNames.queueName,\n    },\n    configRelativeDir: \".wrangler\",\n  });\n  fs.writeFileSync(preflightPath, JSON.stringify(preflightConfig), \"utf8\");\n  try {\n    runCommand(\"npx\", [\"vite\", \"build\"], {\n      WRANGLER_CONFIG: \"./.wrangler/preflight.generated.jsonc\",\n      CLOUDFLARE_API_TOKEN: \"\", CLOUDFLARE_ACCOUNT_ID: \"\",\n    });\n  } finally {\n    fs.rmSync(preflightPath, { force: true });\n  }\n\n  // Idempotent Cloudflare resource discovery / provisioning"},{"path":"scripts/cf-auto-deploy.mjs","from":"  // Phase D: Apply D1 Migrations, Build Bundle, and Deploy Worker + Secrets Atomically\n  console.log(\"\\n→ Applying remote D1 migrations...\");\n  runCommand(\n    \"npx\",\n    [\n      \"wrangler\",\n      \"d1\",\n      \"migrations\",\n      \"apply\",\n      deployConfig.resourceNames.d1Name,\n      \"--remote\",\n      \"--config\",\n      \".wrangler/deploy.generated.jsonc\",\n    ],\n    cfChildEnv\n  );\n\n  console.log(\"\\n→ Building production Worker & client bundle...\");\n  runCommand(\"npx\", [\"vite\", \"build\"], cfChildEnv);","to":"  // Complete the real-resource bundle before applying remote migrations.\n  // A later deployment failure still requires the documented recovery procedure.\n  runBuildBeforeMigration({\n    build: () => {\n      console.log(\"\\n→ Building production Worker & client bundle...\");\n      runCommand(\"npx\", [\"vite\", \"build\"], cfChildEnv);\n    },\n    migrate: () => {\n      console.log(\"\\n→ Applying remote D1 migrations...\");\n      runCommand(\"npx\", [\"wrangler\", \"d1\", \"migrations\", \"apply\", deployConfig.resourceNames.d1Name, \"--remote\", \"--config\", \".wrangler/deploy.generated.jsonc\"], cfChildEnv);\n    },\n  });"},{"path":"scripts/cf-auto-deploy.mjs","from":"5. Would run remote D1 migrations, Vite production build, and atomic Wrangler deploy (--secrets-file)","to":"5. Would preflight the bundle before provisioning, build with resolved resources before remote D1 migrations, then deploy Worker and secrets (--secrets-file)"},{"path":"test/cf-auto-deploy.node-test.ts","from":"  resolveDeployConfig,\n} from","to":"  resolveDeployConfig,\n  runBuildBeforeMigration,\n} from"},{"path":".github/workflows/deploy-cloudflare.yml","from":"    runs-on: ubuntu-latest\n    permissions:","to":"    runs-on: ubuntu-latest\n    environment: production\n    concurrency:\n      group: gitra-production-deployment\n      cancel-in-progress: false\n    permissions:"},{"path":"test/scripts/validate-fixture-indexer.ts","from":"  const packData = new Uint8Array(fs.readFileSync(PACK_PATH));\n  const expectedIdx = new Uint8Array(fs.readFileSync(IDX_PATH));","to":"  // Require approved fixture bytes, including on the standalone Node path.\n  if (fs.realpathSync(FIXTURE_DIR) !== FIXTURE_DIR || fs.lstatSync(FIXTURE_DIR).isSymbolicLink()) {\n    throw new Error(\"Fixture directory is not confined\");\n  }\n  function readVerified(file: string, expected: string | undefined, maxBytes: number): Uint8Array {\n    const stat = fs.lstatSync(file);\n    if (!stat.isFile() || stat.isSymbolicLink() || fs.realpathSync(file) !== file || stat.size > maxBy' >> "$RUNNER_TEMP/final/payload.json"
-      - name: Load immutable patch payload 3 of 5
-        shell: bash
-        run: |
-          printf '%s' 'tes) {\n      throw new Error(\"Fixture path or size is invalid\");\n    }\n    const data = fs.readFileSync(file);\n    if (!expected || !/^[a-f0-9]{64}$/i.test(expected) || nodeCrypto.createHash(\"sha256\").update(data).digest(\"hex\") !== expected.toLowerCase()) {\n      throw new Error(\"Fixture SHA-256 provenance mismatch\");\n    }\n    return new Uint8Array(data);\n  }\n  const packData = readVerified(PACK_PATH, process.env.PACK_INDEXER_PACK_SHA256, 64 * 1024 * 1024);\n  const expectedIdx = readVerified(IDX_PATH, process.env.PACK_INDEXER_IDX_SHA256, 16 * 1024 * 1024);"}],"appends":{"test/pack-indexer-fixture.worker.test.ts":"\nit(\"rejects non-fixture service paths without reading them\", async () => {\n  for (const name of [\"package.json\", \"uncommitted-fixture/../package.json\", \"uncommitted-fixture/dummy.pack\"]) {\n    const res = await fixtureEnv.FIXTURE_READER.fetch(new Request(\"http://fixture/\" + encodeURIComponent(name)));\n    expect(res.status).toBe(403);\n  }\n});\n","test/storage-accounts.test.ts":"\nit(\"rejects canonical IPv4-mapped private endpoints while retaining public mapped endpoints\", () => {\n  for (const ip of [\"127.0.0.1\",\"10.0.0.1\",\"192.168.1.1\",\"172.16.0.1\",\"169.254.169.254\",\"100.100.100.200\",\"0.0.0.0\",\"7f00:1\",\"a00:1\",\"a9fe:a9fe\"]) {\n    expect(validateStorageEndpointUrl(\"https://[::ffff:\" + ip + \"]\").ok, \"FINAL_F07_MAPPED\").toBe(false);\n  }\n  expect(validateStorageEndpointUrl(\"https://[::ffff:8.8.8.8]\").ok).toBe(true);\n});\n","test/error-handling.test.ts":"\nit(\"does not expose arbitrary internal not-found errors as HTTP 404\", () => {\n  const error = new Error(\"Synthetic database credential record not found FINAL_F08\");\n  expect(resolveErrorStatus(error), \"FINAL_F08_STATUS\").toBe(500);\n  expect(resolvePublicErrorMessage(error, resolveErrorStatus(error), false)).toBe(\"Internal Server Error\");\n  expect(resolveErrorStatus(new Error(\"Ref not found\"))).toBe(404);\n});\n","test/error-boundary.worker.test.ts":"\nit(\"masks internal not-found failures in both JSON and HTML\", async () => {\n  const error = new Error(\"Synthetic internal credential not found FINAL_F08\");\n  const json = await p04ErrorResponse(error, \"warn\");\n  expect(json.status, \"FINAL_F08_WORKER\").toBe(500);\n  expect(await json.json()).toEqual({error:\"Internal Server Error\"});\n  const html = await p04ErrorResponse(error, \"warn\", \"/\", \"text/html\");\n  expect(html.status).toBe(500);\n  expect(await html.text()).not.toContain(\"FINAL_F08\");\n});\n","test/admin-storage.worker.test.ts":"\nit(\"bounds synthetic storage XML and cancels oversized bodies\", async () => {\n  for (const status of [200, 500]) {\n    let cancelled = false;\n    let pulls = 0;\n    const fetchImpl: typeof fetch = async () => new Response(new ReadableStream<Uint8Array>({\n      pull(controller) {\n        pulls++;\n        if (pulls > 12) { controller.close(); return; }\n        controller.enqueue(new Uint8Array(1024 * 1024).fill(65));\n      },\n      cancel() { cancelled = true; },\n    }), { status });\n    const result = await listStorageObjects({env, fetchImpl}, P04_TARGET);\n    expect(result.ok).toBe(false);\n    expect(cancelled, \"FINAL_F09_CANCEL\").toBe(true);\n    expect(pulls).toBeLessThanOrEqual(10);\n  }\n});\nit(\"rejects credential-bearing HTTP in production without dispatch\", async () => {\n  let calls = 0;\n  const fetchImpl: typeof fetch = async () => { calls++; return new Response(MOCK_S3_LIST_XML); };\n  const result = await listStorageObjects({env: {...env, AUTH_MODE:\"production\"}, fetchImpl}, {...P04_TARGET, endpointUrl:\"http://storage.example.com\"});\n  expect(result).toMatchObject({ok:false,status:400,errorCode:\"invalid-scheme\"});\n  expect(calls).toBe(0);\n});\n","test/admin-auth.test.ts":"\nit(\"rejects untrusted forwarded-origin claims in strict production mode\", () => {\n  expect(isAllowedOrigin(\"https://attacker.example\",\"https://gitra.example/auth/setup\",{\n    forwardedHost:\"attacker.example\",forwardedProto:\"https\",trustProxy:false\n  })).toBe(false);\n  expect(isAllowedOrigin(\"https://gitra.example\",\"https://gitra.example/auth/setup\",{trustProxy:false})).toBe(true);\n});\n","scripts/cf-auto-deploy-lib.mjs":"\n/** Run the real build first; a failed build must never invoke schema mutation. */\nexport function runBuildBeforeMigration({build, migrate}) {\n  build();\n  migrate();\n}\n","test/cf-auto-deploy.node-test.ts":"\ntest(\"build failure prevents migration; migration failure stops progression\", () => {\n  const calls: string[] = [];\n  assert.throws(() => runBuildBeforeMigration({build:()=>{calls.push(\"build\");throw Error(\"build failed\");},migrate:()=>calls.push(\"migrate\")}), /build failed/);\n  assert.deepEqual(calls,[\"build\"]);\n  calls.length = 0;\n  assert.throws(() => runBuildBeforeMigration({build:()=>calls.push(\"build\"),migrate:()=>{calls.push(\"migrate\");throw Error(\"migration failed\");}}), /migration failed/);\n  assert.deepEqual(calls,[\"build\",\"migrate\"]);\n});\n","docs/CLOUDFLARE_DEPLOY.md":"\n## Deployment safety and recovery boundary\n\nThe auto-deployer builds a disposable tier/queue configuration before remote provisioning and builds with resolved resource identifiers before remote D1 migration. The direct deploy scripts also build before migration. The GitHub deployment job targets the production environment and serializes deployments. Configure required independent reviewers for that environment in GitHub settings; a YAML environment name alone does not establish protection.\n\nBefore any remote migration, verify the authorized account, target Worker, resource IDs, plan, migration compatibility, tested backup/restore procedure and maintenance window. Retain the prior Worker version and a recoverable pre-migration data snapshot. If build fails, do not migrate. If migration or deploy fails, stop further writes, inspect the actual migration state, and validate restoration or forward repair in a disposable environment. Never automatically delete resources or revert schema/data. Worker version rollback does not roll back D1, Durable Object, R2 or KV data. External recovery and distributed auth/storage guarantees require separately authorized staging evidence.\n","README.md":"\n### Local development network boundary\n\nLocal development defaults to loopback. For an explicitly trusted preview proxy, set `GITRA_DEV_HOST` to the required bind address and `GITRA_DEV_ALLOWED_HOSTS` to a comma-separated list of exact approved preview hostnames. Do not expose the development server to untrusted networks. Production authentication qualification uses a production-built Worker, not Vite development mode.\n","notes/18-FINAL-PRODUCTION-01.md":"\n## 9. Approved consolidated candidate preparation\n\nApproval binds the exact HEAD 8be2bd85cfaf9d17d9719cd902b85a905d29fba0 and 38-path maximum. The isolated candidate includes scripts-only package.json adjustments for F02/F03; dependency declarations and package-lock.json remain unchanged until an exact safe graph is accepted. Production auth qualification must execute the built Worker: Vite dev always selects development authentication even with AUTH_MODE=production. No application candidate is accepted by this record. Real fixture provenance, distributed rate-limit/DNS evidence, external recovery and staging authorization remain mandatory. Actual final CI evidence determines disposition.\n"},"newFiles":{"test/logger.test.ts":"import { expect, it, vi } from \"vitest\";\nimport { createLogger } from \"@/worker/common/logger\";\n\nit(\"redacts synthetic credential fields and protects reserved context\", () => {\n  const spy = vi.spyOn(console, \"info\").mockImplementation(() => {});\n  try {\n    createLogger(\"info\", {service:\"Trusted\", requestId:\"original\"}).info(\"credential-check\", {\n      service:\"spoof\", requestId:\"spoof\", authorization:\"Bearer DUMMY_SECRET\", nested:{password:\"DUMMY_PASSWORD\", count:2}, error:\"password=DUMMY_INLINE\"\n    });\n    const line = String(spy.mock.calls[0]?.[0]);\n    expect(line).not.toContain(\"DUMMY_\");\n    expect(JSON.parse(line)).toMatchObject({service:\"Trusted\",requestId:\"original\",nested:{password:\"[REDACTED]\",count:2}});\n  } finally { spy.mockRestore(); }\n});\nit(\"serializes cycles and bigint without throwing\", () => {\n  const spy = vi.spyOn(console, \"info\").mockImplementation(() => {});\n  try {\n    const value: Record<string,unknown> = {count: 2n};\n    value.self = value;\n    expect(() => createLogger(\"info\",{service:\"Test\"}).info(\"bounded\",{value})).not.toThrow();\n    expect(JSON.parse(String(spy.mock.calls[0]?.[0])).value).toEqual({count:\"2\",self:\"[bounded]\"});\n  } finally {spy.mockRestore();}\n});\n","test/scripts/final-production-acceptance.mjs":"// Isolated production-built Worker qualification; never calls a remote service.\nimport fs from \"node:fs\";\nimport path from \"node:path\";\nimpo' >> "$RUNNER_TEMP/final/payload.json"
-      - name: Load immutable patch payload 4 of 5
-        shell: bash
-        run: |
-          printf '%s' 'rt { spawn, spawnSync } from \"node:child_process\";\nimport { randomBytes, createHash } from \"node:crypto\";\nimport assert from \"node:assert/strict\";\nimport { setTimeout as delay } from \"node:timers/promises\";\n\nconst base = \"http://127.0.0.1:38761\";\nconst out = process.env.EVIDENCE;\nconst temp = process.env.RUNNER_TEMP;\nconst rows = [];\nlet cookie = \"\";\nlet pat = \"\";\nconst password = \"Final-\" + randomBytes(18).toString(\"hex\") + \"#\";\nfunction record(name, ok, detail = {}) {\n  rows.push({name, ok, detail});\n  fs.writeFileSync(path.join(out, \"runtime.json\"), JSON.stringify(rows, null, 2));\n  console.log(\"FINAL_RUNTIME \" + JSON.stringify(rows.at(-1)));\n  assert.ok(ok, name);\n}\nasync function request(route, opts = {}, authenticated = true) {\n  return fetch(base + route, {...opts, redirect:\"manual\", signal:AbortSignal.timeout(30000),\n    headers:{Origin:base, ...(authenticated && cookie ? {Cookie:cookie}:{}), ...opts.headers}});\n}\nconst json = (body, method = \"POST\") => ({method, headers:{\"Content-Type\":\"application/json\"}, body:JSON.stringify(body)});\nfunction gitEnv(token) {\n  const env = {...process.env, GIT_CONFIG_NOSYSTEM:\"1\", GIT_CONFIG_GLOBAL:\"/dev/null\", GIT_TERMINAL_PROMPT:\"0\"};\n  delete env.GIT_TRACE; delete env.GIT_TRACE_CURL; delete env.GIT_CURL_VERBOSE;\n  if (token) {\n    env.GIT_CONFIG_COUNT=\"1\"; env.GIT_CONFIG_KEY_0=\"http.extraHeader\";\n    env.GIT_CONFIG_VALUE_0=\"Authorization: Basic \"+Buffer.from(\"founder:\"+token).toString(\"base64\");\n  }\n  return env;\n}\nfunction git(name, args, token = pat, expected = true) {\n  const p = spawnSync(\"git\", args, {env:gitEnv(token), encoding:\"utf8\", timeout:60000});\n  record(name, expected ? p.status===0 : p.status!==null && p.status!==0,{exit:p.status,signal:p.signal??null});\n  return p.stdout.trim();\n}\nasync function parallelPush(dir) {\n  return new Promise(resolve => {\n    const p=spawn(\"git\",[\"-C\",dir,\"push\",\"origin\",\"HEAD:refs/heads/main\"],{env:gitEnv(pat),stdio:\"ignore\"});\n    const timer=setTimeout(()=>p.kill(\"SIGKILL\"),60000);\n    p.on(\"error\",()=>{clearTimeout(timer);resolve(null)});\n    p.on(\"close\",code=>{clearTimeout(timer);resolve(code)});\n  });\n}\nfunction commit(dir,file,text) {\n  fs.writeFileSync(path.join(dir,file),text);\n  git(\"git-stage-\"+file,[\"-C\",dir,\"add\",file]);\n  git(\"git-commit-\"+file,[\"-C\",dir,\"-c\",\"user.name=Final QA\",\"-c\",\"user.email=qa@example.invalid\",\"commit\",\"-m\",file]);\n}\nasync function browserCheck() {\n  const exe = process.env.CHROME_BIN;\n  assert.ok(exe && fs.existsSync(exe),\"hosted browser unavailable\");\n  const version = spawnSync(exe,[\"--version\"],{encoding:\"utf8\"}).stdout.trim();\n  const digest = createHash(\"sha256\").update(fs.readFileSync(fs.realpathSync(exe))).digest(\"hex\");\n  record(\"browser-provenance\",!!version,{version,sha256:digest});\n  const profile = fs.mkdtempSync(path.join(temp,\"gitra-browser-\"));\n  const p=spawn(exe,[\"--headless\",\"--no-sandbox\",\"--disable-dev-shm-usage\",\"--remote-debugging-port=0\",\"--remote-debugging-address=127.0.0.1\",\"--user-data-dir=\"+profile,\"about:blank\"],{stdio:\"ignore\"});\n  let socket;\n  try {\n    let debugPort;\n    for(let i=0;i<100;i++){\n      const f=path.join(profile,\"DevToolsActivePort\");\n      if(fs.existsSync(f)){debugPort=fs.readFileSync(f,\"utf8\").split(\"\\n\")[0];break}\n      await delay(100);\n    }\n    assert.ok(debugPort,\"browser startup\");\n    const pages=await (await fetch(\"http://127.0.0.1:\"+debugPort+\"/json/list\")).json();\n    socket=new WebSocket(pages.find(x=>x.type===\"page\").webSocketDebuggerUrl);\n    await new Promise((resolve,reject)=>{socket.addEventListener(\"open\",resolve,{once:true});socket.addEventListener(\"error\",reject,{once:true})});\n    let id=0;const pending=new Map(),exceptions=[];\n    socket.addEventListener(\"message\",event=>{\n      const msg=JSON.parse(event.data);\n      if(msg.method===\"Runtime.exceptionThrown\")exceptions.push(\"uncaught-runtime-exception\");\n      if(msg.id && pending.has(msg.id)){const cb=pending.get(msg.id);pending.delete(msg.id);cb(msg);}\n    });\n    const cdp=(method,params={})=>new Promise((resolve,reject)=>{\n      const key=++id,timer=setTimeout(()=>{pending.delete(key);reject(Error(\"CDP timeout \"+method))},15000);\n      pending.set(key,msg=>{clearTimeout(timer);msg.error?reject(Error(\"CDP \"+method)):resolve(msg.result)});\n      socket.send(JSON.stringify({id:key,method,params}));\n    });\n    await cdp(\"Runtime.enable\");await cdp(\"Page.enable\");await cdp(\"Network.enable\");\n    const evaluate=async expression=>{\n      const x=await cdp(\"Runtime.evaluate\",{expression,returnByValue:true,awaitPromise:true});\n      if(x.exceptionDetails)throw Error(\"browser evaluation failed\");\n      return x.result.value;\n    };\n    const waitFor=async expression=>{\n      for(let i=0;i<100;i++){try{if(await evaluate(expression))return true}catch{}await delay(150)}return false;\n    };\n    for(const [width,height] of [[1440,900],[390,844]]){\n      await cdp(\"Network.clearBrowserCookies\");\n      await cdp(\"Emulation.setDeviceMetricsOverride\",{width,height,deviceScaleFactor:1,mobile:width===390});\n      await cdp(\"Page.navigate\",{url:base+\"/auth\"});\n      assert.ok(await waitFor(\"Boolean(document.querySelector('"'"'form[action=\\\"/auth/login\\\"]'"'"'))\"),\"browser login form\");\n      const formCheck=await evaluate(\"Boolean(document.querySelector('"'"'input[name=\\\"username\\\"]'"'"') && document.querySelector('"'"'input[name=\\\"password\\\"]'"'"') && document.querySelector('"'"'button[type=\\\"submit\\\"]'"'"'))\");\n      record(\"browser-login-form-\"+width,formCheck,{width,height});\n      await evaluate(\"(()=>{const f=document.querySelector('"'"'form[action=\\\"/auth/login\\\"]'"'"');f.querySelector('"'"'input[name=\\\"username\\\"]'"'"').value='"'"'founder'"'"';f.querySelector('"'"'input[name=\\\"password\\\"]'"'"').value=\"+JSON.stringify(password)+\";f.requestSubmit();return true})()\");\n      record(\"browser-login-\"+width,await waitFor(\"location.pathname.startsWith('"'"'/admin'"'"') && document.readyState==='"'"'complete'"'"'\"),{width,height});\n      const dimensions=await evaluate(\"({width:innerWidth,scroll:document.documentElement.scrollWidth,main:!!document.querySelector('"'"'main'"'"')})\");\n      record(\"browser-layout-\"+width,dimensions.main&&dimensions.scroll<=dimensions.width+2,dimensions);\n    }\n    record(\"browser-uncaught-errors\",exceptions.length===0,{count:exceptions.length});\n  } finally {\n    socket?.close();\n    p.kill(\"SIGTERM\");\n    await new Promise(resolve=>{if(p.exitCode!==null||p.signalCode!==null)resolve();else{const timer=setTimeout(()=>{p.kill(\"SIGKILL\");resolve()},3000);p.once(\"close\",()=>{clearTimeout(timer);resolve()})}});\n    fs.rmSync(profile,{recursive:true,force:true});\n  }\n}\nasync function main() {\n  const auth=await request(\"/auth\");\n  const html=await auth.text();\n  record(\"production-auth-render\",auth.status===200&&html.includes(\"Production Auth\")&&html.includes('"'"'action=\"/auth/setup\"'"'"')&&!html.includes(\"Quick Demo Login\"),{status:auth.status});\n  const demo=await request(\"/auth/demo-login\",{method:\"POST\"});\n  record(\"production-demo-denied\",demo.status===403,{status:demo.status});\n  const csrf=await request(\"/auth/setup\",{method:\"POST\",headers:{Origin:\"https://untrusted.invalid\",\"X-Forwarded-Host\":\"untrusted.invalid\",\"X-Forwarded-Proto\":\"https\"}});\n  record(\"production-forwarded-csrf-denied\",csrf.status===403,{status:csrf.status});\n  const setup=await request(\"/auth/setup\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:new URLSearchParams({username:\"founder\",displayName:\"Final Founder\",password,confirmPassword:password,next:\"/admin\"})});\n  cookie=setup.headers.get(\"set-cookie\")?.split(\";\")[0]??\"\";\n  record(\"production-initial-admin\",setup.status===303&&setup.headers.get(\"location\")===\"/admin\"&&!!cookie,{status:setup.status,hasCookie:!!cookie});\n  const admin=await request(\"/admin\");\n  record(\"authenticated-admin\",admin.status===200,{status:admin.status});\n  const duplicate=await request(\"/auth/setup\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:new URLSearchParams({username:\"founder\",password,confirmPassword:password})},false);\n  record(\"setup-locked\",duplicate.status===303&&duplicate.headers.get(\"location\")?.includes(\"setup_locked\"),{status:duplicate.status});\n  const create=await request(\"/auth/api/repositories\",json({namespaceSlug:\"founder\",slug:\"final-repo\",visibility:\"private\",description:\"Disposable\",initializeReadme:true}));\n  const repo=await create.json();\n  record(\"repo-create\",create.ok&&repo.ok&&repo.id&&repo.readmeInitialized,{status:create.status});\n  const unauth=await request(\"/auth/api/tokens\",json({scope:\"namespace\",name:\"no-auth\",namespace' >> "$RUNNER_TEMP/final/payload.json"
-      - name: Load immutable patch payload 5 of 5
-        shell: bash
-        run: |
-          printf '%s' 'Slug:\"founder\",level:\"push\"}),false);\n  record(\"unauthenticated-token-denial\",unauth.status===401,{status:unauth.status});\n  const token=await request(\"/auth/api/tokens\",json({scope:\"namespace\",name:\"final-push\",namespaceSlug:\"founder\",level:\"push\"}));\n  const tokenBody=await token.json();pat=tokenBody.plaintext??\"\";\n  record(\"pat-create\",token.ok&&!!pat,{status:token.status});\n  const pull=await request(\"/auth/api/tokens\",json({scope:\"namespace\",name:\"final-pull\",namespaceSlug:\"founder\",level:\"pull\"}));\n  const pullBody=await pull.json();\n  record(\"pull-pat-create\",pull.ok&&!!pullBody.plaintext,{status:pull.status});\n  const remote=base+\"/founder/final-repo.git\", first=path.join(temp,\"gitra-v2\"), second=path.join(temp,\"gitra-v0\");\n  git(\"private-anonymous-denial\",[\"ls-remote\",remote],\"\",false);\n  git(\"v2-clone\",[\"-c\",\"protocol.version=2\",\"clone\",remote,first]);\n  commit(first,\"final-v2.txt\",\"synthetic v2\\n\");\n  git(\"pull-pat-push-denied\",[\"-C\",first,\"push\",\"origin\",\"HEAD:refs/heads/main\"],pullBody.plaintext,false);\n  git(\"v2-push\",[\"-C\",first,\"-c\",\"protocol.version=2\",\"push\",\"origin\",\"HEAD:refs/heads/main\"]);\n  git(\"v0-clone\",[\"-c\",\"protocol.version=0\",\"clone\",remote,second]);\n  commit(second,\"final-v0.txt\",\"synthetic v0\\n\");\n  git(\"v0-push\",[\"-C\",second,\"-c\",\"protocol.version=0\",\"push\",\"origin\",\"HEAD:refs/heads/main\"]);\n  git(\"v2-fetch\",[\"-C\",first,\"-c\",\"protocol.version=2\",\"fetch\",\"origin\"]);\n  git(\"v0-fetch\",[\"-C\",second,\"-c\",\"protocol.version=0\",\"fetch\",\"origin\"]);\n  git(\"sync-main\",[\"-C\",first,\"reset\",\"--hard\",\"origin/main\"]);\n  commit(first,\"race-a.txt\",\"a\\n\");commit(second,\"race-b.txt\",\"b\\n\");\n  const race=await Promise.all([parallelPush(first),parallelPush(second)]);\n  record(\"concurrent-push-lease\",race.filter(x=>x===0).length===1&&race.every(x=>x!==null),{exits:race});\n  git(\"refs-read\",[\"-C\",first,\"fetch\",\"origin\"]);\n  git(\"branch-create\",[\"-C\",first,\"push\",\"origin\",\"origin/main:refs/heads/final-branch\"]);\n  git(\"tag-create\",[\"-C\",first,\"tag\",\"final-tag\",\"origin/main\"]);\n  git(\"tag-push\",[\"-C\",first,\"push\",\"origin\",\"refs/tags/final-tag\"]);\n  git(\"branch-delete\",[\"-C\",first,\"push\",\"origin\",\":refs/heads/final-branch\"]);\n  git(\"tag-delete\",[\"-C\",first,\"push\",\"origin\",\":refs/tags/final-tag\"]);\n  const web=await request(\"/auth/api/repositories/\"+repo.id+\"/file\",json({path:\"final-web.txt\",content:\"synthetic web\\n\",message:\"Web commit\",ref:\"main\"},\"PUT\"));\n  const webBody=await web.json();\n  record(\"web-commit\",web.ok&&webBody.ok,{status:web.status});\n  git(\"web-commit-fetch\",[\"-C\",first,\"fetch\",\"origin\"]);\n  record(\"web-commit-content\",git(\"web-content-read\",[\"-C\",first,\"show\",\"origin/main:final-web.txt\"])===\"synthetic web\");\n  if(process.env.RUN_BROWSER===\"1\") await browserCheck();\n  const revoke=await request(\"/auth/api/tokens/\"+tokenBody.id,{method:\"DELETE\"});\n  record(\"pat-revoke\",revoke.ok,{status:revoke.status});\n  git(\"revoked-pat-denied\",[\"ls-remote\",remote],pat,false);\n  record(\"local-runtime-complete\",true);\n}\ntry {\n  await main();\n} catch(error) {\n  // Never print response bodies, headers, passwords, PATs, or child-process environments.\n  rows.push({name:\"runtime-aborted\",ok:false,detail:{name:error?.name??\"Error\"}});\n  fs.writeFileSync(path.join(out,\"runtime.json\"),JSON.stringify(rows,null,2));\n  console.error(\"FINAL_RUNTIME_FAILED\",error?.name??\"Error\");\n  process.exitCode=1;\n}\n"}}' >> "$RUNNER_TEMP/final/payload.json"
-      - name: Prepare consolidated patch and export immutable candidate
-        id: patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/qa/baseline-qa-01
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = df97ada89dce116733465d0f08e881adf20978ff
-          test "$(git rev-parse HEAD^^)" = 0baa26c2a78eb1c7444b499ad315af3d05ac3b8e
-          test "$(git rev-parse HEAD^^^)" = 8be2bd85cfaf9d17d9719cd902b85a905d29fba0
-          test "$(git rev-parse 8be2bd85cfaf9d17d9719cd902b85a905d29fba0^{tree})" = e9dd070838e0087b88298e41ff9e90fa94b390de
+          test "$(git rev-parse HEAD^)" = 72bd32f712fef4d25ce76c4691388d22e35e49ed
+          test "$(git rev-parse HEAD^^{tree})" = 4f2833a9117a9e229589e5920a6b7c48af9138f0
           test "$(git rev-parse origin/main)" = a14fa71f3b9a603a4e79fd76b08d666ecbebf114
-          test "$(git diff --name-only 8be2bd85cfaf9d17d9719cd902b85a905d29fba0 HEAD)" = .github/workflows/baseline-qa-01.yml
-          test "$(git ls-files | wc -l)" -eq 597
-          test -z "$(git status --porcelain)"
-          mkdir -p "$RUNNER_TEMP/final"
-          export FINAL_DIR="$RUNNER_TEMP/final"
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/baseline-qa-01.yml
+          mkdir -p "$RUNNER_TEMP/step01" "$RUNNER_TEMP/oldcandidate"
+          # Token exists only for the archive GET in this step, not for npm/Worker/git probes.
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15776116438/zip" -o "$RUNNER_TEMP/oldcandidate.zip"
+          unset ARTIFACT_TOKEN
+          echo '22a7f60407c2a010979e7d73b266ee879d470cc9d55925a2fe66320071ab7cb8  '"$RUNNER_TEMP/oldcandidate.zip" | sha256sum -c -
+          unzip -tq "$RUNNER_TEMP/oldcandidate.zip"
+          unzip -q "$RUNNER_TEMP/oldcandidate.zip" -d "$RUNNER_TEMP/oldcandidate"
+          d="$RUNNER_TEMP/oldcandidate"
+          (cd "$d" && sha256sum -c SHA256SUMS)
+          git checkout --detach 22b23a2a92fc6ca20c139a166a946fd09237feda
+          test "$(git rev-parse HEAD^{tree})" = b0b6125ab17ad7969ebe28b4069c81877f4d3f9e
+          git apply --check --index "$d/patch.diff"
+          git apply --index "$d/patch.diff"
+          test "$(git write-tree)" = 9317fc431c84a4133ada369fdfd1afa6ba398451
+          git ls-files -s > "$RUNNER_TEMP/step01/recovered-index.txt"
+          cmp "$d/candidate-index.txt" "$RUNNER_TEMP/step01/recovered-index.txt"
+          echo STEP01_EXACT_RECOVERY_PASS
+          # Retain all newer documentation, use the current workflow instead of the old trigger.
+          git checkout "$GITHUB_SHA" -- notes .github/workflows/baseline-qa-01.yml
+          git write-tree > "$RUNNER_TEMP/step01/layered-tree.txt"
+          git diff --cached --name-status "$GITHUB_SHA" > "$RUNNER_TEMP/step01/recovered-scope.txt"
           npm ci --no-audit --no-fund
           git diff --exit-code
+      - name: Prepare bounded diagnostic harness
+        shell: bash
+        run: |
+          set -euo pipefail
           node --input-type=module <<'NODE'
           import fs from "node:fs";
-          const b=JSON.parse(fs.readFileSync(process.env.FINAL_DIR+"/payload.json","utf8"));
-          // Test-only red controls precede the source patch; every source anchor is prevalidated.
-          for(const {path,from} of b.edits){if(fs.readFileSync(path,"utf8").split(from).length!==2)throw Error("patch anchor mismatch "+path)}
-          for(const p of ["test/storage-accounts.test.ts","test/error-handling.test.ts","test/admin-auth.test.ts"])fs.appendFileSync(p,b.appends[p]);
-          fs.writeFileSync("test/logger.test.ts",b.newFiles["test/logger.test.ts"],{flag:"wx"});
-          NODE
-          set +e
-          ./node_modules/.bin/vitest run --config vitest.unit.config.ts test/storage-accounts.test.ts test/error-handling.test.ts test/admin-auth.test.ts test/logger.test.ts -t 'rejects canonical IPv4-mapped|does not expose arbitrary internal|rejects untrusted forwarded-origin|redacts synthetic credential|serializes cycles' --reporter=verbose --reporter=json --outputFile="$FINAL_DIR/red.json" > "$FINAL_DIR/red.log" 2>&1
-          red=$?
-          set -e
-          echo "$red" > "$FINAL_DIR/red-exit.txt"
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          const b=JSON.parse(fs.readFileSync(process.env.FINAL_DIR+"/payload.json","utf8"));
-          const already=new Set(["test/storage-accounts.test.ts","test/error-handling.test.ts","test/admin-auth.test.ts","test/logger.test.ts"]);
-          for(const {path,from,to} of b.edits){const s=fs.readFileSync(path,"utf8");if(s.split(from).length!==2)throw Error("patch anchor mismatch "+path);fs.writeFileSync(path,s.replace(from,to));}
-          for(const [p,v] of Object.entries(b.appends))if(!already.has(p))fs.appendFileSync(p,v);
-          for(const [p,v] of Object.entries(b.newFiles))if(!already.has(p))fs.writeFileSync(p,v,{flag:"wx"});
+          import assert from "node:assert/strict";
+          const p="test/scripts/final-production-acceptance.mjs";
+          let s=fs.readFileSync(p,"utf8");
+          function replace(from,to){assert.equal(s.split(from).length,2,"anchor "+from.slice(0,90));s=s.replace(from,()=>to);}
+          const start=s.indexOf("function git(name,");
+          const end=s.indexOf("async function parallelPush",start);
+          assert.ok(start>=0&&end>start);
+          s=s.slice(0,start)+String.raw`// Only export predetermined classifications and synthetic Git object IDs.
+          function classifyGit(p) {
+            if (p.error?.code === "ETIMEDOUT") return "timeout";
+            if (p.error || p.signal || p.status === null) return "spawn-or-signal";
+            if (p.status === 0) return "ok";
+            const stderr = String(p.stderr ?? "").slice(0, 131072);
+            if (/non-fast-forward|fetch first|stale info|failed to update ref/i.test(stderr)) return "ref-conflict";
+            if (/Authentication failed|could not read Username|terminal prompts disabled|returned error: 40[13]|access denied|repository .* not found|returned error: 404/i.test(stderr)) return "auth-denied";
+            if (/returned error: 503|repository is busy|lease[- ](?:active|mismatch)/i.test(stderr)) return "lease-busy";
+            if (/unpack|missing (?:base|parent|object)|invalid pack|connectivity/i.test(stderr)) return "unpack-or-connectivity";
+            if (/remote rejected|remote failure|ng refs\//i.test(stderr)) return "remote-rejected";
+            if (/protocol error|invalid server response|unexpected disconnect|bad line length|RPC failed/i.test(stderr)) return "protocol-or-http";
+            if (/src refspec .* does not match any|not a git repository|nothing to commit/i.test(stderr)) return "local-harness";
+            return "unclassified-failure";
+          }
+          function gitResult(args, token = pat) {
+            return spawnSync("git", args, { env: gitEnv(token), encoding: "utf8", timeout: 60000, maxBuffer: 1024*1024 });
+          }
+          function git(name, args, token = pat, expected = true) {
+            const p = gitResult(args, token);
+            const category = classifyGit(p);
+            record(name, expected ? category === "ok" : category === "auth-denied", {
+              exit: p.status, signal: p.signal ?? null, category,
+            });
+            return p.stdout.trim();
+          }
+          function oid(dir, ref) {
+            const p=gitResult(["-C",dir,"rev-parse","--verify",ref]);
+            const x=p.stdout?.trim();
+            return p.status===0 && /^[a-f0-9]{40}$/.test(x) ? x : null;
+          }
+          function remoteOid(remote, protocol) {
+            const p=gitResult(["-c","protocol.version="+protocol,"ls-remote",remote,"refs/heads/main"]);
+            const m=/^([a-f0-9]{40})\s+refs\/heads\/main$/m.exec(p.stdout??"");
+            return {category:classifyGit(p),oid:m?.[1]??null};
+          }
+          function snapshot(name, remote, dir) {
+            const state={head:oid(dir,"HEAD"),parent:oid(dir,"HEAD^"),origin:oid(dir,"refs/remotes/origin/main"),v2:remoteOid(remote,2),v0:remoteOid(remote,0)};
+            rows.push({name,ok:true,detail:state});
+            fs.writeFileSync(path.join(out,"runtime.json"),JSON.stringify(rows,null,2));
+            console.log("FINAL_RUNTIME "+JSON.stringify(rows.at(-1)));
+            return state;
+          }
+          `+s.slice(end);
+          replace('  git("v2-clone", ["-c", "protocol.version=2", "clone", remote, first]);', '  git("v2-clone", ["-c", "protocol.version=2", "clone", remote, first]);\n  snapshot("before-first-push",remote,first);');
+          replace('  git("v0-clone", ["-c", "protocol.version=0", "clone", remote, second]);', '  const pushed=snapshot("after-first-push",remote,first);\n  record("first-push-actual-ref",pushed.head!==null&&pushed.v2.oid===pushed.head,{head:pushed.head,remote:pushed.v2.oid});\n  git("v0-clone", ["-c", "protocol.version=0", "clone", remote, second]);\n  snapshot("legacy-clone-parent",remote,second);');
+          replace('  commit(second, "final-v0.txt", "synthetic v0\\n");', '  commit(second, "final-v0.txt", "synthetic v0\\n");\n  snapshot("before-second-push",remote,second);');
+          replace('  git("v2-fetch", ["-C", first, "-c", "protocol.version=2", "fetch", "origin"]);','  const secondPushed=snapshot("after-second-push",remote,second);\n  record("second-push-actual-ref",secondPushed.head!==null&&secondPushed.v2.oid===secondPushed.head);\n  git("v2-fetch", ["-C", first, "-c", "protocol.version=2", "fetch", "origin"]);');
+          // Browser is independent of Git; keep failure in result and still execute Git.
+          replace('  const remote = base + "/founder/final-repo.git",','  let independentFailure=false;\n  if(process.env.RUN_BROWSER==="1"){try{await browserCheck()}catch{independentFailure=true;rows.push({name:"browser-independent-failure",ok:false});fs.writeFileSync(path.join(out,"runtime.json"),JSON.stringify(rows,null,2));}}\n  const remote = base + "/founder/final-repo.git",');
+          replace('  if (process.env.RUN_BROWSER === "1") await browserCheck();','  if (independentFailure) process.exitCode=1;');
+          fs.writeFileSync(p,s);
+          
           NODE
           node --check test/scripts/final-production-acceptance.mjs
-          node --check scripts/cf-auto-deploy.mjs
-          node --check scripts/cf-auto-deploy-lib.mjs
-          echo FINAL_HARNESS_SYNTAX_PASS
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import {execFileSync} from "node:child_process";
-          import assert from "node:assert/strict";
-          const original=JSON.parse(execFileSync("git",["show","HEAD:package.json"],{encoding:"utf8"}));
-          const current=JSON.parse(fs.readFileSync("package.json","utf8"));
-          delete original.scripts;delete current.scripts;assert.deepEqual(current,original);
-          NODE
-          git diff --exit-code -- package-lock.json
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import * as prettier from "prettier";
-          import assert from "node:assert/strict";
-          const paths=["notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md"];
-          function norm(v){
-            if(Array.isArray(v))return v.map(norm);
-            if(v===null||typeof v!=="object")return v;
-            return Object.fromEntries(Object.keys(v).sort().filter(k=>!["position","loc","start","end","raw"].includes(k)).map(k=>[k,v.type==="text"&&k==="value"&&typeof v[k]==="string"?v[k].replace(/\s+/g," "):norm(v[k])]));
-          }
-          for(const p of paths){
-            const before=fs.readFileSync(p,"utf8"),opts={...(await prettier.resolveConfig(p)),filepath:p,parser:"markdown"};
-            const after=await prettier.format(before,opts);
-            if(after!==before){
-              assert.deepEqual(norm((await prettier.__debug.parse(before,opts)).ast),norm((await prettier.__debug.parse(after,opts)).ast));
-              fs.writeFileSync(p,after);
-            }
-          }
-          NODE
-          ./node_modules/.bin/prettier --write 'vite.config.ts' 'package.json' 'vitest.config.ts' 'test/pack-indexer-fixture.worker.test.ts' 'src/shared/storage/accounts.ts' 'src/client/server/error.ts' 'src/worker/storage/client.ts' 'src/worker/routes/adminStorage.ts' 'src/worker/common/logger.ts' 'src/worker/auth/origin.ts' 'scripts/cf-auto-deploy.mjs' 'test/cf-auto-deploy.node-test.ts' '.github/workflows/deploy-cloudflare.yml' 'test/scripts/validate-fixture-indexer.ts' 'test/storage-accounts.test.ts' 'test/error-handling.test.ts' 'test/error-boundary.worker.test.ts' 'test/admin-storage.worker.test.ts' 'test/admin-auth.test.ts' 'scripts/cf-auto-deploy-lib.mjs' 'docs/CLOUDFLARE_DEPLOY.md' 'README.md' 'notes/18-FINAL-PRODUCTION-01.md' 'test/logger.test.ts' 'test/scripts/final-production-acceptance.mjs' .github/workflows/baseline-qa-01.yml
-          git add -- 'package.json' 'vite.config.ts' 'vitest.config.ts' 'test/pack-indexer-fixture.worker.test.ts' 'test/scripts/validate-fixture-indexer.ts' 'src/shared/storage/accounts.ts' 'src/worker/storage/client.ts' 'src/worker/routes/adminStorage.ts' 'test/storage-accounts.test.ts' 'test/admin-storage.worker.test.ts' 'src/client/server/error.ts' 'src/worker/common/logger.ts' 'test/error-handling.test.ts' 'test/error-boundary.worker.test.ts' 'test/logger.test.ts' 'src/worker/auth/origin.ts' 'test/admin-auth.test.ts' 'scripts/cf-auto-deploy.mjs' 'scripts/cf-auto-deploy-lib.mjs' 'test/cf-auto-deploy.node-test.ts' '.github/workflows/deploy-cloudflare.yml' 'docs/CLOUDFLARE_DEPLOY.md' 'README.md' '.github/workflows/baseline-qa-01.yml' 'test/scripts/final-production-acceptance.mjs' 'notes/18-FINAL-PRODUCTION-01.md' 'notes/16-P03-DEPENDENCY-REMEDIATION.md' 'notes/17-P04-ERROR-SECURITY-QUALIFICATION.md'
-          node --input-type=module <<'NODE'
-          import {execFileSync} from "node:child_process";
-          import fs from "node:fs";
-          const allowed=new Set(["package.json","package-lock.json","vite.config.ts","vitest.config.ts","test/pack-indexer-fixture.worker.test.ts","test/scripts/validate-fixture-indexer.ts","src/shared/storage/accounts.ts","src/worker/storage/client.ts","src/worker/routes/adminStorage.ts","test/storage-accounts.test.ts","test/admin-storage.worker.test.ts","src/client/server/error.ts","src/worker/index.ts","src/worker/common/logger.ts","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/logger.test.ts","src/worker/auth/origin.ts","src/worker/auth/rateLimit.ts","test/admin-auth.test.ts","test/admin-csrf.worker.test.ts","test/auth-production-setup.worker.test.ts","scripts/cf-auto-deploy.mjs","scripts/cf-auto-deploy-lib.mjs","test/cf-auto-deploy.node-test.ts",".github/workflows/deploy-cloudflare.yml","docs/CLOUDFLARE_DEPLOY.md","README.md",".dev.vars.example",".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs","notes/18-FINAL-PRODUCTION-01.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md"]);
-          const git=(...a)=>execFileSync("git",a,{encoding:"utf8"});
-          const rows=git("diff","--cached","--name-status","8be2bd85cfaf9d17d9719cd902b85a905d29fba0").trim().split("\n").filter(Boolean);
-          for(const row of rows){const [status,p]=row.split("\t");if(!["A","M"].includes(status)||!allowed.has(p))throw Error("scope violation "+row)}
-          fs.writeFileSync(process.env.FINAL_DIR+"/scope.json",JSON.stringify(rows,null,2));
-          console.log("FINAL_SCOPE "+JSON.stringify(rows));
-          NODE
-          git diff --cached --check
-          git diff --exit-code
-          test -z "$(git ls-files --others --exclude-standard)"
-          git diff --cached --binary --full-index > "$FINAL_DIR/patch.diff"
-          git write-tree > "$FINAL_DIR/tree.txt"
-          git ls-files -s > "$FINAL_DIR/candidate-index.txt"
-          echo "tree=$(cat "$FINAL_DIR/tree.txt")" >> "$GITHUB_OUTPUT"
-          echo "FINAL_DERIVED_TREE $(cat "$FINAL_DIR/tree.txt")"
-          (cd "$FINAL_DIR" && sha256sum patch.diff tree.txt candidate-index.txt scope.json payload.json red-exit.txt > SHA256SUMS)
-          node --input-type=module <<'NODE'
-          import {execFileSync} from "node:child_process";
-          import fs from "node:fs";
-          import path from "node:path";
-          const files=execFileSync("git",["diff","--cached","--name-only","-z"]).toString().split("\0").filter(Boolean);
-          for(const f of files){
-            const dest=path.join(process.env.FINAL_DIR,"blobs",f);fs.mkdirSync(path.dirname(dest),{recursive:true});
-            fs.writeFileSync(dest,execFileSync("git",["show",":"+f],{maxBuffer:4*1024*1024}));
-          }
-          NODE
-          (cd "$FINAL_DIR" && find blobs -type f -print0 | sort -z | xargs -0 sha256sum > BLOBS.SHA256)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: final-reviewed-patch
-          path: ${{ runner.temp }}/final/
-          if-no-files-found: error
-          retention-days: 14
-
-  qualification:
-    needs: prepare
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        lane: [static, unit-node, auth, worker-a, worker-b, worker-c, dependency, host, runtime-free-queues, runtime-free-inline, runtime-paid-queues, runtime-paid-inline]
-    name: FINAL / ${{ matrix.lane }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "22.22.0"
-      - name: Bootstrap exact isolated npm resolver
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(node --version)" = v22.22.0
-          dir="$RUNNER_TEMP/final-npm-11.12.1"
-          mkdir -p "$dir/bin"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
-          export NPM_TARBALL="$dir/npm.tgz"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import {createHash} from 'node:crypto';
-          const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
-          const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
-          if(actual!==expected)throw Error('npm tarball integrity mismatch');
-          console.log('FINAL_NPM_INTEGRITY_PASS '+actual);
-          NODE
-          tar -xzf "$dir/npm.tgz" -C "$dir"
-          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("FINAL_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
-          ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
-          ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
-          export PATH="$dir/bin:$PATH"
-          test "$(npm --version)" = 11.12.1
-          echo "FINAL_NPM_VERSION $(npm --version)"
-          echo "$dir/bin" >> "$GITHUB_PATH"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: final-reviewed-patch
-          path: ${{ runner.temp }}/final
-      - name: Apply and verify qualified tree
+          ./node_modules/.bin/prettier --write test/scripts/final-production-acceptance.mjs
+          node --check test/scripts/final-production-acceptance.mjs
+          # New notes are in authorized scope; format prior notes only if semantic change absent.
+          ./node_modules/.bin/prettier --check test/scripts/final-production-acceptance.mjs
+          git add test/scripts/final-production-acceptance.mjs
+          echo STEP01_HARNESS_SYNTAX_PASS
+      - name: Focused production-built runtime diagnosis
+        id: runtime
         env:
-          EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
+          LANE: runtime-free-queues
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git apply --index "$RUNNER_TEMP/final/patch.diff"
-          test "$(git write-tree)" = "$EXPECTED_TREE"
-          test "$(cat "$RUNNER_TEMP/final/tree.txt")" = "$EXPECTED_TREE"
-          git diff --exit-code
-          echo "FINAL_TEST_TREE $EXPECTED_TREE"
-      - name: Install locked dependencies
-        id: install
-        shell: bash
-        run: |
-          set -euo pipefail
-          git rev-parse HEAD HEAD^{tree}
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          node --version
-          test "$(node --version)" = v22.22.0
-          npm --version
-          git --version
-          npm ci --no-audit --no-fund
-          git diff --exit-code
-          test "$(git write-tree)" = "${{ needs.prepare.outputs.tree }}"
-          test -z "$(git ls-files --others --exclude-standard)"
-      - name: Format check
-        if: matrix.lane == 'static' && steps.install.outcome == 'success'
-        run: npm run format:check
-      - name: Typecheck
-        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
-        run: npm run typecheck
-      - name: Free build
-        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
-        run: npm run build
-      - name: Credential-free dry run
-        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
-        shell: bash
-        run: |
-          set -euo pipefail
-          test ! -e .env.deploy
-          test -z "${CLOUDFLARE_API_TOKEN:-}"
-          test -z "${CLOUDFLARE_API_KEY:-}"
-          test -z "${CLOUDFLARE_ACCOUNT_ID:-}"
-          npm run build:paid
-          for tier in free paid; do for queues in with-queues no-queues; do npm run cf:auto-deploy -- --dry-run --"$tier" --"$queues"; done; done
-      - name: Unit tests
-        if: matrix.lane == 'unit-node' && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git ls-files 'test/*.test.ts' | grep -v '\.worker\.test\.ts$' | wc -l)" -eq 17
-          npm run test -- --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-unit.json"
-          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==99||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Unit count mismatch");console.log("FINAL_UNIT_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/final-unit.json"
-      - name: Node tests
-        if: "!cancelled() && matrix.lane == 'unit-node' && steps.install.outcome == 'success'"
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t files < <(git ls-files 'test/*.node-test.ts' | LC_ALL=C sort)
-          test "${#files[@]}" -eq 7
-          printf '%s\n' "${files[@]}"
-          ./node_modules/.bin/tsx --test "${files[@]}" | tee "$RUNNER_TEMP/final-node.log"
-          grep -Fx '# tests 44' "$RUNNER_TEMP/final-node.log"
-          grep -Fx '# pass 44' "$RUNNER_TEMP/final-node.log"
-          grep -Fx '# fail 0' "$RUNNER_TEMP/final-node.log"
-      - name: Auth tests
-        if: matrix.lane == 'auth' && steps.install.outcome == 'success'
-        run: |
-          npm run test:auth -- --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-auth.json"
-          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==3||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Auth count mismatch")' "$RUNNER_TEMP/final-auth.json"
-      - name: General Worker batch
-        if: startsWith(matrix.lane, 'worker-') && steps.install.outcome == 'success'
-        env:
-          LANE: ${{ matrix.lane }}
-          PACK_INDEXER_FIXTURE: "0"
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t all < <(git ls-files 'test/*.worker.test.ts' | LC_ALL=C sort)
-          test "${#all[@]}" -eq 62
-          mapfile -t general < <(printf '%s\n' "${all[@]}" | grep -vxE 'test/(auth|pack-indexer-fixture)\.worker\.test\.ts')
-          test "${#general[@]}" -eq 60
-          case "$LANE" in
-            worker-a) offset=0 ;;
-            worker-b) offset=20 ;;
-            worker-c) offset=40 ;;
-            *) exit 1 ;;
-          esac
-          batch=("${general[@]:offset:20}")
-          test "${#batch[@]}" -eq 20
-          printf 'BATCH %s\n' "$LANE"
-          printf '%s\n' "${batch[@]}"
-          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-worker.json" "${batch[@]}"
-          case "$LANE" in worker-a) expected=153 ;; worker-b) expected=92 ;; worker-c) expected=124 ;; esac
-          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==Number(process.argv[2])||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Worker count mismatch");console.log("FINAL_WORKER_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/final-worker.json" "$expected"
-      - name: Synthetic pack indexer
-        if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
-        env:
-          PACK_INDEXER_FIXTURE: "0"
-        run: |
-          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-fixture-optional.json" test/pack-indexer-fixture.worker.test.ts
-          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==2||r.numFailedTests!==0||r.numPendingTests!==1)throw Error("Fixture optional count mismatch")' "$RUNNER_TEMP/final-fixture-optional.json"
-      - name: Mandatory real fixture gate
-        if: "!cancelled() && matrix.lane == 'worker-c' && steps.install.outcome == 'success'"
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PACK_INDEXER_FIXTURE=1
-          set +e
-          ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts -t 'generates idx matching fixture byte-for-byte' --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-fixture-required.json" > "$RUNNER_TEMP/final-fixture-required.log" 2>&1
-          rc=$?
-          set -e
-          if [ "$rc" -ne 0 ]; then
-            if grep -q FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED "$RUNNER_TEMP/final-fixture-required.log"; then echo "FINAL_F01_FAIL_CLOSED_VERIFIED; real fixture gate remains BLOCKED"; fi
-            tail -n 25 "$RUNNER_TEMP/final-fixture-required.log"
-            exit 1
-          fi
-          grep -q 'fixture:loaded' "$RUNNER_TEMP/final-fixture-required.log"
-          grep -q 'fixture:stats' "$RUNNER_TEMP/final-fixture-required.log"
-          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==1||r.numFailedTests!==0)throw Error("real fixture not executed")' "$RUNNER_TEMP/final-fixture-required.json"
-      - name: Verify targeted red control outcomes
-        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
-        shell: bash
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import assert from "node:assert/strict";
-          const d=process.env.RUNNER_TEMP+"/final";
-          const r=JSON.parse(fs.readFileSync(d+"/red.json","utf8"));
-          const names=["rejects canonical IPv4-mapped","does not expose arbitrary internal","rejects untrusted forwarded-origin","redacts synthetic credential","serializes cycles"];
-          const results=r.testResults.flatMap(f=>f.assertionResults??[]);
-          for(const name of names)assert.ok(results.some(x=>x.title.includes(name)&&x.status==="failed"),"missing red "+name);
-          assert.equal(r.numFailedTests,5);
-          assert.equal(fs.readFileSync(d+"/red-exit.txt","utf8").trim(),"1");
-          console.log("FINAL_RED_CONTROLS 5/5");
-          NODE
-      - name: Dependency qualification and bounded graph investigation
-        if: matrix.lane == 'dependency' && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          export EVIDENCE="$RUNNER_TEMP/final-evidence"
-          mkdir -p "$EVIDENCE"
-          set +e
-          npm audit --json > "$EVIDENCE/audit-full.json" 2> "$EVIDENCE/audit-full.stderr"
-          full=$?
-          npm audit --omit=dev --json > "$EVIDENCE/audit-runtime.json" 2> "$EVIDENCE/audit-runtime.stderr"
-          runtime=$?
-          npm ls --all --json > "$EVIDENCE/npm-ls.json" 2> "$EVIDENCE/npm-ls.stderr"
-          ls_rc=$?
-          set -e
-          printf '%s\n' "full $full" "runtime $runtime" "npm-ls $ls_rc" > "$EVIDENCE/audit-exits.txt"
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import {spawnSync} from "node:child_process";
-          const versions={"@cloudflare/vite-plugin":"1.72.0","@cloudflare/vitest-pool-workers":"0.23.0","wrangler":"4.171.0","drizzle-kit":"0.31.11"};
-          const rows=[];
-          for(const [name,version] of Object.entries(versions)){
-            const p=spawnSync("npm",["view",name+"@"+version,"version","engines","dependencies","optionalDependencies","peerDependencies","dist.integrity","--json","--fetch-retries=0","--fetch-timeout=20000"],{encoding:"utf8",timeout:30000});
-            let metadata=null;try{metadata=JSON.parse(p.stdout)}catch{}
-            rows.push({name,version,status:p.status,metadata});
-          }
-          fs.writeFileSync(process.env.EVIDENCE+"/exact-candidates.json",JSON.stringify(rows,null,2));
-          for(const name of ["full","runtime"]){
-            const a=JSON.parse(fs.readFileSync(process.env.EVIDENCE+"/audit-"+name+".json","utf8"));
-            if(a.error||!a.metadata?.vulnerabilities||!a.vulnerabilities)throw Error("Invalid audit "+name);
-            console.log("FINAL_AUDIT "+name+" "+JSON.stringify(a.metadata.vulnerabilities));
-          }
-          NODE
-          # Investigate a detached lock resolution only; never publish this graph or run its scripts.
-          scratch="$(mktemp -d "$RUNNER_TEMP/graph.XXXXXX")"
-          trap 'rm -rf "$scratch"' EXIT
-          cp package.json package-lock.json "$scratch/"
-          set +e
-          (cd "$scratch" && timeout 180 npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact @cloudflare/vite-plugin@1.72.0 @cloudflare/vitest-pool-workers@0.23.0 wrangler@4.171.0 drizzle-kit@0.31.11) > "$EVIDENCE/resolver.log" 2>&1
-          resolve_rc=$?
-          echo "$resolve_rc" > "$EVIDENCE/resolver-exit.txt"
-          if [ "$resolve_rc" -eq 0 ]; then
-            cp "$scratch/package-lock.json" "$EVIDENCE/investigated-lock.json"
-            cp "$scratch/package.json" "$EVIDENCE/investigated-manifest.json"
-            (cd "$scratch" && npm audit --json) > "$EVIDENCE/investigated-audit.json" 2> "$EVIDENCE/investigated-audit.stderr"
-            echo "$?" > "$EVIDENCE/investigated-audit-exit.txt"
-            (cd "$scratch" && npm ls --package-lock-only --all --json) > "$EVIDENCE/investigated-ls.json" 2> "$EVIDENCE/investigated-ls.stderr"
-            echo "$?" > "$EVIDENCE/investigated-ls-exit.txt"
-          fi
-          set -e
-          git diff --exit-code -- package.json package-lock.json
-          test "$ls_rc" -eq 0
-          test "$runtime" -eq 0
-          test "$full" -eq 0
-      - name: Development Host policy
-        if: matrix.lane == 'host' && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/final-evidence"
-          ./node_modules/.bin/vite dev --host 127.0.0.1 --port 38761 --strictPort > "$RUNNER_TEMP/final-host.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 45); do
-            if curl -fsS --max-time 3 http://127.0.0.1:38761/@vite/client -o /dev/null; then break; fi
-            kill -0 "$pid"
-            sleep 2
-          done
-          good="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:38761/@vite/client)"
-          bad="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H 'Host: untrusted.invalid:38761' http://127.0.0.1:38761/@vite/client)"
-          printf 'loopback %s\nuntrusted %s\n' "$good" "$bad" | tee "$RUNNER_TEMP/final-evidence/host-status.txt"
-          test "$good" = 200
-          test "$bad" = 403
-      - name: Built Worker local runtime and Git CLI acceptance
-        if: startsWith(matrix.lane, 'runtime-') && steps.install.outcome == 'success'
-        env:
-          LANE: ${{ matrix.lane }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          export EVIDENCE="$RUNNER_TEMP/final-evidence"
+          export EVIDENCE="$RUNNER_TEMP/step01/runtime"
           mkdir -p "$EVIDENCE" .wrangler
           test ! -e .dev.vars
           test -z "${CLOUDFLARE_API_TOKEN:-}"
@@ -472,7 +184,7 @@ jobs:
           const deployConfig=resolveDeployConfig({APP_NAME:"final-local",CLOUDFLARE_TIER:tier,USE_QUEUES:String(queue)});
           const templateConfig=parseJsonc(fs.readFileSync("wrangler.jsonc","utf8"));
           const cfg=buildGeneratedWranglerConfig({templateConfig,deployConfig,resources:{d1Name:"final-local-db",d1Id:"00000000-0000-0000-0000-000000000000",kvId:"00000000000000000000000000000000",r2Bucket:"final-local-repo",queueName:"final-local-queue"},configRelativeDir:".wrangler"});
-          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"warn",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
+          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"debug",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
           fs.writeFileSync(".wrangler/final.local.jsonc",JSON.stringify(cfg),{mode:0o600});
           console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
           NODE
@@ -492,43 +204,99 @@ jobs:
             sleep 2
           done
           test "$ready" -eq 1
+          export WORKER_LOG="$RUNNER_TEMP/final-built-worker.log"
+          set +e
           node test/scripts/final-production-acceptance.mjs
-      - name: Verify no tracked mutations
-        if: "!cancelled() && steps.install.outcome == 'success'"
+          rc=$?
+          set -e
+          echo "$rc" > "$EVIDENCE/exit.txt"
+          # Export fixed known event labels and HTTP status only, never raw log lines.
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const s=fs.readFileSync(process.env.WORKER_LOG,"utf8");
+          const events=["receive:block-busy","receive:ref-conflict","receive:lease-mismatch","receive:aborted","receive:cache-purge-failed","receive:repo-updated-at-failed","receive:repo-updated-at-touched","receive:finalize-committed","receive:unpack-failed","receive:cleanup-failed","receive:streaming-end","receive:stream-error","worker:unhandled-error","git:ls-refs-load-failed","repo-delete:inline-fallback","route-cache-sync:inline-fallback","queue:maintenance-skipped-no-binding"];
+          const counts=Object.fromEntries(events.map(e=>[e,s.split(e).length-1]));
+          const statuses=[...s.matchAll(/\b(GET|POST)\s+\/founder\/final-repo(?:\.git)?\/(info\/refs|git-upload-pack|git-receive-pack)[^\n]*?\s([1-5][0-9]{2})\b/g)].map(m=>({method:m[1],route:m[2],status:Number(m[3])}));
+          fs.writeFileSync(process.env.EVIDENCE+"/worker-categories.json",JSON.stringify({counts,statuses},null,2));
+          NODE
+          exit "$rc"
+      - name: Focused regression and static validation
+        if: "!cancelled() && steps.runtime.outcome != 'skipped'"
         shell: bash
         run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step01"
+          ./node_modules/.bin/tsc --noEmit > "$d/typecheck.log" 2>&1
+          ./node_modules/.bin/vitest run --config vitest.unit.config.ts test/storage-accounts.test.ts test/error-handling.test.ts test/admin-auth.test.ts test/logger.test.ts --reporter=json --outputFile="$d/focused-unit.json" > "$d/unit.log" 2>&1
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/streaming-receive.worker.test.ts test/admin-storage.worker.test.ts test/error-boundary.worker.test.ts test/admin-csrf.worker.test.ts test/auth-production-setup.worker.test.ts test/info-refs.worker.test.ts test/receive-adv.worker.test.ts test/queue-malformed.worker.test.ts test/repository-delete.worker.test.ts test/route-cache-sync.worker.test.ts --reporter=json --outputFile="$d/focused-worker.json" > "$d/worker.log" 2>&1
+          ./node_modules/.bin/tsx --test test/cf-auto-deploy.node-test.ts > "$d/deploy-node.log" 2>&1
+      - name: Dependency and mandatory fixture boundary
+        if: "!cancelled() && steps.runtime.outcome != 'skipped'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step01"
+          set +e
+          npm audit --json > "$d/audit-full.json" 2>"$d/audit-full.stderr"
+          full=$?
+          npm audit --omit=dev --json > "$d/audit-runtime.json" 2>"$d/audit-runtime.stderr"
+          prod=$?
+          npm ls --all --json > "$d/npm-ls.json" 2>"$d/npm-ls.stderr"
+          peers=$?
+          set -e
+          printf 'full %s\nruntime %s\npeers %s\n' "$full" "$prod" "$peers" > "$d/dependency-exits.txt"
+          node -e 'for(const f of process.argv.slice(1)){const a=require(f);if(a.error||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log("STEP01_AUDIT",a.metadata.vulnerabilities)}' "$d/audit-full.json" "$d/audit-runtime.json"
+          git diff --exit-code -- package-lock.json package.json
+          # No new graph selected: previous exact scratch graph failed security and had prerelease edges.
+          # Do not rerun the same resolution or mutate the lock without an improving proven graph.
+          set +e
+          PACK_INDEXER_FIXTURE=1 ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts -t 'generates idx matching fixture byte-for-byte' --reporter=verbose --reporter=json --outputFile="$d/required-fixture.json" > "$d/fixture.log" 2>&1
+          fixture=$?
+          set -e
+          echo "$fixture" > "$d/fixture-exit.txt"
+          if [ "$fixture" -ne 0 ]; then grep -q FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED "$d/fixture.log" && echo STEP01_FIXTURE_FAIL_CLOSED; fi
+          test "$peers" -eq 0
+          test "$prod" -eq 0
+          test "$full" -eq 0
+          test "$fixture" -eq 0
+      - name: Export immutable consolidated candidate and scope evidence
+        if: "!cancelled() && steps.runtime.outcome != 'skipped'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step01"
+          test -e "$d/recovered-index.txt"
           git diff --exit-code
-          test "$(git write-tree)" = "${{ needs.prepare.outputs.tree }}"
-          test -z "$(git ls-files --others --exclude-standard)"
-
-      - name: Upload per-lane evidence
+          git diff --cached --check "$GITHUB_SHA"
+          git write-tree > "$d/tree.txt"
+          git ls-files -s > "$d/candidate-index.txt"
+          git diff --cached --binary --full-index "$GITHUB_SHA" > "$d/patch.diff"
+          git diff --cached --name-status "$GITHUB_SHA" > "$d/scope.txt"
+          git diff --cached --name-only "$GITHUB_SHA" > "$d/changed-paths.txt"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import {execFileSync} from "node:child_process";
+          import assert from "node:assert/strict";
+          const d=process.env.RUNNER_TEMP+"/step01";
+          const allowed=new Set(["package.json","package-lock.json","vite.config.ts","vitest.config.ts","test/pack-indexer-fixture.worker.test.ts","test/scripts/validate-fixture-indexer.ts","src/shared/storage/accounts.ts","src/worker/storage/client.ts","src/worker/routes/adminStorage.ts","test/storage-accounts.test.ts","test/admin-storage.worker.test.ts","src/client/server/error.ts","src/worker/index.ts","src/worker/common/logger.ts","test/error-handling.test.ts","test/error-boundary.worker.test.ts","test/logger.test.ts","src/worker/auth/origin.ts","src/worker/auth/rateLimit.ts","test/admin-auth.test.ts","test/admin-csrf.worker.test.ts","test/auth-production-setup.worker.test.ts","scripts/cf-auto-deploy.mjs","scripts/cf-auto-deploy-lib.mjs","test/cf-auto-deploy.node-test.ts",".github/workflows/deploy-cloudflare.yml","docs/CLOUDFLARE_DEPLOY.md","README.md",".dev.vars.example",".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs","notes/18-FINAL-PRODUCTION-01.md","notes/10-PRODUCTION-PHASE-ROADMAP.md","notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md","notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md","notes/13-PRODUCTION-ACTUAL-STATUS.md","notes/16-P03-DEPENDENCY-REMEDIATION.md","notes/17-P04-ERROR-SECURITY-QUALIFICATION.md","src/worker/routes/git.ts","src/worker/git/core/protocol.ts","src/worker/git/receive/streamReceivePack.ts","src/worker/git/receive/pipeline.ts","src/worker/git/receive/request.ts","src/worker/git/receive/response.ts","src/worker/git/receive/support.ts","src/worker/do/repo/repoDO.ts","src/worker/do/repo/catalog/leases.ts","src/worker/do/repo/catalog/receive.ts","src/worker/do/repo/refs.ts","src/worker/auth/gitAuth.ts","src/worker/repositories/routeCache.ts","test/info-refs.worker.test.ts","test/receive-adv.worker.test.ts","test/streaming-receive.worker.test.ts","notes/19-FINAL-TWO-STEP-BASELINE.md","notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md","notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md","notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md","notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md","notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md","notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md"]);
+          const rows=fs.readFileSync(d+"/scope.txt","utf8").trim().split("\n").filter(Boolean);
+          for(const row of rows){
+           const [status,p]=row.split("\t");
+           assert.ok(allowed.has(p)&&["M","A"].includes(status),"scope violation "+row);
+           const dest=path.join(d,"blobs",p);fs.mkdirSync(path.dirname(dest),{recursive:true});
+           fs.writeFileSync(dest,execFileSync("git",["show",":"+p],{maxBuffer:4*1024*1024}));
+          }
+          console.log("STEP01_SCOPE",rows.length,rows);
+          NODE
+          (cd "$d" && sha256sum patch.diff tree.txt candidate-index.txt scope.txt recovered-index.txt layered-tree.txt > SHA256SUMS && find blobs -type f -print0 | sort -z | xargs -0 sha256sum > BLOBS.SHA256)
+          echo STEP01_CANDIDATE_TREE "$(cat "$d/tree.txt")"
+      - name: Upload Step 01 evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: final-qualification-${{ matrix.lane }}
-          path: |
-            ${{ runner.temp }}/final-evidence/
-            ${{ runner.temp }}/final-unit.json
-            ${{ runner.temp }}/final-node.log
-            ${{ runner.temp }}/final-auth.json
-            ${{ runner.temp }}/final-worker.json
-            ${{ runner.temp }}/final-fixture-optional.json
-            ${{ runner.temp }}/final-fixture-required.json
-            ${{ runner.temp }}/final-fixture-required.log
-          if-no-files-found: warn
+          name: step01-consolidated-evidence
+          path: ${{ runner.temp }}/step01/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14
-
-  production-gate:
-    needs: [prepare, qualification]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Mandatory gate disposition
-        env:
-          PREPARE: ${{ needs.prepare.result }}
-          QUALIFICATION: ${{ needs.qualification.result }}
-        run: |
-          echo "prepare=$PREPARE qualification=$QUALIFICATION"
-          echo "External staging / recovery, DNS and distributed auth evidence not authorized or supplied."
-          echo "PRODUCTION_NO_GO"
-          exit 1
