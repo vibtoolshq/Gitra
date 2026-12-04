@@ -371,9 +371,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD~1)" = e24b2ba318e313684cc420f3b00eabe8581b602c
-          test "$(git rev-parse HEAD~1^{tree})" = bc818287bf931a9016aeed68c5000fdd038ad020
-          test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
+          # The authorized workflow writer prepares the job; a separate empty native push starts it.
+          test "$(git rev-parse HEAD~2)" = 0056bc549b769b80203d61bfb5a28a5bc8cc3e9d
+          test "$(git rev-parse HEAD~3)" = e24b2ba318e313684cc420f3b00eabe8581b602c
+          test "$(git rev-parse HEAD~3^{tree})" = bc818287bf931a9016aeed68c5000fdd038ad020
+          test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD~1^{tree})"
+          test "$(git diff --name-only HEAD~3 HEAD)" = .github/workflows/baseline-qa-01.yml
           d="$RUNNER_TEMP/gate-evidence"
           old="$RUNNER_TEMP/previous-candidate"
           mkdir -p "$d" "$old" "$RUNNER_TEMP/archived-fixture"
