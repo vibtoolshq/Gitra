@@ -454,8 +454,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD~1)" = 6ae4f3def81f43ab388a073f6715b03b15d644cf
-          test "$(git rev-parse HEAD~1^{tree})" = ac6d8d0ef4ebd864073ca5ed1b979208d981bfca
+          test "$(git rev-parse HEAD~1)" = 85b0b7fc9aee717268ef2b44c28f33626ad47915
+          test "$(git rev-parse HEAD~1^{tree})" = e4cc79a95b4af060a12129bfda2f842265be2c39
           test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
           git show "$GITHUB_SHA:.github/workflows/baseline-qa-01.yml" > "$RUNNER_TEMP/qualified-workflow.yml"
           d="$RUNNER_TEMP/gate-evidence"
@@ -517,7 +517,7 @@ jobs:
           PACK_INDEXER_FIXTURE=0 ./node_modules/.bin/vitest run --config vitest.config.ts test/info-refs.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/ref-loader-red.json" > "$d/ref-loader-red.log" 2>&1; red=$?
           set -e
           test "$red" -ne 0
-          grep -F "GITRA_REF_LOADER_RED_STATUS 200" "$d/ref-loader-red.log"
+          sed -E 's/\x1B\[[0-9;]*[mK]//g' "$d/ref-loader-red.log" | grep -F "GITRA_REF_LOADER_RED_STATUS 200"
           node -e 'const r=require(process.argv[1]);const a=r.testResults.flatMap(x=>x.assertionResults);if(r.numFailedTests!==1||r.numPassedTests!==4||!a.some(x=>x.status==="failed"&&x.title==="metadata RPC failure returns explicit service error and does not poison refs"&&x.failureMessages.join(" ").includes("expected 200 to be 503")))throw Error("controlled reproduction not established")' "$d/ref-loader-red.json"
           node --input-type=module <<'NODE'
           import fs from "node:fs";import assert from "node:assert/strict";const ops=[["src/worker/routes/git.ts","        return { head: result.head, refs: result.refs };","        // The DO always returns a HEAD (including an unborn HEAD for an empty repo).\n        // The read helper returns an undefined HEAD when its RPC fails. Do not cache that sentinel.\n        if (!result.head) return null;\n        return { head: result.head, refs: result.refs };"],["src/worker/routes/git.ts","    const { head, refs } = refsData || { refs: [] };","    if (!refsData?.head) {\n      log.warn(\"git:ls-refs-load-failed\", { repoId: route.doName });\n      return new Response(\"Repository references temporarily unavailable\\n\", { status: 503, headers: { \"Cache-Control\": \"no-store\", \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n    const { head, refs } = refsData;"]];
