@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [static, unit-node, auth, worker-a, worker-b, worker-c, fixture, security, runtime-free-queues, runtime-free-inline, runtime-paid-queues, runtime-paid-inline]
+        lane: [static, unit-node, auth, worker-a, worker-b, worker-c, fixture, security, task-controls, runtime-free-queues, runtime-free-inline, runtime-paid-queues, runtime-paid-inline]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -83,8 +83,9 @@ jobs:
           git ls-files -s | cmp "$d/candidate/candidate-index.txt" -
           git diff --exit-code
           node -e 'const p=require(process.argv[1]);if(!p.reproduced||!p.non_thin_native_index_verified||p.commit!=="9a2fb147f2c61d0cab52c883e7e26f5b7948e3ed")throw Error("fixture provenance invalid")' "$d/candidate/fixture-provenance.json"
-          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==3||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("fixture not accepted")' "$d/candidate/worker-fixture.json"
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==4||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("fixture not accepted")' "$d/candidate/worker-fixture.json"
           grep -q 'All validations passed.' "$d/candidate/standalone-fixture.log"
+          grep -q 'fixture:post-health' "$d/candidate/worker-fixture.log"
           lock="$(sha256sum package-lock.json | cut -d' ' -f1)"
           audit="$(sha256sum "$d/candidate/current-full.json" | cut -d' ' -f1)"
           if node -e 'process.exit(require(process.argv[1]).metadata.vulnerabilities.total===0?0:1)' "$d/candidate/current-full.json"; then
@@ -99,6 +100,7 @@ jobs:
           const r=JSON.parse(fs.readFileSync(file,"utf8")),body=r.body??"";
           assert.ok(["COMMENTED","APPROVED"].includes(r.state));
           assert.ok(r.user?.login&&!["technicelnurnobi","teamdarkdevil-dev"].includes(r.user.login));
+          assert.ok(["OWNER","MEMBER","COLLABORATOR"].includes(r.author_association),"reviewer must have repository association");
           for(const line of ["QA-F03 DISPOSITION: ACCEPT","Candidate tree: "+tree,"Lock SHA256: "+lock,"Audit SHA256: "+audit]) assert.ok(body.split(/\r?\n/).includes(line),line);
           const expiry=body.match(/^Expires UTC: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m)?.[1];
           assert.ok(expiry&&Date.parse(expiry)>Date.now());
@@ -221,7 +223,8 @@ jobs:
           ./node_modules/.bin/tsx test/scripts/validate-fixture-indexer.ts > "$d/evidence/standalone-fixture.log" 2>&1
           grep -q 'All validations passed.' "$d/evidence/standalone-fixture.log"
           ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/evidence/worker-fixture.json" > "$d/evidence/worker-fixture.log" 2>&1
-          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==3||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("required fixture failed")' "$d/evidence/worker-fixture.json"
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==4||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("required fixture failed")' "$d/evidence/worker-fixture.json"
+          grep -q 'fixture:post-health' "$d/evidence/worker-fixture.log"
       - name: Fresh dependency audit against reviewed graph
         if: matrix.lane == 'security' && steps.install.outcome == 'success'
         shell: bash
@@ -244,6 +247,14 @@ jobs:
           }
           NODE
           echo "FRESH_FULL_AUDIT_EXIT $full"
+      - name: Queue handler failure retry and idempotence controls
+        if: matrix.lane == 'task-controls' && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step02/evidence"
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/repository-delete.worker.test.ts test/queue-malformed.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/task-controls.json" > "$d/task-controls.log" 2>&1
+          node -e 'const r=require(process.argv[1]);const a=r.testResults.flatMap(t=>t.assertionResults);if(r.numPassedTests!==10||r.numFailedTests!==0||r.numPendingTests!==0||!a.some(t=>t.status==="passed"&&t.title.includes("R2 list failure"))||!a.some(t=>t.status==="passed"&&t.title.includes("replay after D1 row")))throw Error("queue fault/replay controls incomplete")' "$d/task-controls.json"
       - name: Built Worker four-configuration runtime qualification
         id: runtime
         if: startsWith(matrix.lane, 'runtime-') && steps.install.outcome == 'success'
@@ -327,8 +338,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  step01-pack-remediation:
-    if: startsWith(github.event.head_commit.message, 'GITRA_STEP01_PACK_REMEDIATION ')
+  step01-lifecycle-remediation:
+    if: startsWith(github.event.head_commit.message, 'GITRA_STEP01_LIFECYCLE ')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -371,19 +382,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The authorized workflow writer prepares the job; a separate empty native push starts it.
-          test "$(git rev-parse HEAD~2)" = 0056bc549b769b80203d61bfb5a28a5bc8cc3e9d
-          test "$(git rev-parse HEAD~3)" = e24b2ba318e313684cc420f3b00eabe8581b602c
-          test "$(git rev-parse HEAD~3^{tree})" = bc818287bf931a9016aeed68c5000fdd038ad020
-          test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD~1^{tree})"
-          test "$(git diff --name-only HEAD~3 HEAD)" = .github/workflows/baseline-qa-01.yml
+          test "$(git rev-parse HEAD~1)" = 24f0ad8292ea72544aa390898bc79f3659b66ace
+          test "$(git rev-parse HEAD~1^{tree})" = ce1b81d2f288337b23b79148b278b5f6c1a10b04
+          test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
+          git show "$GITHUB_SHA:.github/workflows/baseline-qa-01.yml" > "$RUNNER_TEMP/qualified-workflow.yml"
           d="$RUNNER_TEMP/gate-evidence"
           old="$RUNNER_TEMP/previous-candidate"
           mkdir -p "$d" "$old" "$RUNNER_TEMP/archived-fixture"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15787990281/zip -o "$RUNNER_TEMP/old.zip"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15791220172/zip -o "$RUNNER_TEMP/old.zip"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15788045221/zip -o "$RUNNER_TEMP/fixture.zip"
           unset ARTIFACT_TOKEN
-          echo "40cbd959512e2435fb26effcb7ac1bbcd69f58de0152da33a5af36f91f25e097  $RUNNER_TEMP/old.zip" | sha256sum -c -
+          echo "658aaf643f28d4c4b28f0474c480bf8c86b625250b54f79daad01d11c5711d40  $RUNNER_TEMP/old.zip" | sha256sum -c -
           echo "2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc  $RUNNER_TEMP/fixture.zip" | sha256sum -c -
           unzip -tq "$RUNNER_TEMP/old.zip"
           unzip -tq "$RUNNER_TEMP/fixture.zip"
@@ -394,7 +403,7 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36
           git apply --check --index "$old/patch.diff"
           git apply --index "$old/patch.diff"
-          test "$(git write-tree)" = 7c1a130402753b16c2731035d069a3dd9d855539
+          test "$(git write-tree)" = 17a6d46fc4ad1471f09dc8b20f62558f3ceb34f5
           git ls-files -s | cmp "$old/candidate-index.txt" -
           git diff --exit-code
           test "$(git rev-parse :package-lock.json)" = 212c487177955a835850dfc423fc3b1588b7766f
@@ -404,50 +413,43 @@ jobs:
           printf '%s  %s\n' ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef uncommitted-fixture/git-v2.52.0-real-history.pack 4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2 uncommitted-fixture/git-v2.52.0-real-history.idx > "$d/fixture-files.SHA256"
           sha256sum -c "$d/fixture-files.SHA256"
           cp "$old/fixture-provenance.json" "$d/"
-          git verify-pack uncommitted-fixture/git-v2.52.0-real-history.idx > "$d/native-verify-pack.txt"
+          git verify-pack -v uncommitted-fixture/git-v2.52.0-real-history.idx > "$d/native-verify-pack.txt"
           echo "PACK_INDEXER_FIXTURE=alternate" >> "$GITHUB_ENV"
           echo "PACK_INDEXER_ALT_PACK_SHA256=ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef" >> "$GITHUB_ENV"
           echo "PACK_INDEXER_ALT_IDX_SHA256=4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2" >> "$GITHUB_ENV"
           echo "EXACT_RECOVERY_PASS"
-      - name: Apply only verified causal resolver correction
+      - name: Apply scoped fixture lifecycle and qualification corrections
         id: patch
         shell: bash
         run: |
           set -euo pipefail
-          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --strict-peer-deps
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           import assert from "node:assert/strict";
           import {execFileSync} from "node:child_process";
-          const expected = {"src/worker/git/pack/indexer/resolve/reader.ts":"03be663536a0de0a529cf30764a5e934cd2b2e7e","src/worker/git/pack/indexer/resolve/index.ts":"b6e00ccdd032ac1b4d9dfb789de1b7cb1dc7fb77","src/worker/git/pack/indexer/resolve/payloadCache.ts":"20c8a7ecbdff5e1e67d2f7089342be3704ac1646","src/worker/git/pack/indexer/resolve/materialize.ts":"d8be58b57ecc14ebba1bf34d58e9a53d56376fc2","test/pack-indexer.resolve.ofs.worker.test.ts":"d7619e17e3a0d77f31104f5ff5f00bd1712bd51f"};
-          for (const [p,sha] of Object.entries(expected)) assert.equal(execFileSync("git",["rev-parse",":"+p],{encoding:"utf8"}).trim(),sha,p);
-          const ops = [["src/worker/git/pack/indexer/resolve/reader.ts","  private signal?: AbortSignal;","  private signal?: AbortSignal;\n  private windows = new Map<number, Uint8Array<ArrayBufferLike>>();\n  private rangeReads = 0;\n  private windowHits = 0;\n  private maxWindows: number;"],["src/worker/git/pack/indexer/resolve/reader.ts","    signal?: AbortSignal\n  ) {","    signal?: AbortSignal,\n    maxWindows = 1\n  ) {"],["src/worker/git/pack/indexer/resolve/reader.ts","    this.signal = signal;","    this.signal = signal;\n    this.maxWindows = maxWindows;"],["src/worker/git/pack/indexer/resolve/reader.ts","  /** Preload a large sequential chunk starting at the given offset. */\n  async preload(offset: number): Promise<void> {\n    this.throwIfAborted(\"reader:preload\");\n    const bytesLeft = this.packSize - offset;","  /** Release compressed bytes before building the reference sidecar. */\n  release(): void {\n    this.windows.clear();\n    this.buf = new Uint8Array(0);\n  }\n\n  stats() {\n    return { rangeReads: this.rangeReads, windowHits: this.windowHits };\n  }\n\n  /** Preload a sequential window, or reuse an aligned page in bounded random-access mode. */\n  async preload(offset: number): Promise<void> {\n    this.throwIfAborted(\"reader:preload\");\n    if (this.maxWindows > 1) {\n      offset = Math.floor(offset / this.chunkSize) * this.chunkSize;\n      const cached = this.windows.get(offset);\n      if (cached) {\n        this.windows.delete(offset);\n        this.windows.set(offset, cached);\n        this.buf = cached;\n        this.bufAbsStart = offset;\n        this.windowHits++;\n        return;\n      }\n      // Evict before fetching, keeping retained compressed pages within the byte ceiling.\n      if (this.windows.size >= this.maxWindows) {\n        const oldest = this.windows.keys().next();\n        if (!oldest.done) {\n          this.windows.delete(oldest.value);\n          if (this.bufAbsStart === oldest.value) this.buf = new Uint8Array(0);\n        }\n      }\n    }\n    const bytesLeft = this.packSize - offset;"],["src/worker/git/pack/indexer/resolve/reader.ts","    const chunk = await readPackRange(this.env, this.packKey, offset, readLen, {","    this.rangeReads++;\n    const chunk = await readPackRange(this.env, this.packKey, offset, readLen, {"],["src/worker/git/pack/indexer/resolve/reader.ts","    this.buf = chunk;\n    this.bufAbsStart = offset;","    this.buf = chunk;\n    this.bufAbsStart = offset;\n    if (this.maxWindows > 1) this.windows.set(offset, chunk);"],["src/worker/git/pack/indexer/resolve/reader.ts","\n      const data = await readPackRange(this.env, this.packKey, offset, length, {","\n      this.rangeReads++;\n      const data = await readPackRange(this.env, this.packKey, offset, length, {"],["src/worker/git/pack/indexer/resolve/reader.ts","\n    const data = await readPackRange(this.env, this.packKey, offset, length, {","\n    this.rangeReads++;\n    const data = await readPackRange(this.env, this.packKey, offset, length, {"],["src/worker/git/pack/indexer/resolve/reader.ts","\n      const data = await readPackRange(this.env, this.packKey, offset, Math.min(maxLength, 1), {","\n      this.rangeReads++;\n      const data = await readPackRange(this.env, this.packKey, offset, Math.min(maxLength, 1), {"],["src/worker/git/pack/indexer/resolve/reader.ts","   * buffered chunk, return a subarray. Otherwise preload a new chunk starting\n   * at the requested offset so nearby follow-on reads stay coalesced.","   * buffered chunk, return a subarray. Otherwise preload a sequential chunk\n   * or an aligned cached page so nearby reads stay coalesced."],["src/worker/git/pack/indexer/resolve/payloadCache.ts","  private totalBytes = 0;","  private totalBytes = 0;\n  private hits = 0;\n  private misses = 0;\n  private replays = 0;"],["src/worker/git/pack/indexer/resolve/payloadCache.ts","    if (!this.present[index]) return undefined;\n    const payload = this.payloads[index];\n    if (!payload) return undefined;","    const payload = this.payloads[index];\n    if (!this.present[index] || !payload) {\n      this.misses++;\n      return undefined;\n    }\n    this.hits++;"],["src/worker/git/pack/indexer/resolve/payloadCache.ts","  private touch(index: number): void {","  noteReplay(): void {\n    this.replays++;\n  }\n\n  stats() {\n    return { hits: this.hits, misses: this.misses, replays: this.replays, retainedBytes: this.totalBytes };\n  }\n\n  /** No payload is needed after the resolver has recorded all OIDs and refs. */\n  release(): void {\n    this.payloads.fill(undefined);\n    this.present.fill(0);\n    this.totalBytes = 0;\n    this.cachedEntries = 0;\n    this.head = LIST_END;\n    this.tail = LIST_END;\n  }\n\n  private touch(index: number): void {"],["src/worker/git/pack/indexer/resolve/materialize.ts","    const deltaIndex = pending.pop()!;","    const deltaIndex = pending.pop()!;\n    lru.noteReplay();"],["src/worker/git/pack/indexer/resolve/index.ts"," * Processes entries from the scan result in pack-offset order, resolves delta"," * Processes entries in dependency or pack-offset order, resolves delta"],["src/worker/git/pack/indexer/resolve/index.ts"," * Processing in offset order naturally satisfies the OFS_DELTA dependency\n * ordering (bases are always at lower offsets). REF_DELTA entries are first"," * OFS-only packs can resolve each dependency tree together to retain hot bases;\n * the offset-order fallback remains for small explicitly configured caches.\n * REF_DELTA entries are first"],["src/worker/git/pack/indexer/resolve/index.ts","const RESOLVE_PROGRESS_STEPS = 20;","const RESOLVE_PROGRESS_STEPS = 20;\nconst OFS_PAGE_SIZE = 128 * 1024;\nconst OFS_PAGE_BUDGET = 20 * 1024 * 1024;\n// The old two 4 MiB readers plus payload cache are the combined cache ceiling.\nconst OFS_PAYLOAD_TRANSFER = OFS_PAGE_BUDGET - 2 * DEFAULT_CHUNK_SIZE;"],["src/worker/git/pack/indexer/resolve/index.ts","  const lru = new PayloadLRU(lruBudget ?? DEFAULT_LRU_BUDGET, objectCount);\n  const chunkSize = opts.chunkSize ?? DEFAULT_CHUNK_SIZE;","  const payloadBudget = lruBudget ?? DEFAULT_LRU_BUDGET;\n  const dependencyOrder =\n    scanResult.refDeltaCount === 0 &&\n    opts.chunkSize === undefined &&\n    payloadBudget >= OFS_PAYLOAD_TRANSFER + OFS_PAGE_SIZE;\n  const lru = new PayloadLRU(\n    dependencyOrder ? payloadBudget - OFS_PAYLOAD_TRANSFER : payloadBudget,\n    objectCount\n  );\n  const chunkSize = opts.chunkSize ?? DEFAULT_CHUNK_SIZE;"],["src/worker/git/pack/indexer/resolve/index.ts","  // Two readers: one for the main sequential pass, one for rematerialization\n  // and deferred work so cache misses do not trash the main pass window.","  // Dependency order uses one shared bounded page cache for both normal and\n  // rematerialized entries. Mixed/tiny-chunk paths retain the sequential readers."],["src/worker/git/pack/indexer/resolve/index.ts","    packSize,\n    chunkSize,\n    opts.limiter,\n    opts.countSubrequest,\n    log,\n    opts.signal\n  );\n  const auxReader = new SequentialReader(","    packSize,\n    dependencyOrder ? OFS_PAGE_SIZE : chunkSize,\n    opts.limiter,\n    opts.countSubrequest,\n    log,\n    opts.signal,\n    dependencyOrder ? OFS_PAGE_BUDGET / OFS_PAGE_SIZE : 1\n  );\n  const auxReader = dependencyOrder ? seqReader : new SequentialReader("],["src/worker/git/pack/indexer/resolve/index.ts","    propagateDeadlines(table, objectCount, baseIndex, deadlines);\n    lru.setDeadlines(deadlines);\n    await seqReader.preload(table.offsets[0]);\n\n    let resolved = initialResolvedCount;\n    for (let i = 0; i < objectCount; i++) {","    if (!dependencyOrder) {\n      propagateDeadlines(table, objectCount, baseIndex, deadlines);\n      lru.setDeadlines(deadlines);\n      await seqReader.preload(table.offsets[0]);\n    }\n\n    const order = dependencyOrder\n      ? walkOfsDependencies(baseIndex, isBase, table.resolved)\n      : packOffsetOrder(objectCount);\n    let resolved = initialResolvedCount;\n    for (const i of order) {"],["src/worker/git/pack/indexer/resolve/index.ts","      lru.setCurrentOffset(table.offsets[i]);\n      if (table.resolved[i]) {","      if (!dependencyOrder) lru.setCurrentOffset(table.offsets[i]);\n      if (table.resolved[i]) {"],["src/worker/git/pack/indexer/resolve/index.ts","    return await writeAndParseIdx(resolveOpts, packKey, packSize, table, objectCount, packChecksum);\n  }\n\n  const refLookup = createRefBaseLookup(scanResult);","    log.info(\"resolve:ofs-cache-stats\", {\n      dependencyOrder,\n      payload: lru.stats(),\n      sequential: seqReader.stats(),\n      auxiliary: dependencyOrder ? null : auxReader.stats(),\n    });\n    lru.release();\n    seqReader.release();\n    if (!dependencyOrder) auxReader.release();\n    return await writeAndParseIdx(resolveOpts, packKey, packSize, table, objectCount, packChecksum);\n  }\n\n  const refLookup = createRefBaseLookup(scanResult);"],["src/worker/git/pack/indexer/resolve/index.ts","function buildOfsDependencies(","/** Walk each OFS dependency tree iteratively; siblings remain in pack order. */\nfunction* walkOfsDependencies(\n  baseIndex: Int32Array,\n  isBase: Uint8Array,\n  resolved: Uint8Array\n): Generator<number> {\n  const firstChild = new Int32Array(baseIndex.length).fill(-1);\n  const nextSibling = new Int32Array(baseIndex.length).fill(-1);\n  for (let i = baseIndex.length - 1; i >= 0; i--) {\n    const parent = baseIndex[i];\n    if (parent < 0) continue;\n    nextSibling[i] = firstChild[parent];\n    firstChild[parent] = i;\n  }\n  for (let root = 0; root < baseIndex.length; root++) {\n    if (baseIndex[root] >= 0 || !isBase[root] || !resolved[root]) continue;\n    let entry = root;\n    while (true) {\n      yield entry;\n      if (firstChild[entry] >= 0) {\n        entry = firstChild[entry];\n        continue;\n      }\n      while (entry !== root && nextSibling[entry] < 0) entry = baseIndex[entry];\n      if (entry === root) break;\n      entry = nextSibling[entry];\n    }\n  }\n}\n\nfunction* packOffsetOrder(count: number): Generator<number> {\n  for (let i = 0; i < count; i++) yield i;\n}\n\nfunction buildOfsDependencies("],["test/pack-indexer.resolve.ofs.worker.test.ts","  it(\"fails fast when rematerialization encounters a cyclic base chain\", async () => {","  it(\"reuses bounded aligned reader pages across non-sequential reads\", async () => {\n    const bytes = Uint8Array.from({ length: 48 }, (_, i) => i);\n    const packKey = \"test/resolve-aligned-pages.pack\";\n    await env.REPO_BUCKET.put(packKey, bytes);\n    const labels: string[] = [];\n    const counter = { count: 0 };\n    const reader = new SequentialReader(\n      env, packKey, bytes.length, 8, makeTracingLimiter(labels),\n      makeCountSubrequest(counter), log, undefined, 2\n    );\n    for (const offset of [1, 17, 3, 33, 17]) {\n      expect(await reader.readWindow(offset, 3)).toEqual(bytes.subarray(offset, offset + 3));\n    }\n    expect(counter.count).toBe(4);\n    expect(labels.filter((label) => label === \"r2:get-range\")).toHaveLength(4);\n    expect(reader.stats()).toEqual({ rangeReads: 4, windowHits: 1 });\n    reader.release();\n    expect(await reader.readWindow(47, 4)).toEqual(bytes.subarray(47));\n    expect(counter.count).toBe(5);\n  });\n\n  it(\"resolves interleaved OFS dependency trees without changing object identity\", async () => {\n    const a = new TextEncoder().encode(\"first root\\n\");\n    const b = new TextEncoder().encode(\"second root\\n\");\n    const suffix = new TextEncoder().encode(\"child\\n\");\n    const aChild = new Uint8Array(a.length + suffix.length);\n    aChild.set(a); aChild.set(suffix, a.length);\n    const bChild = new Uint8Array(b.length + suffix.length);\n    bChild.set(b); bChild.set(suffix, b.length);\n    const tail = new Uint8Array(aChild.length + suffix.length);\n    tail.set(aChild); tail.set(suffix, aChild.length);\n    const pack = await buildPack([\n      { type: \"blob\", payload: a },\n      { type: \"blob\", payload: b },\n      { type: \"ofs-delta\", baseIndex: 0, delta: buildAppendOnlyDelta(a, suffix) },\n      { type: \"ofs-delta\", baseIndex: 1, delta: buildAppendOnlyDelta(b, suffix) },\n      { type: \"ofs-delta\", baseIndex: 2, delta: buildAppendOnlyDelta(aChild, suffix) },\n    ]);\n    const packKey = \"test/resolve-interleaved-dependencies.pack\";\n    await env.REPO_BUCKET.put(packKey, pack);\n    const opts = { env, packKey, packSize: pack.length, limiter: makeLimiter(), countSubrequest: () => {}, log };\n    const scanResult = await scanPack(opts);\n    const result = await resolveDeltasAndWriteIdx({ ...opts, scanResult, repoId: uniqueRepoId() });\n    expect(result.objectCount).toBe(5);\n    for (const [i, payload] of [a, b, aChild, bChild, tail].entries()) {\n      expect(bytesToHex(scanResult.table.oids.subarray(i * 20, (i + 1) * 20))).toBe(await computeOid(\"blob\", payload));\n    }\n  });\n\n  it(\"fails fast when rematerialization encounters a cyclic base chain\", async () => {"]];
-          for (const [p,a,b] of ops) {
-            const s=fs.readFileSync(p,"utf8");
-            assert.equal(s.split(a).length,2,"anchor "+p+" "+a);
-            fs.writeFileSync(p,s.replace(a,()=>b));
-          }
+          const expected = {"test/pack-indexer-fixture.worker.test.ts":"28fabe4c40c72b8c0d606f5f0c2ef99565808abc","vitest.config.ts":"97e3930a9e0c05a3f2c1dd1ff69f8797c2c6e63f","test/scripts/final-production-acceptance.mjs":"39bd872c8ecf74869a4bf2144d61d3f7a55aeba3",".github/workflows/baseline-qa-01.yml":"724cd2ab16f72c9d3909b63c83467b58584a095c"};
+          for(const [p,sha] of Object.entries(expected)) assert.equal(execFileSync("git",["rev-parse",":"+p],{encoding:"utf8"}).trim(),sha,p);
+          const ops = [["test/pack-indexer-fixture.worker.test.ts","import { packIndexKey } from \"@/worker/keys\";","import { packIndexKey, packRefsKey } from \"@/worker/keys\";"],["test/pack-indexer-fixture.worker.test.ts","  if (!resp.ok) return null;","  if (!resp.ok) {\n    await resp.body?.cancel();\n    return null;\n  }"],["test/pack-indexer-fixture.worker.test.ts","describe(\"pack indexer fixture validation\", () => {","async function cleanupPack(packKey: string): Promise<void> {\n  const keys = [packKey, packIndexKey(packKey), packRefsKey(packKey)];\n  await env.REPO_BUCKET.delete(keys);\n  for (const key of keys) expect(await env.REPO_BUCKET.head(key)).toBeNull();\n}\n\nasync function uploadFixturePack(packKey: string): Promise<number> {\n  const resp = await fixtureEnv.FIXTURE_READER.fetch(\n    new Request(`http://fixture/${encodeURIComponent(`uncommitted-fixture/${FIXTURE_PACK_NAME}.pack`)}`)\n  );\n  const size = Number(resp.headers.get(\"Content-Length\"));\n  if (!resp.ok || !resp.body || !Number.isSafeInteger(size) || size <= 0 || size > 64 * 1024 * 1024) {\n    await resp.body?.cancel();\n    throw new Error(\"FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED\");\n  }\n  // Avoid retaining the full pack in the isolate while the indexer builds its sidecar.\n  const fls = new FixedLengthStream(size);\n  const abort = new AbortController();\n  const transfer = resp.body.pipeTo(fls.writable, { signal: abort.signal });\n  const upload = env.REPO_BUCKET.put(packKey, fls.readable);\n  try {\n    await Promise.all([transfer, upload]);\n  } catch (error) {\n    abort.abort(error);\n    await Promise.allSettled([transfer, upload]);\n    throw error;\n  }\n  return size;\n}\n\ndescribe(\"pack indexer fixture validation\", () => {"],["test/pack-indexer-fixture.worker.test.ts","    await env.REPO_BUCKET.put(packKey, packBytes);","    try {\n    await env.REPO_BUCKET.put(packKey, packBytes);"],["test/pack-indexer-fixture.worker.test.ts","    expect(counter.count).toBeLessThan(DEFAULT_SUBREQUEST_BUDGET);\n  });","    expect((await idxObj!.arrayBuffer()).byteLength).toBeGreaterThan(0);\n    expect(counter.count).toBeLessThan(DEFAULT_SUBREQUEST_BUDGET);\n    } finally {\n      await cleanupPack(packKey);\n    }\n  });"],["test/pack-indexer-fixture.worker.test.ts","      // Read fixture files via the FIXTURE_READER service binding.\n      const fixturePack = await readFixtureFile(`uncommitted-fixture/${FIXTURE_PACK_NAME}.pack`);\n      const fixtureIdx = await readFixtureFile(`uncommitted-fixture/${FIXTURE_PACK_NAME}.idx`);\n      if (!fixturePack || !fixtureIdx) {\n        throw new Error(\"FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED\");\n      }\n\n      if (alternate) expect(fixturePack.byteLength).toBeGreaterThanOrEqual(42 * 1024 * 1024);\n      log.info(\"fixture:loaded\", {\n        provenance: alternate ? \"git/git v2.52.0 real history\" : \"original\",\n        packBytes: fixturePack.byteLength,\n        idxBytes: fixtureIdx.byteLength,\n      });\n\n      // Upload the fixture through FixedLengthStream because the local harness\n      // needs a known-length stream for R2.put(). The integrated receive path\n      // still needs to handle real chunked client uploads separately.\n      const fls = new FixedLengthStream(fixturePack.byteLength);\n      const flsWriter = fls.writable.getWriter();\n      const UPLOAD_CHUNK = 512 * 1024;\n      const writePromise = (async () => {\n        for (let offset = 0; offset < fixturePack.byteLength; offset += UPLOAD_CHUNK) {\n          const end = Math.min(offset + UPLOAD_CHUNK, fixturePack.byteLength);\n          await flsWriter.write(fixturePack.subarray(offset, end));\n        }\n        await flsWriter.close();\n      })();\n      await Promise.all([env.REPO_BUCKET.put(FIXTURE_PACK_KEY, fls.readable), writePromise]);","      try {\n      const packBytes = await uploadFixturePack(FIXTURE_PACK_KEY);\n      const fixtureIdx = await readFixtureFile(`uncommitted-fixture/${FIXTURE_PACK_NAME}.idx`);\n      if (!fixtureIdx) throw new Error(\"FINAL_REQUIRED_FIXTURE_MISSING_OR_UNVERIFIED\");\n      if (alternate) expect(packBytes).toBeGreaterThanOrEqual(42 * 1024 * 1024);\n      log.info(\"fixture:loaded\", {\n        provenance: alternate ? \"git/git v2.52.0 real history\" : \"original\",\n        packBytes,\n        idxBytes: fixtureIdx.byteLength,\n      });"],["test/pack-indexer-fixture.worker.test.ts","      expect(head!.size).toBe(fixturePack.byteLength);","      expect(head!.size).toBe(packBytes);"],["test/pack-indexer-fixture.worker.test.ts","      expect(firstMismatch).toBe(-1);","      expect(firstMismatch).toBe(-1);\n      const refsHead = await env.REPO_BUCKET.head(packRefsKey(FIXTURE_PACK_KEY));\n      expect(resolveResult.refIndexBytes).toBeGreaterThan(0);\n      expect(refsHead?.size).toBe(resolveResult.refIndexBytes);\n      if (alternate) expect(resolveResult.refIndexBytes).toBe(127041064);"],["test/pack-indexer-fixture.worker.test.ts","        idxBytes: resolveResult.idxBytes,\n      });\n    }","        idxBytes: resolveResult.idxBytes,\n      });\n      } finally {\n        await cleanupPack(FIXTURE_PACK_KEY);\n        log.info(\"fixture:cleanup-complete\", { packKey: FIXTURE_PACK_KEY });\n      }\n    }"],["test/pack-indexer-fixture.worker.test.ts","    expect(res.status).toBe(403);","    const responseBody = await res.text();\n    expect(res.status).toBe(403);\n    expect(responseBody).toBe(\"forbidden fixture path\");"],["test/pack-indexer-fixture.worker.test.ts","    expect(responseBody).toBe(\"forbidden fixture path\");\n  }\n});","    expect(responseBody).toBe(\"forbidden fixture path\");\n  }\n});\n\nit.skipIf(![\"1\", \"alternate\"].includes(fixtureEnv.PACK_INDEXER_FIXTURE ?? \"\"))(\n  \"keeps fixture service and R2 healthy after indexing\",\n  async () => {\n    // This test must execute in the same suite after the heavyweight fixture and confinement.\n    for (const key of [FIXTURE_PACK_KEY, packIndexKey(FIXTURE_PACK_KEY), packRefsKey(FIXTURE_PACK_KEY)]) {\n      expect(await env.REPO_BUCKET.head(key)).toBeNull();\n    }\n    const idx = await readFixtureFile(`uncommitted-fixture/${FIXTURE_PACK_NAME}.idx`);\n    expect(idx?.byteLength).toBeGreaterThan(0);\n    if (alternate) expect(idx?.byteLength).toBe(1881552);\n    const probe = \"test/fixture/post-health-probe\";\n    try {\n      await env.REPO_BUCKET.put(probe, \"post-fixture-health\");\n      const obj = await env.REPO_BUCKET.get(probe);\n      expect(await obj?.text()).toBe(\"post-fixture-health\");\n    } finally {\n      await env.REPO_BUCKET.delete(probe);\n    }\n    expect(await env.REPO_BUCKET.head(probe)).toBeNull();\n    log.info(\"fixture:post-health\", { service: true, r2: true });\n  }\n);"],["vitest.config.ts","              const data = readFileSync(resolved);","              let data = readFileSync(resolved);"],["vitest.config.ts","              return new Response(data, { headers: { \"Content-Length\": String(data.byteLength) } });","              // Preserve the exact verified snapshot, but emit bounded chunks and release\n              // its reference on completion/cancellation rather than returning one huge body.\n              const size = data.byteLength;\n              let offset = 0;\n              const stream = new ReadableStream({\n                pull(controller) {\n                  const end = Math.min(size, offset + 512 * 1024);\n                  controller.enqueue(data.subarray(offset, end));\n                  offset = end;\n                  if (offset === size) {\n                    data = Buffer.alloc(0);\n                    controller.close();\n                  }\n                },\n                cancel() {\n                  data = Buffer.alloc(0);\n                },\n              });\n              return new Response(stream, { headers: { \"Content-Length\": String(size) } });"],["test/scripts/final-production-acceptance.mjs","      if (msg.method === \"Runtime.exceptionThrown\") exceptions.push(\"uncaught-runtime-exception\");","      if (msg.method === \"Runtime.exceptionThrown\") exceptions.push(\"uncaught-runtime-exception\");\n      if (msg.method === \"Runtime.consoleAPICalled\" && msg.params?.type === \"error\") exceptions.push(\"console-error\");\n      if (msg.method === \"Log.entryAdded\" && msg.params?.entry?.level === \"error\") exceptions.push(\"browser-log-error\");"],["test/scripts/final-production-acceptance.mjs","    await cdp(\"Network.enable\");","    await cdp(\"Network.enable\");\n    await cdp(\"Log.enable\");\n    await cdp(\"Accessibility.enable\");"],["test/scripts/final-production-acceptance.mjs","      record(\"browser-login-form-\" + width, formCheck, { width, height });","      record(\"browser-login-form-\" + width, formCheck, { width, height });\n      const ax = await cdp(\"Accessibility.getFullAXTree\");\n      const controls = ax.nodes.filter((n) => !n.ignored && [\"textbox\", \"button\"].includes(n.role?.value));\n      const namedInputs = controls.filter((n) => n.role.value === \"textbox\" && n.name?.value?.trim());\n      const namedButton = controls.some((n) => n.role.value === \"button\" && n.name?.value?.trim());\n      record(\"browser-accessible-login-controls-\" + width, namedInputs.length >= 2 && namedButton, {\n        namedInputs: namedInputs.length,\n        namedButton,\n      });\n      const focused = new Set();\n      for (let i = 0; i < 12 && focused.size < 3; i++) {\n        await cdp(\"Input.dispatchKeyEvent\", { type: \"keyDown\", key: \"Tab\", code: \"Tab\", windowsVirtualKeyCode: 9 });\n        await cdp(\"Input.dispatchKeyEvent\", { type: \"keyUp\", key: \"Tab\", code: \"Tab\", windowsVirtualKeyCode: 9 });\n        const f = await evaluate(\"(()=>{const a=document.activeElement;return a?.closest('form[action=\\\"/auth/login\\\"]')?(a.name|| (a.matches('button[type=\\\"submit\\\"]')?'submit':'')):''})()\");\n        if ([\"username\", \"password\", \"submit\"].includes(f)) focused.add(f);\n      }\n      record(\"browser-keyboard-focus-\" + width, focused.size === 3, { controls: [...focused] });"],["test/scripts/final-production-acceptance.mjs","    record(\"task-repo-removed\", removed, { queued });","    record(\"task-repo-removed\", removed, { queued });\n    const after = await request(\"/auth/api/repositories\");\n    const afterRows = await after.json();\n    record(\"task-removal-stable\", after.ok && !afterRows.repositories.some((x) => x.id === qbody.id), { queued });"]];
+          for(const [p,a,b] of ops){const s=fs.readFileSync(p,"utf8");assert.equal(s.split(a).length,2,p+": anchor "+a.slice(0,120));fs.writeFileSync(p,s.replace(a,()=>b));}
           NODE
-          ./node_modules/.bin/prettier --write src/worker/git/pack/indexer/resolve/reader.ts src/worker/git/pack/indexer/resolve/index.ts src/worker/git/pack/indexer/resolve/payloadCache.ts src/worker/git/pack/indexer/resolve/materialize.ts test/pack-indexer.resolve.ofs.worker.test.ts
-          git add src/worker/git/pack/indexer/resolve/reader.ts src/worker/git/pack/indexer/resolve/index.ts src/worker/git/pack/indexer/resolve/payloadCache.ts src/worker/git/pack/indexer/resolve/materialize.ts test/pack-indexer.resolve.ofs.worker.test.ts
-          git diff --exit-code
-          git diff --cached --check
+          cp "$RUNNER_TEMP/qualified-workflow.yml" .github/workflows/baseline-qa-01.yml
+          ./node_modules/.bin/prettier --write test/pack-indexer-fixture.worker.test.ts vitest.config.ts test/scripts/final-production-acceptance.mjs
+          node --check test/scripts/final-production-acceptance.mjs
+          git add -- test/pack-indexer-fixture.worker.test.ts vitest.config.ts test/scripts/final-production-acceptance.mjs .github/workflows/baseline-qa-01.yml
           d="$RUNNER_TEMP/gate-evidence"
+          old="$RUNNER_TEMP/previous-candidate"
           git ls-files -s > "$d/candidate-index.txt"
           node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          import assert from "node:assert/strict";
-          const read=p=>new Map(fs.readFileSync(p,"utf8").trimEnd().split("\n").map(x=>{const [mode,path]=x.split("\t");return [path,mode]}));
-          const before=read(process.env.RUNNER_TEMP+"/previous-candidate/candidate-index.txt");
-          const after=read(process.env.RUNNER_TEMP+"/gate-evidence/candidate-index.txt");
-          const allowed=new Set(["src/worker/git/pack/indexer/resolve/reader.ts","src/worker/git/pack/indexer/resolve/index.ts","src/worker/git/pack/indexer/resolve/payloadCache.ts","src/worker/git/pack/indexer/resolve/materialize.ts","test/pack-indexer.resolve.ofs.worker.test.ts"]);
-          assert.equal(before.size,606);assert.equal(after.size,before.size);
-          const changed=[...before.keys()].filter(p=>before.get(p)!==after.get(p));
-          assert.deepEqual(changed.sort(),[...allowed].sort());
-          for(const p of changed)assert.equal(before.get(p).split(" ")[0],after.get(p).split(" ")[0]);
-          console.log("PROTECTED_PARITY",before.size-changed.length,"changed",changed);
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const dir=process.env.RUNNER_TEMP;const read=p=>new Map(fs.readFileSync(p,"utf8").trimEnd().split("\n").map(s=>{const [a,b]=s.split("\t");return [b,a]}));
+          const before=read(dir+"/previous-candidate/candidate-index.txt"),after=read(dir+"/gate-evidence/candidate-index.txt");
+          const allowed=new Set(["test/pack-indexer-fixture.worker.test.ts","vitest.config.ts","test/scripts/final-production-acceptance.mjs",".github/workflows/baseline-qa-01.yml"]);
+          assert.equal(before.size,606);assert.equal(after.size,before.size);const changed=[...before].filter(([p,v])=>after.get(p)!==v).map(([p])=>p);assert.equal(changed.length,allowed.size);for(const p of changed){assert.ok(allowed.has(p),p);assert.equal(before.get(p).split(" ")[0],after.get(p).split(" ")[0]);}console.log("PROTECTED_PARITY_PASS",before.size-changed.length,changed);
+          fs.writeFileSync(dir+"/gate-evidence/remaining-delta.txt",changed.sort().join("\n")+"\n");
           NODE
-          echo "CORRECTED_TREE $(git write-tree)"
+          git diff --exit-code
+          echo "LIFECYCLE_CANDIDATE_TREE $(git write-tree)"
       - name: Independent confinement negative
         id: confinement
         if: "!cancelled() && steps.patch.outcome == 'success'"
@@ -465,7 +467,7 @@ jobs:
           set -euo pipefail
           d="$RUNNER_TEMP/gate-evidence"
           ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer.connectivity.commits.worker.test.ts test/pack-indexer.connectivity.tags.worker.test.ts test/pack-indexer.resolve.ofs.worker.test.ts test/pack-indexer.resolve.ref.worker.test.ts test/pack-indexer.scan.worker.test.ts test/receive-adv.worker.test.ts test/receive-connectivity.worker.test.ts test/receive-invalid-ref.worker.test.ts test/receive-missing-parent.worker.test.ts test/streaming-receive.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/affected-worker.json" > "$d/affected-worker.log" 2>&1
-          node -e 'const a=require(process.argv[1]);if(!a.numPassedTests||a.numFailedTests||a.numPendingTests)throw Error("affected worker regression incomplete");console.log("WORKER_REGRESSION_PASS",a.numPassedTests)' "$d/affected-worker.json"
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests<66||a.numFailedTests||a.numPendingTests)throw Error("affected worker regression incomplete");console.log("WORKER_REGRESSION_PASS",a.numPassedTests)' "$d/affected-worker.json"
       - name: Reference index unit regression
         id: refs
         if: "!cancelled() && steps.patch.outcome == 'success'"
@@ -474,7 +476,7 @@ jobs:
           set -euo pipefail
           d="$RUNNER_TEMP/gate-evidence"
           ./node_modules/.bin/vitest run --config vitest.unit.config.ts test/pack-ref-index.test.ts --reporter=verbose --reporter=json --outputFile="$d/affected-unit.json" > "$d/affected-unit.log" 2>&1
-          node -e 'const a=require(process.argv[1]);if(!a.numPassedTests||a.numFailedTests||a.numPendingTests)throw Error("reference index regression incomplete");console.log("REF_INDEX_PASS",a.numPassedTests)' "$d/affected-unit.json"
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests<10||a.numFailedTests||a.numPendingTests)throw Error("reference index regression incomplete");console.log("REF_INDEX_PASS",a.numPassedTests)' "$d/affected-unit.json"
       - name: Standalone exact archived fixture qualification
         id: standalone
         if: "!cancelled() && steps.patch.outcome == 'success'"
@@ -495,8 +497,9 @@ jobs:
           d="$RUNNER_TEMP/gate-evidence"
           sha256sum -c "$d/fixture-files.SHA256"
           ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/worker-fixture.json" > "$d/worker-fixture.log" 2>&1
-          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==3||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("mandatory fixture or negative missing");console.log("FIXTURE_WORKER_PASS",a.numPassedTests)' "$d/worker-fixture.json"
-          grep -E 'fixture:loaded|fixture:stats|resolve:ofs-cache-stats' "$d/worker-fixture.log"
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==4||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("mandatory fixture or negative missing");console.log("FIXTURE_WORKER_PASS",a.numPassedTests)' "$d/worker-fixture.json"
+          grep -E 'fixture:loaded|fixture:stats|resolve:ofs-cache-stats|fixture:cleanup-complete|fixture:post-health' "$d/worker-fixture.log"
+          grep -q 'fixture:post-health' "$d/worker-fixture.log"
       - name: Typecheck and build changed candidate
         id: static
         if: "!cancelled() && steps.patch.outcome == 'success'"
@@ -504,6 +507,7 @@ jobs:
         run: |
           set -euo pipefail
           d="$RUNNER_TEMP/gate-evidence"
+          ./node_modules/.bin/prettier --check test/pack-indexer-fixture.worker.test.ts vitest.config.ts test/scripts/final-production-acceptance.mjs > "$d/format.log" 2>&1
           npm run typecheck > "$d/typecheck.log" 2>&1
           npm run build > "$d/build.log" 2>&1
       - name: Exact retained lock fresh audit
@@ -525,7 +529,7 @@ jobs:
           node -e 'for(const f of process.argv.slice(1)){const a=require(f);if(a.error||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log("CURRENT_AUDIT",a.metadata.vulnerabilities)}' "$d/current-full.json" "$d/current-runtime.json"
           test "$peers" -eq 0
           test "$prod" -eq 0
-          test "$full" -eq 0
+          if test "$full" -ne 0; then echo "QA_F03_REVIEW_REQUIRED"; exit 1; fi
       - name: Export corrected candidate and immutable proof
         if: "!cancelled() && steps.patch.outcome == 'success'"
         shell: bash
@@ -549,7 +553,7 @@ jobs:
           import {execFileSync} from "node:child_process";
           const d=process.env.RUNNER_TEMP+"/gate-evidence",old=process.env.RUNNER_TEMP+"/previous-candidate";
           const rows=fs.readFileSync(d+"/scope.txt","utf8").trimEnd().split("\n");
-          const allowed=new Set([...fs.readFileSync(old+"/changed-paths.txt","utf8").trimEnd().split("\n"),...["src/worker/git/pack/indexer/resolve/reader.ts","src/worker/git/pack/indexer/resolve/index.ts","src/worker/git/pack/indexer/resolve/payloadCache.ts","src/worker/git/pack/indexer/resolve/materialize.ts","test/pack-indexer.resolve.ofs.worker.test.ts"]]);
+          const allowed=new Set([...fs.readFileSync(old+"/changed-paths.txt","utf8").trimEnd().split("\n"),".github/workflows/baseline-qa-01.yml"]);
           assert.equal(rows.length,allowed.size);
           for(const row of rows){const [s,p]=row.split("\t");assert.ok(allowed.has(p)&&["M","A"].includes(s),row);const dest=path.join(d,"blobs",p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,execFileSync("git",["show",":"+p],{maxBuffer:4*1024*1024}));}
           console.log("STEP01_SCOPE",rows.length);
@@ -566,7 +570,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: step01-pack-remediation-evidence
+          name: step01-lifecycle-remediation-evidence
           path: ${{ runner.temp }}/gate-evidence/
           include-hidden-files: true
           if-no-files-found: error
