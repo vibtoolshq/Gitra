@@ -1,3 +1,124 @@
+
+
+## Owner-approved consolidated final defect closure — current authorization
+
+Anchor 35335049982a2ca0ddea8ce1f889e6073646286f / e89fc0322e7c89e1bdaa7891ca1e18112b3527d6; isolated candidate 933824cfc67f7911c98e2cad0cc9e9d4b60aaecf, artifact 15799760860, SHA256 bff7228c03553d084b6a4eca835389c3bf204991b53d4e8b2eab4bcd2f81f18f. Exact remaining scope (28 paths, supersedes prior remaining scope):
+
+- `.github/workflows/baseline-qa-01.yml`
+- `test/scripts/final-production-acceptance.mjs`
+- `test/repository-delete.worker.test.ts`
+- `AGENTS.md` — formatting only
+- `package.json` — conditional causal/compatible evidence required
+- `package-lock.json` — conditional causal/compatible evidence required
+- `vite.config.ts` — conditional causal/compatible evidence required
+- `test/tsconfig.json` — conditional causal/compatible evidence required
+- `src/worker/routes/git.ts` — conditional causal/compatible evidence required
+- `src/worker/git/receive/streamReceivePack.ts` — conditional causal/compatible evidence required
+- `src/worker/do/repo/catalog/leases.ts` — conditional causal/compatible evidence required
+- `src/worker/do/repo/repoDO.ts` — conditional causal/compatible evidence required
+- `src/worker/tasks/repositoryDelete.ts` — conditional causal/compatible evidence required
+- `test/info-refs.worker.test.ts` — conditional causal/compatible evidence required
+- `test/streaming-receive.worker.test.ts` — conditional causal/compatible evidence required
+- `notes/10-PRODUCTION-PHASE-ROADMAP.md`
+- `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`
+- `notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md`
+- `notes/13-PRODUCTION-ACTUAL-STATUS.md`
+- `notes/18-FINAL-PRODUCTION-01.md`
+- `notes/19-FINAL-TWO-STEP-BASELINE.md`
+- `notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md`
+
+Historical named path union reconstructed from explicit path bullets and recorded exceptions (inventory, not new write authorization; 80 unique named paths):
+
+- `.github/workflows/baseline-qa-01.yml`
+- `.github/workflows/deploy-cloudflare.yml`
+- `AGENTS.md`
+- `README.md`
+- `docs/CLOUDFLARE_DEPLOY.md`
+- `notes/10-PRODUCTION-PHASE-ROADMAP.md`
+- `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`
+- `notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md`
+- `notes/13-PRODUCTION-ACTUAL-STATUS.md`
+- `notes/16-P03-DEPENDENCY-REMEDIATION.md`
+- `notes/17-P04-ERROR-SECURITY-QUALIFICATION.md`
+- `notes/18-FINAL-PRODUCTION-01.md`
+- `notes/19-FINAL-TWO-STEP-BASELINE.md`
+- `notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md`
+- `package-lock.json`
+- `package.json`
+- `scripts/cf-auto-deploy-lib.mjs`
+- `scripts/cf-auto-deploy.mjs`
+- `src/client/server/error.ts`
+- `src/shared/storage/accounts.ts`
+- `src/worker/auth/gitAuth.ts`
+- `src/worker/auth/origin.ts`
+- `src/worker/auth/rateLimit.ts`
+- `src/worker/common/logger.ts`
+- `src/worker/do/repo/catalog/leases.ts`
+- `src/worker/do/repo/catalog/receive.ts`
+- `src/worker/do/repo/refs.ts`
+- `src/worker/do/repo/repoDO.ts`
+- `src/worker/git/core/protocol.ts`
+- `src/worker/git/operations/fetch/protocol.ts`
+- `src/worker/git/operations/uploadStream/index.ts`
+- `src/worker/git/pack/indexer/resolve/dependencies.ts`
+- `src/worker/git/pack/indexer/resolve/helpers.ts`
+- `src/worker/git/pack/indexer/resolve/index.ts`
+- `src/worker/git/pack/indexer/resolve/materialize.ts`
+- `src/worker/git/pack/indexer/resolve/payloadCache.ts`
+- `src/worker/git/pack/indexer/resolve/reader.ts`
+- `src/worker/git/pack/indexer/types.ts`
+- `src/worker/git/pack/refIndex.ts`
+- `src/worker/git/receive/pipeline.ts`
+- `src/worker/git/receive/request.ts`
+- `src/worker/git/receive/response.ts`
+- `src/worker/git/receive/streamReceivePack.ts`
+- `src/worker/git/receive/support.ts`
+- `src/worker/index.ts`
+- `src/worker/repositories/routeCache.ts`
+- `src/worker/routes/adminStorage.ts`
+- `src/worker/routes/git.ts`
+- `src/worker/storage/client.ts`
+- `src/worker/tasks/repositoryDelete.ts`
+- `test/admin-auth.test.ts`
+- `test/admin-csrf.worker.test.ts`
+- `test/admin-storage.worker.test.ts`
+- `test/auth-production-setup.worker.test.ts`
+- `test/cf-auto-deploy.node-test.ts`
+- `test/error-boundary.worker.test.ts`
+- `test/error-handling.test.ts`
+- `test/fetch-streaming.worker.test.ts`
+- `test/info-refs.worker.test.ts`
+- `test/logger.test.ts`
+- `test/pack-indexer-fixture.worker.test.ts`
+- `test/pack-indexer.resolve.ofs.worker.test.ts`
+- `test/pack-indexer.resolve.ref.worker.test.ts`
+- `test/pack-indexer.scan.worker.test.ts`
+- `test/pack-ref-index.test.ts`
+- `test/receive-adv.worker.test.ts`
+- `test/repository-delete.worker.test.ts`
+- `test/scripts/final-production-acceptance.mjs`
+- `test/scripts/validate-fixture-indexer.ts`
+- `test/storage-accounts.test.ts`
+- `test/streaming-receive.worker.test.ts`
+- `test/tsconfig.json`
+- `vite.config.ts`
+- `vitest.config.ts`
+
+C01–C10 approved. One consolidated hosted cycle and at most two evidence-driven targeted runs. No new phase/branch/PR. Candidate protected outside 28 exact paths; previous archived modifications remain immutable. No speculative dependency migration or production correction. Review/staging external gates remain mandatory. Do not publish isolated candidate before all gates pass. Scope note first, no runtime change in this commit.
+
+---
 ## 2026-12-04 UTC — latest authoritative checkpoint (supersedes older instructions)
 
 **NO-GO / PRELIMINARY ONLY.** Same GITRA-FINAL-PRODUCTION-01, same branch qa/baseline-qa-01, same draft PR #1; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged. No main merge, release, production deployment, or unqualified candidate publication. Owner approved 35 exact remaining paths and one consolidated hosted cycle plus up to two evidence-driven targeted runs. All three runs completed FAILURE; allowance exhausted. No fourth run or new phase. Scope record e3868702ab0e2f7a44b79b96ec5ae87a68a54a6c / 31421987a855f9133ab49f052c45059eb079c452. Branch trigger before documentation-only update 00c3d6f67c8844de2a3e620ee46d3946bd905d84 / 5788dd93e36a59e450c68565f8e2ab42c0245127; actual isolated latest candidate tree 933824cfc67f7911c98e2cad0cc9e9d4b60aaecf, not branch tree. Artifact 15799760860, ZIP SHA256 bff7228c03553d084b6a4eca835389c3bf204991b53d4e8b2eab4bcd2f81f18f; index SHA256 2b678988d9c408437b17e17db30118dfb0dc258ea80e786e8f53002401a4662f. Patch base 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 / eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36. Independent archive manifest 6/6, blobs 41/41, full archive checksum entries 69/69, Git tree reconstruction 606 entries exact. Original approved candidate 97d51319aa2f2880c7e93cd873bcd414e08f39c2: 10 approved changed paths / 596 unchanged / zero mode or entry changes; latest delta 2 paths / 604 unchanged. Candidate delta: .github/workflows/baseline-qa-01.yml, vitest.config.ts, test/pack-indexer-fixture.worker.test.ts, test/repository-delete.worker.test.ts, test/scripts/final-production-acceptance.mjs, notes/18,20,21,22,25 (format only). No production-source or dependency changes in this cycle.
