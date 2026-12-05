@@ -1,3 +1,64 @@
+# Latest owner-approved STEP 01 execution checkpoint — 2026-12-05 UTC
+
+**STEP 01 OPEN / PRODUCTION NO-GO.** Existing owner approval for S01–S08 received on HEAD 88396229b5112db72601eb8fbf9c70539f0070bf, tree 5bd3e932a36e782301009625d5cc3be59da6ab8f. No new phase, branch or PR. Only 13 conditional executable and nine documentation paths permitted. The current execution advances actual artifact recovery and read-only forensic verification; it does not establish a new application correction or new runtime acceptance. All new executable changes = 0. One consolidated hosted qualification and at most one materially evidence-driven focused recovery remain UNUSED under this approval. Prior failed cycles are historical, not this allowance. Do not ask owner to repeat this approval. STEP 02 not started. No live mutations, PC builds, main merge, release, paid resources or deployment.
+
+## Source and retained artifact identity
+
+- Canonical vibtoolshq/Gitra, qa/baseline-qa-01. Entry HEAD/tree exact via PR #1 and Git commit API. PR draft/unmerged; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged, 604 tracked QA blobs, 76 directories, recursive 680.
+- Retained candidate: f8ebead39626dcab577b7447ce7eca22e9f31090 (isolated Git tree, NOT published commit); artifact [15917941106](https://github.com/vibtoolshq/Gitra/actions/runs/47484340644/artifacts/15917941106).
+- Actual binary download via GitHub artifact connector, 3090555 bytes, ZIP SHA256 fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641. ALL.SHA256 77/77, SHA256SUMS 6/6, BLOBS.SHA256 42/42, Git blob IDs 42/42, candidate index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197, archived patch SHA256 d7469e30d80fb182a6bc320b5b41d5932571d641251434d3a5e431ff71ae01a0. Candidate index has 606 entries.
+- Fresh independent scratch Git index reconstruction: write-tree --missing-ok exactly candidate; reverse apply --cached recreates base tree eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36 (604 entries), matches Git API for base commit 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125. Forward apply --cached recreates exact candidate and byte-identical index. 42 archived changed paths (40 M, 2 A), 564 protected original entries unchanged, no existing mode changes. All 42 paths in recorded historical 80-path inventory, not new write authorization; exact old/new full-index patch ledger in note 25. Original trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 is not patch base. Scratch Git index proof, not a full project checkout/build or fresh test. Initial --index check in sparse scratch failed index/worktree consistency; index-only reverse/forward proof succeeded; no actual project checkout or source mutated. Full checkout replay still mandatory in hosted job preflight.
+- Actual fixture binary download 15788045221, 50116364 bytes, SHA256 2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc. Pack 48234492 bytes SHA256 ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef; idx 1881552 bytes SHA256 4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2, both match recorded provenance. No fixture rerun. Prior 67160 objects, 56871 deltas, depth 50, native idx equality and 2630 subrequests per mode retained historical evidence.
+- Actual diagnostic artifact 15919895646, 2748632 bytes, SHA256 1d10f56d22be1208c995ee5bc3242887d0f91b9361b2b725240b20045a449573; 61/61 internal checksums freshly PASS. Diagnostic only, not a candidate. Historical CI 47484340644 FAILURE 11/14; 47488637647 FAILURE causal gate. Last pre-execution doc run 47506970341 SKIPPED. No fresh application CI here.
+
+## R01/F02 actual comparative forensic reanalysis
+
+Freshly read all eight verified diagnostic scenario records, not a rerun. All eight rejected native push traces reported incomplete=true, chunked=true, requestBodyUsed=false at Worker response-ready, and client trace connectionClose=false; next v0 begins 0–1 ms after push end in all eight. These factors are shared by seven successes and the one timeout; none alone identifies the discriminator. Prior worker wrapper returned connectionClose=true but native traces do not establish delivery. No actual socket-owner/ProxyWorker ingress/forward-dispatch timestamp exists in retained bounded state counts. No justification to drain body, modify lease, force connection headers, switch to direct fallback or increase timeout based solely on these data.
+
+| Tier/mode | v0 duration ms | Native start to user Worker arrival ms |
+| --- | ---: | ---: |
+| Free Wrangler sync | 21 | 7 |
+| Free Wrangler async | 60020 timeout | 60030 |
+| Free direct sync | 16 | 6 |
+| Free direct async | 20 | 6 |
+| Paid Wrangler sync | 20 | 7 |
+| Paid Wrangler async | 29 | 9 |
+| Paid direct sync | 15 | 6 |
+| Paid direct async | 20 | 7 |
+
+Failed Free Wrangler async: Worker arrived 10 ms after native termination; DO 1 ms, response 19 ms; actual held lease 503 Retry-After=10, native v1/v2 and direct DO expected ref match, direct legacy complete 248 bytes in 22 ms. Cleanup/revoke passed. 7/8 complete scenarios; direct 4/4, Wrangler 3/4. Existing guard correctly stopped final matrix; no definitive app or upstream fix established. Upstream workers-sdk #15203, #15709, #15819 and workerd #7634 describe related early-response/proxy reset conditions; not proof of this exact pre-Worker 60-second stall. Current public reports do not establish a stable same-cause correction. No speculative code delta.
+
+Next diagnostic must be materially different: exact same built-module hash and synthetic repo, record credential-free actual front-proxy ingress, queue/forward dispatch and return events correlated by bounded diagnostic ID, plus TCP tuple/socket owner and native process start/end; compare unmodified control and causally justified correction, preserve real native Git, 503/Retry-After, ref integrity, recovery, revocation, exact 60s assertion. Inspect exact installed ProxyWorker module and anchors first; no unverified in-run rewrite, no repeat old eight scenarios with identical instrumentation, no direct fallback acceptance. Alternatively obtain separately authorized isolated actual Cloudflare comparison of exact uninstrumented candidate to distinguish emulator-only condition. A pass without reproduction is not causal proof. Do not schedule the full matrix when mandatory security/transport prerequisites cannot be met. No new CI consumed.
+
+## F03 / QA-F03 actual exact-graph verification
+
+Retained candidate index lock Git blob 212c487177955a835850dfc423fc3b1588b7766f matches fresh GitHub lock bytes; SHA256 independently computed from fetched UTF-8 730ad644c064d4f0cf7a6e02d68da1906ea9346a58a625a113e0654e7ea1c805. Archived audit raw SHA256 full e46ba650ab1bfac49eed05b1d30acc4240f6b0b39c78d9ab4ecc3bac3bc3b05f, runtime 6fee1e5342c9c657dba72162da744c51160945c6a94b5c57db9d521fd7b526c1. Prior actual exit peers 0/full 1/runtime 0. 12 affected package rows, 8 high and 4 moderate; 38 advisory object entries within five directly affected package rows, not 38 separate Gitra bugs. Runtime audit zero historical, not a new registry scan. Fresh review list zero. No independently approved disposition.
+
+| Affected row | Exact retained version / dependency relationship |
+| --- | --- |
+| @cloudflare/vite-plugin | 1.36.4; pins miniflare 4.20260508.0, wrangler 4.90.1, ws 8.18.0 |
+| @cloudflare/vitest-pool-workers | 0.16.4; pins esbuild 0.27.3, miniflare/wrangler, zod 3.25.76 nested |
+| wrangler | 4.90.1; esbuild 0.27.3, miniflare 4.20260508.0, workerd 1.20260508.1 |
+| miniflare | 4.20260508.0; sharp ^0.34.5, undici 7.24.8, ws 8.18.0 |
+| sharp | 0.34.5 dev; direct advisories require >=0.35.5 among retained ranges |
+| undici | 7.24.8 dev; retained advisory ranges reach <7.30.1 |
+| ws | 8.18.0 dev; retained advisory ranges reach <8.23.0 |
+| zod | nested 3.25.76 dev affected; runtime 4.6.6 unaffected in archived audit |
+| drizzle-kit | 0.31.10 dev; @esbuild-kit/esm-loader ^2.5.5; generation commands required |
+| @esbuild-kit/esm-loader | 2.6.5 dev; @esbuild-kit/core-utils ^3.3.2 |
+| @esbuild-kit/core-utils | 3.3.2 dev; esbuild ~0.18.20 |
+| esbuild | 0.27.3 top-level dev and 0.18.20 nested affected; drizzle-kit nested 0.25.12 not among affected nodes |
+
+Direct advisory groups: esbuild GHSA-67mh-4wv8-2f99 / GHSA-g7r4-m6w7-qqqr; sharp GHSA-f88m-g3jw-g9cj / GHSA-rgj7-g3m4-5g8c / GHSA-wq5f-xc86-pv6w; ws GHSA-58qx-3vcg-4xpx / GHSA-96hv-2xvq-fx4p / GHSA-37g9-w4hg-h9qr; nested zod GHSA-mrhx-c7xc-m3w5; undici 29 advisory objects in immutable raw audit. Actual reachable exploitability not established; dev-only does not mean harmless. Exact complete advisories, installed paths, ranges and graph retained in artifact 15917941106 current-full.json and exact lock, not fabricated. Public latest check 2026-12-05: npm shows @cloudflare/vite-plugin 1.72.1 newly published; @cloudflare/vitest-plugin 1.10.3 remains latest; drizzle-kit stable 0.31.11 still declares deprecated loader (npm package and upstream package.json, issue #5481). A new patch version is not a demonstrated clean graph; previous scratch successor graph 1.72.0/1.10.3/4.171.0/0.31.11 still failed full audit 8 rows. No current evidence of secure stable Drizzle generation chain; do not remove required migration generator, use unapproved RC or override, or repeat rejected graph. No lock or manifest modification. References: https://www.npmjs.com/package/@cloudflare/vite-plugin ; https://www.npmjs.com/package/@cloudflare/vitest-plugin ; https://www.npmjs.com/package/drizzle-kit ; https://github.com/drizzle-team/drizzle-orm/blob/main/drizzle-kit/package.json ; https://github.com/drizzle-team/drizzle-orm/issues/5481 . Independent reviewer must disposition exact candidate/lock/audit, all applicability/reachability, controls, expiry and remediation trigger if permitted by gate; request is not approval, no self-approval. Alternatively establish materially new stable secure compatible graph, then qualify exact graph. No unchanged audit loop.
+
+## F04/F05 deployment provenance actual read-only recheck
+
+Correct Personal-02 account access retained. Cloudflare deployment de9fc35e-3469-47b8-8127-130fc7e2875b, active version 503c14db-53bc-43ed-bc9d-210e1b5acdfd v3, 100% traffic, 2026-12-05 06:57:34.383432 UTC, unchanged; manual build 2b4b3ae2-5314-46df-8592-af842e5af157 success, repo vibtoolshq/Gitra branch main, commit_hash empty. Previous 630-line build log checkout search found no hash. Current GitHub combined status empty; main commit check-runs total 0; connector disallows deployments collection (400), no independent source proof from it. Exact deployed checkout and lock remain UNKNOWN, do not infer from main. Historical owner live audit 19 (13 high/6 moderate); runtime split unknown. New candidate exact source/lock evidence does not establish current live audit. Require original trusted checkout SHA/lock or explicit independent documented decision for unrecoverable historical provenance as allowed, and exact new artifact provenance before upgrade. No production resource/data/credentials modified; no raw secret values retrieved; private account/resource IDs excluded from public notes. STEP 02 not started.
+
+---
+
+<!-- Prior checkpoint preserved below; newer status above controls. -->
+
 # Forensic production findings — latest reconciliation
 
 **2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.

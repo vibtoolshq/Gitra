@@ -1,3 +1,71 @@
+# Latest owner-approved STEP 01 execution checkpoint — 2026-12-05 UTC
+
+**STEP 01 OPEN / PRODUCTION NO-GO.** Existing owner approval for S01–S08 received on HEAD 88396229b5112db72601eb8fbf9c70539f0070bf, tree 5bd3e932a36e782301009625d5cc3be59da6ab8f. No new phase, branch or PR. Only 13 conditional executable and nine documentation paths permitted. The current execution advances actual artifact recovery and read-only forensic verification; it does not establish a new application correction or new runtime acceptance. All new executable changes = 0. One consolidated hosted qualification and at most one materially evidence-driven focused recovery remain UNUSED under this approval. Prior failed cycles are historical, not this allowance. Do not ask owner to repeat this approval. STEP 02 not started. No live mutations, PC builds, main merge, release, paid resources or deployment.
+
+## Source and retained artifact identity
+
+- Canonical vibtoolshq/Gitra, qa/baseline-qa-01. Entry HEAD/tree exact via PR #1 and Git commit API. PR draft/unmerged; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged, 604 tracked QA blobs, 76 directories, recursive 680.
+- Retained candidate: f8ebead39626dcab577b7447ce7eca22e9f31090 (isolated Git tree, NOT published commit); artifact [15917941106](https://github.com/vibtoolshq/Gitra/actions/runs/47484340644/artifacts/15917941106).
+- Actual binary download via GitHub artifact connector, 3090555 bytes, ZIP SHA256 fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641. ALL.SHA256 77/77, SHA256SUMS 6/6, BLOBS.SHA256 42/42, Git blob IDs 42/42, candidate index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197, archived patch SHA256 d7469e30d80fb182a6bc320b5b41d5932571d641251434d3a5e431ff71ae01a0. Candidate index has 606 entries.
+- Fresh independent scratch Git index reconstruction: write-tree --missing-ok exactly candidate; reverse apply --cached recreates base tree eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36 (604 entries), matches Git API for base commit 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125. Forward apply --cached recreates exact candidate and byte-identical index. 42 archived changed paths (40 M, 2 A), 564 protected original entries unchanged, no existing mode changes. All 42 paths in recorded historical 80-path inventory, not new write authorization; exact old/new full-index patch ledger in note 25. Original trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 is not patch base. Scratch Git index proof, not a full project checkout/build or fresh test. Initial --index check in sparse scratch failed index/worktree consistency; index-only reverse/forward proof succeeded; no actual project checkout or source mutated. Full checkout replay still mandatory in hosted job preflight.
+- Actual fixture binary download 15788045221, 50116364 bytes, SHA256 2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc. Pack 48234492 bytes SHA256 ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef; idx 1881552 bytes SHA256 4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2, both match recorded provenance. No fixture rerun. Prior 67160 objects, 56871 deltas, depth 50, native idx equality and 2630 subrequests per mode retained historical evidence.
+- Actual diagnostic artifact 15919895646, 2748632 bytes, SHA256 1d10f56d22be1208c995ee5bc3242887d0f91b9361b2b725240b20045a449573; 61/61 internal checksums freshly PASS. Diagnostic only, not a candidate. Historical CI 47484340644 FAILURE 11/14; 47488637647 FAILURE causal gate. Last pre-execution doc run 47506970341 SKIPPED. No fresh application CI here.
+
+## Independently verified archived patch path/blob/mode ledger
+
+This is the recovered existing 42-path historical patch from immutable archive, not a new write scope or permission to publish. Zero SHA means addition. All entries 100644; 40 modified + 2 added. Exact full-index patch digest above. New executable scope unchanged, no new writes. Existing latest QA docs must not be overwritten by historical note postimages.
+
+| Path | Old blob | New blob | Status / mode |
+| --- | --- | --- | --- |
+| .github/workflows/baseline-qa-01.yml | 724cd2ab16f72c9d3909b63c83467b58584a095c | 9631035c4d2baa9892b3552ef923925a6afb7d2f | M / 100644 |
+| .github/workflows/deploy-cloudflare.yml | f0dd08b9b5f1fe99c8baa65af2b2e2bacace3026 | fae147e91499956da149df34197f2a0c4adfa38a | M / 100644 |
+| AGENTS.md | db91431d39f7a0bd45c9625f751d180ecc303e52 | 6c248efaa9787a2b391b66e87b3284c28b89ab12 | M / 100644 |
+| README.md | ef3531322d328c605a47af0b4d979c6131a158b4 | 9025bf10486fd550c6abb337a515b556c9017a45 | M / 100644 |
+| docs/CLOUDFLARE_DEPLOY.md | 78315c8c4e0be26ed6fdf00a01dff612ecdaf776 | 82dee82619e2da790bf9c5f2d4b1026a2b0d61bc | M / 100644 |
+| notes/18-FINAL-PRODUCTION-01.md | 6a7921a2e1ec05c014b8d77cc349f2323a8ca56f | c6160c596b710a84551936c296a003b3017ff45b | M / 100644 |
+| notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md | 481ccd40ee7432ea2ae598568ab9795e392ca82c | 9367b967940151d311d66aa02beadcc85ae9ca9d | M / 100644 |
+| notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md | 568d0a03e2b812014175edae74d4aa1816d5ef85 | 1b526ee7569d4819694ed9700c8df1d7514f9b9c | M / 100644 |
+| notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md | da9f0ff6560aff5f70183f02f49e292bc027d279 | d730542c15f65ee373121411cd7e663fd876fa63 | M / 100644 |
+| notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md | 1680658ef48a9b668d310acdf559a580c0686d2e | 729d768565ac0826fc8674293f6bcf03dc383e3f | M / 100644 |
+| package.json | 0856e6572314f66bbcbe8db68a4228ae2366c565 | 8449376d720df68812a34807f2af53b96947a6a3 | M / 100644 |
+| scripts/cf-auto-deploy-lib.mjs | e553a6ae28b51512a4a2ac9428f3276e2a0aa624 | 566f3344b5c728a73593d7ab6e83c56019fc5483 | M / 100644 |
+| scripts/cf-auto-deploy.mjs | 40dcfc5e985f1f21ce77abe4acac0312a62aa425 | ba6b2c4f8b56919c1e10d6ef3e8ae7e0b2dfdaec | M / 100644 |
+| src/client/server/error.ts | a1f1c5234f720ebbb241986b2706f832cde50613 | 4276348c4ec00c9c0ba4f31f72c70fbe3e3a90cf | M / 100644 |
+| src/shared/storage/accounts.ts | dcce3d4b9a6e46a63fab1674564be72e2b0eeca6 | 7afb4df089437b416614be7b1fc39288dd2e4578 | M / 100644 |
+| src/worker/auth/origin.ts | ce52a884ad96ab011fe1677b1c3ec2da2857cc15 | a522852d0cfa2903e1011aa3a6d7118a059d887a | M / 100644 |
+| src/worker/common/logger.ts | f6741e054267dd29a15a95ccfd94c6fc23c1236a | 12813607fe4a0d1136ff61a5cfe17c2c25b8bf63 | M / 100644 |
+| src/worker/git/core/protocol.ts | 1dc578e71b0451599e6c44641840c1d6c2632495 | e7af6d517f293e56125151fe896d0ea4f250b746 | M / 100644 |
+| src/worker/git/operations/uploadStream/index.ts | 770c7eedc933e6b04a4ee61cf26e3865b3db798d | 25711d67c502d346b82f5b02ff99b18da888bd89 | M / 100644 |
+| src/worker/git/pack/indexer/resolve/index.ts | b6e00ccdd032ac1b4d9dfb789de1b7cb1dc7fb77 | 9dcaa472dcec73ae6a9641d6c6d78c42e0b02063 | M / 100644 |
+| src/worker/git/pack/indexer/resolve/materialize.ts | d8be58b57ecc14ebba1bf34d58e9a53d56376fc2 | 06e1c0ab1afaf229986c257921339dbf47371559 | M / 100644 |
+| src/worker/git/pack/indexer/resolve/payloadCache.ts | 20c8a7ecbdff5e1e67d2f7089342be3704ac1646 | e1059170c7203dea06215750c3ef9ce66758db0e | M / 100644 |
+| src/worker/git/pack/indexer/resolve/reader.ts | 03be663536a0de0a529cf30764a5e934cd2b2e7e | 7690d1a198a4ae55136f08e52c4bf8a978ab8d25 | M / 100644 |
+| src/worker/routes/adminStorage.ts | 70edcc04a4020c2ca40d019e418609f1076b692a | 4c25c2dfb50cd088d8d71f10ede4e4ac448388d2 | M / 100644 |
+| src/worker/routes/git.ts | bf5f82d3b3014c75a88e827a1df5b90a22ca31f5 | 3759414242c94e0f9c4c1d4bc80721dcd414ae13 | M / 100644 |
+| src/worker/storage/client.ts | 0614cd545f16ffe220abb00fa519aa722ff12c88 | 9b28bd3c5721d98923dee4993b4f7a818b651c61 | M / 100644 |
+| test/admin-auth.test.ts | 9ea7d38206c154c4e61273b136bbbe1d38265e98 | 9e81c89fb1e840336011797743e472ce303e9bca | M / 100644 |
+| test/admin-storage.worker.test.ts | e4456ab05e6a4a167f8d5a1568f57f361ca34e31 | ef3e48cac0398cbcc6a13da212913625dbc81c71 | M / 100644 |
+| test/cf-auto-deploy.node-test.ts | 896a555ad0ffa6661e304b1f95bb0c3df3464284 | 658edd5ef31a0bdb37daaaf9d81e09decd307870 | M / 100644 |
+| test/error-boundary.worker.test.ts | 6d53f17a154f1903498cbc9a27504c208a2e1799 | 5d67a1e8dff342137c33a3d0809c840f58330cae | M / 100644 |
+| test/error-handling.test.ts | aa9202e9e4e6e1021b94c2e91d9075e6aeb4359f | 1964a57647b9a1ebecb60b877eb57ce1ef95a578 | M / 100644 |
+| test/fetch-streaming.worker.test.ts | 480f3e52922ca98e4b234600bef3215ee09db01a | 7f2a22cd6be914eb6a2cc8f8da0584d25d3c6c4c | M / 100644 |
+| test/info-refs.worker.test.ts | 3e1911cda83e4b96a5bfb995f088cd050c13493a | 16bb367ec7d01e61677401e5cde4cab7f1c1645c | M / 100644 |
+| test/logger.test.ts | 0000000000000000000000000000000000000000 | 74f0fdf793c714233a5eb3eff9b36827a6f19923 | A / 100644 |
+| test/pack-indexer-fixture.worker.test.ts | 65c8d2611b8e69f1e7fd7c39756ecfd53d02ab6a | 664167a94385bf0e43e979c9b0f7c46073851551 | M / 100644 |
+| test/pack-indexer.resolve.ofs.worker.test.ts | d7619e17e3a0d77f31104f5ff5f00bd1712bd51f | 86e21914aec98e054b62d5106b91042a19992189 | M / 100644 |
+| test/repository-delete.worker.test.ts | 9752f58de1a05006c246d1197b10a3ffbbf0ec60 | aa166b994350d354d17532e481e5ed65cf30f928 | M / 100644 |
+| test/scripts/final-production-acceptance.mjs | 0000000000000000000000000000000000000000 | 4b4f8b51d8f644194c859b2d16726734906e5f87 | A / 100644 |
+| test/scripts/validate-fixture-indexer.ts | b5b4ce782079bd5166bc13d9b2ebc6af615f30b5 | 1d70b4d2b08bfd91e7a8c6cc1e09eed21e835486 | M / 100644 |
+| test/storage-accounts.test.ts | f141ee476e6bcd33e54fc180ade762bc3e454dbb | 46e2e62bfe922f132105b2e5636f980b5c46c36a | M / 100644 |
+| vite.config.ts | 2a18f355dfb3086fb1e9a5f481f7f2a4add69090 | a03f5835305a9f401ecfafb4e9540c6c1f2ed0ba | M / 100644 |
+| vitest.config.ts | b3c6bd437e4a58efa5e6cba1da6a79eafd836e8f | 45b6441045e94d0af92c6ac286f34e4b28891666 | M / 100644 |
+
+Candidate F01 postimages inspected: src/worker/git/core/protocol.ts lines 44, 79–103, version1 line and Vary/no-store; src/worker/routes/git.ts line 515 protocol negotiation; lines 146–159 refsData head guard returns explicit 503/no-store. test/info-refs.worker.test.ts lines 49–72 legacy refs, 74–99 genuine unborn HEAD, 101–147 failed metadata RPC/no-store. This is existing archived code, not new changes. Prior C05 red/green evidence preserved. No fresh execution of these tests. Do not overwrite with QA preimages.
+
+---
+
+<!-- Prior checkpoint preserved below; newer status above controls. -->
+
 # Exact patch references and code proof — latest preflight
 
 **2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.

@@ -1,3 +1,43 @@
+# Latest owner-approved STEP 01 execution checkpoint — 2026-12-05 UTC
+
+**STEP 01 OPEN / PRODUCTION NO-GO.** Existing owner approval for S01–S08 received on HEAD 88396229b5112db72601eb8fbf9c70539f0070bf, tree 5bd3e932a36e782301009625d5cc3be59da6ab8f. No new phase, branch or PR. Only 13 conditional executable and nine documentation paths permitted. The current execution advances actual artifact recovery and read-only forensic verification; it does not establish a new application correction or new runtime acceptance. All new executable changes = 0. One consolidated hosted qualification and at most one materially evidence-driven focused recovery remain UNUSED under this approval. Prior failed cycles are historical, not this allowance. Do not ask owner to repeat this approval. STEP 02 not started. No live mutations, PC builds, main merge, release, paid resources or deployment.
+
+## Source and retained artifact identity
+
+- Canonical vibtoolshq/Gitra, qa/baseline-qa-01. Entry HEAD/tree exact via PR #1 and Git commit API. PR draft/unmerged; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged, 604 tracked QA blobs, 76 directories, recursive 680.
+- Retained candidate: f8ebead39626dcab577b7447ce7eca22e9f31090 (isolated Git tree, NOT published commit); artifact [15917941106](https://github.com/vibtoolshq/Gitra/actions/runs/47484340644/artifacts/15917941106).
+- Actual binary download via GitHub artifact connector, 3090555 bytes, ZIP SHA256 fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641. ALL.SHA256 77/77, SHA256SUMS 6/6, BLOBS.SHA256 42/42, Git blob IDs 42/42, candidate index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197, archived patch SHA256 d7469e30d80fb182a6bc320b5b41d5932571d641251434d3a5e431ff71ae01a0. Candidate index has 606 entries.
+- Fresh independent scratch Git index reconstruction: write-tree --missing-ok exactly candidate; reverse apply --cached recreates base tree eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36 (604 entries), matches Git API for base commit 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125. Forward apply --cached recreates exact candidate and byte-identical index. 42 archived changed paths (40 M, 2 A), 564 protected original entries unchanged, no existing mode changes. All 42 paths in recorded historical 80-path inventory, not new write authorization; exact old/new full-index patch ledger in note 25. Original trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 is not patch base. Scratch Git index proof, not a full project checkout/build or fresh test. Initial --index check in sparse scratch failed index/worktree consistency; index-only reverse/forward proof succeeded; no actual project checkout or source mutated. Full checkout replay still mandatory in hosted job preflight.
+- Actual fixture binary download 15788045221, 50116364 bytes, SHA256 2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc. Pack 48234492 bytes SHA256 ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef; idx 1881552 bytes SHA256 4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2, both match recorded provenance. No fixture rerun. Prior 67160 objects, 56871 deltas, depth 50, native idx equality and 2630 subrequests per mode retained historical evidence.
+- Actual diagnostic artifact 15919895646, 2748632 bytes, SHA256 1d10f56d22be1208c995ee5bc3242887d0f91b9361b2b725240b20045a449573; 61/61 internal checksums freshly PASS. Diagnostic only, not a candidate. Historical CI 47484340644 FAILURE 11/14; 47488637647 FAILURE causal gate. Last pre-execution doc run 47506970341 SKIPPED. No fresh application CI here.
+
+## F04/F05 deployment provenance actual read-only recheck
+
+Correct Personal-02 account access retained. Cloudflare deployment de9fc35e-3469-47b8-8127-130fc7e2875b, active version 503c14db-53bc-43ed-bc9d-210e1b5acdfd v3, 100% traffic, 2026-12-05 06:57:34.383432 UTC, unchanged; manual build 2b4b3ae2-5314-46df-8592-af842e5af157 success, repo vibtoolshq/Gitra branch main, commit_hash empty. Previous 630-line build log checkout search found no hash. Current GitHub combined status empty; main commit check-runs total 0; connector disallows deployments collection (400), no independent source proof from it. Exact deployed checkout and lock remain UNKNOWN, do not infer from main. Historical owner live audit 19 (13 high/6 moderate); runtime split unknown. New candidate exact source/lock evidence does not establish current live audit. Require original trusted checkout SHA/lock or explicit independent documented decision for unrecoverable historical provenance as allowed, and exact new artifact provenance before upgrade. No production resource/data/credentials modified; no raw secret values retrieved; private account/resource IDs excluded from public notes. STEP 02 not started.
+
+## Execution and next gate status
+
+| Step / item | Actual status |
+| --- | --- |
+| S01 | VERIFIED archive ZIP, patch/index round trip, fixture bytes, lock, approved entry baseline; hosted full checkout replay still required before qualification |
+| S02/F01/C05 | Existing candidate correction recovered and source postimages verified; live correction not deployed; historical regression only |
+| S03/F02 | PARTIAL causal forensic reanalysis complete for available archived evidence; exact mechanism unproven |
+| S04 | BLOCKED evidence-backed correction; no application or harness write |
+| S05/F03 | BLOCKED secure complete graph or genuine independent risk disposition |
+| S06/F04/F05 | PARTIAL source repo/branch/version confirmed, exact checkout and live lock unresolved |
+| S07 | NOT RUN; both authorized CI allowances unused, avoid known-unqualifiable run |
+| S08 | Evidence checkpoint only; no newly qualified candidate; retained tree unchanged |
+| STEP 02 | NOT STARTED |
+| Final steps accepted | 0/2, production NO-GO |
+
+Previously verified 520/520 regression, 452/452 normal runtime, 60/60 Queue fault, 10/10 task controls (overlap), fixture 5/5 + separate 1/1 confinement remain historical. No new functional feature or fix implemented; preserve actual code. No application test/build/CI executed, no local PC/RDP access, no new phase. Only existing documentation updates authorized. QA push may create skipped record due non-trigger commit prefix. No final acceptance. No new candidate published or sealed.
+
+Resume existing approval (do not repeat): once materially new causal transport evidence/qualified correction and genuine independent security disposition or demonstrably secure compatible graph are available, verify latest docs-only descendant and exact retained tree; execute the remaining in-scope work under existing 13+9 path lock and unused hosted allowance. If owner elects actual Cloudflare isolation, authorize separately concrete Free-tier disposable target, exact distinct resource names/IDs, workers.dev only, no production bindings, $0 incremental budget subject to quota preflight, synthetic-only data, distinct secret store, backup destination/retention and restore/cleanup authority. No paid provision; no production workflow dispatch. External diagnostic is within existing STEP 01, not STEP 02. Exact original deployment checkout evidence or independent documented historical provenance disposition needed as applicable. If materially new evidence absent, do not rerun. Preserve all historical evidence.
+
+---
+
+<!-- Prior checkpoint preserved below; newer status above controls. -->
+
 # Two-step baseline freeze — latest source/candidate/live anchors
 
 **2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
