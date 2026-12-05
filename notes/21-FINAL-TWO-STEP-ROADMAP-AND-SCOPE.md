@@ -1,3 +1,114 @@
+# Owner-approved final transport causal remediation — scope lock
+
+Anchor 7ade35c2afac3e475116c3739d8a11e8022619cd / b657e5b51f75d0117bfce367a43ba6ae3f1a8235. Recovered isolated tree f8ebead39626dcab577b7447ce7eca22e9f31090, artifact 15917941106, ZIP SHA256 fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641, index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197. Verified 606 index entries and 42 Git blobs. Current exact 19-path maximum (conditional production/dependency changes require actual proof):
+
+- `.github/workflows/baseline-qa-01.yml`
+- `test/scripts/final-production-acceptance.mjs`
+- `src/worker/git/core/protocol.ts`
+- `src/worker/git/receive/streamReceivePack.ts`
+- `src/worker/routes/git.ts`
+- `src/worker/do/repo/refs.ts`
+- `src/worker/do/repo/repoDO.ts`
+- `test/info-refs.worker.test.ts`
+- `test/streaming-receive.worker.test.ts`
+- `package.json`
+- `package-lock.json`
+- `vite.config.ts`
+- `test/tsconfig.json`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md`
+
+Historical named inventory union 80 paths (not authorization):
+
+- `.github/workflows/baseline-qa-01.yml`
+- `.github/workflows/deploy-cloudflare.yml`
+- `AGENTS.md`
+- `README.md`
+- `docs/CLOUDFLARE_DEPLOY.md`
+- `notes/10-PRODUCTION-PHASE-ROADMAP.md`
+- `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`
+- `notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md`
+- `notes/13-PRODUCTION-ACTUAL-STATUS.md`
+- `notes/16-P03-DEPENDENCY-REMEDIATION.md`
+- `notes/17-P04-ERROR-SECURITY-QUALIFICATION.md`
+- `notes/18-FINAL-PRODUCTION-01.md`
+- `notes/19-FINAL-TWO-STEP-BASELINE.md`
+- `notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md`
+- `package-lock.json`
+- `package.json`
+- `scripts/cf-auto-deploy-lib.mjs`
+- `scripts/cf-auto-deploy.mjs`
+- `src/client/server/error.ts`
+- `src/shared/storage/accounts.ts`
+- `src/worker/auth/gitAuth.ts`
+- `src/worker/auth/origin.ts`
+- `src/worker/auth/rateLimit.ts`
+- `src/worker/common/logger.ts`
+- `src/worker/do/repo/catalog/leases.ts`
+- `src/worker/do/repo/catalog/receive.ts`
+- `src/worker/do/repo/refs.ts`
+- `src/worker/do/repo/repoDO.ts`
+- `src/worker/git/core/protocol.ts`
+- `src/worker/git/operations/fetch/protocol.ts`
+- `src/worker/git/operations/uploadStream/index.ts`
+- `src/worker/git/pack/indexer/resolve/dependencies.ts`
+- `src/worker/git/pack/indexer/resolve/helpers.ts`
+- `src/worker/git/pack/indexer/resolve/index.ts`
+- `src/worker/git/pack/indexer/resolve/materialize.ts`
+- `src/worker/git/pack/indexer/resolve/payloadCache.ts`
+- `src/worker/git/pack/indexer/resolve/reader.ts`
+- `src/worker/git/pack/indexer/types.ts`
+- `src/worker/git/pack/refIndex.ts`
+- `src/worker/git/receive/pipeline.ts`
+- `src/worker/git/receive/request.ts`
+- `src/worker/git/receive/response.ts`
+- `src/worker/git/receive/streamReceivePack.ts`
+- `src/worker/git/receive/support.ts`
+- `src/worker/index.ts`
+- `src/worker/repositories/routeCache.ts`
+- `src/worker/routes/adminStorage.ts`
+- `src/worker/routes/git.ts`
+- `src/worker/storage/client.ts`
+- `src/worker/tasks/repositoryDelete.ts`
+- `test/admin-auth.test.ts`
+- `test/admin-csrf.worker.test.ts`
+- `test/admin-storage.worker.test.ts`
+- `test/auth-production-setup.worker.test.ts`
+- `test/cf-auto-deploy.node-test.ts`
+- `test/error-boundary.worker.test.ts`
+- `test/error-handling.test.ts`
+- `test/fetch-streaming.worker.test.ts`
+- `test/info-refs.worker.test.ts`
+- `test/logger.test.ts`
+- `test/pack-indexer-fixture.worker.test.ts`
+- `test/pack-indexer.resolve.ofs.worker.test.ts`
+- `test/pack-indexer.resolve.ref.worker.test.ts`
+- `test/pack-indexer.scan.worker.test.ts`
+- `test/pack-ref-index.test.ts`
+- `test/receive-adv.worker.test.ts`
+- `test/repository-delete.worker.test.ts`
+- `test/scripts/final-production-acceptance.mjs`
+- `test/scripts/validate-fixture-indexer.ts`
+- `test/storage-accounts.test.ts`
+- `test/streaming-receive.worker.test.ts`
+- `test/tsconfig.json`
+- `vite.config.ts`
+- `vitest.config.ts`
+
+One hosted implementation cycle. Pre-seal independent disposable matched Wrangler sync, Wrangler async and direct Miniflare comparison. Preserve original failure and never accept substitute HTTP reads. No full matrix unless causal gate and complete green native sequence pass. No repeated dependency migration, production source speculation, external mutation, main merge or publication without gates. Independent review and staging remain prerequisites. This commit is scope documentation only.
+
+---
+
 # Latest authoritative checkpoint — single final causal patch
 
 **NO-GO / PRELIMINARY ONLY.** Existing GITRA-FINAL-PRODUCTION-01 OPEN. This section supersedes older status; no new phase/branch/PR. Owner-approved starting branch fa8c2c97e575b9697351f5a81455e30e3375bc54 / a1da5f8caa3156ec48c71825aab82654ea0e53db; isolated 9e7c1c9bda161b39c30afef2698f780a6af28d4d / artifact 15804400958. Scope lock 904b1572cc5953d4b2eb1e71c8e524289ddd3a30 / 1667519d08621004f8b9d190acbc027ad436795e; exact 15 remaining paths, historical named union 80 unchanged, not blanket authorization. Workflow-only trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 / 8117bc2336ed9b8632352f3e47eaaeeed5c235c2. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged; PR #1 open/draft/unmerged. No unqualified candidate publication.
