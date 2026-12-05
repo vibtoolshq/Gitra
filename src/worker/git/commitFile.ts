@@ -223,7 +223,8 @@ export function resolveUpsertTreeEntryPlan(
 }
 
 type UpsertTreePathResult =
-  { ok: true; treeOid: string } | { ok: false; reason: "invalid-path"; detail: string };
+  | { ok: true; treeOid: string }
+  | { ok: false; reason: "invalid-path"; detail: string };
 
 async function upsertTreePath(args: {
   env: Env;

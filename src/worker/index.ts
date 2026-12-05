@@ -43,6 +43,7 @@ import {
   getErrorMessage,
   getErrorStack,
   resolveErrorStatus,
+  resolvePublicErrorMessage,
 } from "@/client/server/error";
 import { createLogger, json } from "./common";
 import { handleRepoTaskQueue } from "./tasks/queue";
@@ -420,13 +421,13 @@ app.onError(async (error, c) => {
       : createLogger(c.env.LOG_LEVEL, { service: "Worker" });
   log.error("worker:unhandled-error", { status, path: pathname, error: message });
 
+  const debug = String(c.env.LOG_LEVEL || "").toLowerCase() === "debug";
   if (wantsJsonErrorResponse(c)) {
-    return json({ error: message || "Internal Server Error" }, status, {
+    const publicJsonMessage = resolvePublicErrorMessage(error, status, debug);
+    return json({ error: publicJsonMessage || "Internal Server Error" }, status, {
       "Content-Type": "application/json; charset=utf-8",
     });
   }
-
-  const debug = String(c.env.LOG_LEVEL || "").toLowerCase() === "debug";
   const publicMessage =
     status >= 500 && !debug
       ? "An unexpected internal error occurred. Please try again shortly."

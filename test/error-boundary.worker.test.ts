@@ -1,4 +1,6 @@
-import { env, SELF } from "cloudflare:test";
+import { createExecutionContext, env, SELF } from "cloudflare:test";
+import worker from "@/worker/index";
+import { HttpError } from "@/shared/web/http";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { encodeGitObject } from "@/worker/git/core";
@@ -197,5 +199,69 @@ describe("Phase-05 error boundaries & secondary page alignment", () => {
     expect(securityRes.status).toBe(200);
     const securityHtml = await securityRes.text();
     expect(securityHtml).toContain("Role-Based Access Control (RBAC) Matrix");
+  });
+});
+
+const P04_MARKER = "P04_SYNTHETIC_MARKER";
+
+// Inject a failing binding into the existing Worker entrypoint; no route or global mutation.
+function p04ErrorResponse(
+  error: Error,
+  logLevel: string,
+  path = "/admin/api/storage/accounts",
+  accept = "application/json"
+) {
+  const db = new Proxy(env.DB, {
+    get() {
+      throw error;
+    },
+  });
+  const bindings = { ...env, DB: db, LOG_LEVEL: logLevel } as Env;
+  return worker.fetch(
+    new Request(ORIGIN + path, { headers: { Accept: accept } }),
+    bindings,
+    createExecutionContext()
+  );
+}
+
+describe("P04 Worker error policy", () => {
+  it("P04 PR-F01 masks unexpected JSON 5xx", async () => {
+    const res = await p04ErrorResponse(new Error(P04_MARKER), "warn");
+    expect(res.status).toBe(500);
+    expect(res.headers.get("content-type")).toContain("application/json");
+    const body = (await res.json()) as { error: string };
+    expect(body.error, "P04_JSON_MASK").toBe("Internal Server Error");
+  });
+
+  it("preserves explicit safe 503, expected 400 and debug behavior", async () => {
+    for (const [error, level, status, message] of [
+      [new HttpError(503, P04_MARKER, { expose: true }), "warn", 503, P04_MARKER],
+      [new HttpError(503, P04_MARKER), "warn", 503, "Internal Server Error"],
+      [new HttpError(400, P04_MARKER), "warn", 400, P04_MARKER],
+      [new Error(P04_MARKER), "debug", 500, P04_MARKER],
+    ] as const) {
+      const res = await p04ErrorResponse(error, level);
+      expect(res.status).toBe(status);
+      expect(res.headers.get("content-type")).toContain("application/json");
+      expect(await res.json()).toEqual({ error: message });
+    }
+  });
+
+  it("preserves HTML error masking and global Git error response framing", async () => {
+    const html = await p04ErrorResponse(new Error(P04_MARKER), "warn", "/", "text/html");
+    expect(html.status).toBe(500);
+    expect(html.headers.get("content-type")).toContain("text/html");
+    const body = await html.text();
+    expect(body).toContain("An unexpected internal error occurred");
+    expect(body).not.toContain(P04_MARKER);
+    const git = await p04ErrorResponse(
+      new Error(P04_MARKER),
+      "warn",
+      "/owner/repo.git/info/refs",
+      "*/*"
+    );
+    expect(git.status).toBe(500);
+    expect(git.headers.get("content-type")).toContain("application/json");
+    expect(await git.json()).toEqual({ error: "Internal Server Error" });
   });
 });

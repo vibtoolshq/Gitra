@@ -51,7 +51,8 @@ export type StorageTestConnectionResult = {
 };
 
 export type StorageValidationResult =
-  { ok: true; value: string } | { ok: false; code: string; message: string };
+  | { ok: true; value: string }
+  | { ok: false; code: string; message: string };
 
 const METADATA_HOSTNAMES = new Set([
   "metadata",

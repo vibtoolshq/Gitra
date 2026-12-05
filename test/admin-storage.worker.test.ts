@@ -6,6 +6,7 @@ import { createDb } from "@/worker/db/d1/client";
 import { storageAccounts } from "@/worker/db/d1/schema";
 import { BUILTIN_R2_STORAGE_ID, type StorageAccountSummary } from "@/shared/storage/accounts";
 import type { StorageAnalysisReport } from "@/worker/storage/analysis";
+import { listStorageObjects, type StorageTargetDescriptor } from "@/worker/storage/client";
 
 import { extractSessionToken, sessionCookieHeader } from "./util/authCookies";
 import { ensureD1Migrations } from "./util/d1Setup";
@@ -584,5 +585,85 @@ describe("Admin Workspace R2/S3 storage APIs (Phase 02: S-03 API, S-04, S-05)", 
       method: "DELETE",
       headers: { Cookie: adminCookie, Origin: ORIGIN },
     });
+  });
+});
+
+const P04_TARGET: StorageTargetDescriptor = {
+  kind: "s3",
+  accountId: "p04-dummy",
+  provider: "s3-compatible",
+  accessMode: "private",
+  endpointUrl: "https://storage.example.com",
+  region: "us-east-1",
+  bucket: "dummy-bucket",
+  basePrefix: "",
+  publicBaseUrl: "",
+  forcePathStyle: true,
+  credentials: { accessKeyId: "P04_DUMMY_ACCESS", secretAccessKey: "P04_DUMMY_SECRET" },
+};
+
+describe("P04 mocked storage redirect policy", () => {
+  it("P04 PR-F02 rejects redirect without following", async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      calls.push(String(input));
+      expect(new Headers(init?.headers).get("authorization")).toContain("AWS4-HMAC-SHA256");
+      // Model automatic redirect behavior without making a second real request.
+      if (init?.redirect !== "manual") {
+        calls.push("https://redirect.example.com");
+        return new Response(MOCK_S3_LIST_XML);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "https://redirect.example.com" },
+      });
+    };
+    const result = await listStorageObjects({ env, fetchImpl }, P04_TARGET);
+    expect(result.ok, "P04_REDIRECT_REJECT").toBe(false);
+    expect(result).toMatchObject({ ok: false, status: 502, errorCode: "upstream-redirect" });
+    expect(calls).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain("redirect.example.com");
+  });
+
+  it("rejects all tested redirect statuses and locations after one signed fetch", async () => {
+    for (const status of [301, 302, 303, 304, 307, 308]) {
+      for (const location of [
+        "https://storage.example.com/other",
+        "https://redirect.example.com/other",
+      ]) {
+        let calls = 0;
+        const fetchImpl: typeof fetch = async (_input, init) => {
+          calls++;
+          expect(init?.redirect).toBe("manual");
+          expect(new Headers(init?.headers).get("authorization")).toContain("AWS4-HMAC-SHA256");
+          return new Response(null, { status, headers: { Location: location } });
+        };
+        const result = await listStorageObjects({ env, fetchImpl }, P04_TARGET);
+        expect(result).toMatchObject({ ok: false, status: 502, errorCode: "upstream-redirect" });
+        expect(calls).toBe(1);
+        expect(JSON.stringify(result)).not.toContain(location);
+      }
+    }
+  });
+
+  it("preserves direct signed success, network and timeout mapping", async () => {
+    const direct: typeof fetch = async (_input, init) => {
+      expect(init?.redirect).toBe("manual");
+      expect(new Headers(init?.headers).get("authorization")).toContain("AWS4-HMAC-SHA256");
+      expect(init?.signal).toBeDefined();
+      return new Response(MOCK_S3_LIST_XML);
+    };
+    const ok = await listStorageObjects({ env, fetchImpl: direct }, P04_TARGET);
+    expect(ok).toMatchObject({ ok: true, objects: [{ key: "snapshot.tar.gz" }] });
+    for (const [error, status, errorCode] of [
+      [new Error("P04 synthetic network failure"), 502, "network-error"],
+      [new DOMException("P04 synthetic timeout", "TimeoutError"), 504, "upstream-timeout"],
+    ] as const) {
+      const fetchImpl: typeof fetch = async () => {
+        throw error;
+      };
+      const result = await listStorageObjects({ env, fetchImpl }, P04_TARGET);
+      expect(result).toMatchObject({ ok: false, status, errorCode });
+    }
   });
 });

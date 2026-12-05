@@ -50,7 +50,8 @@ export function isValidSlug(input: string): boolean {
 }
 
 export type SlugValidation =
-  { ok: true; slug: string } | { ok: false; reason: "format" | "reserved" | "length" };
+  | { ok: true; slug: string }
+  | { ok: false; reason: "format" | "reserved" | "length" };
 
 // Granular result so the route handler can decide which message to surface
 // (taken vs format vs reserved) without re-checking the regex.

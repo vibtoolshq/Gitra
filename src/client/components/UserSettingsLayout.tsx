@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 import { FolderGit2, KeyRound, Lock, PanelLeft, Settings, User, X } from "lucide-react";
 
 export type UserSettingsSection =
-  "profile" | "account" | "settings" | "security" | "tokens" | "all";
+  | "profile"
+  | "account"
+  | "settings"
+  | "security"
+  | "tokens"
+  | "all";
 
 type UserSettingsLayoutProps = {
   active: UserSettingsSection;

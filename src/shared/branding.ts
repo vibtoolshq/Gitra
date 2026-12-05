@@ -1,7 +1,10 @@
 export type SiteBrandingAssetSlot = "logo" | "favicon" | "og-image";
 
 export type SiteBrandingAssetContentType =
-  "image/png" | "image/jpeg" | "image/webp" | "image/x-icon";
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "image/x-icon";
 
 export type SiteBrandingConfig = {
   siteName: string;

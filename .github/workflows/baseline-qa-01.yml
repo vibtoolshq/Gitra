@@ -1,0 +1,1181 @@
+name: GITRA-FINAL-PRODUCTION-01 consolidated qualification
+# Owner-approved preliminary lanes; final acceptance remains separately guarded.
+# Never deploys, merges, publishes or declares production GO.
+on:
+  push:
+    branches:
+      - qa/baseline-qa-01
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+env:
+  CI: "true"
+  WRANGLER_SEND_METRICS: "false"
+jobs:
+  local-qualification:
+    needs: prepare-candidate
+    if: always() && !cancelled() && ((startsWith(github.event.head_commit.message, 'GITRA_FINAL_TRANSPORT_CAUSAL ') && needs.prepare-candidate.result == 'success') || startsWith(github.event.head_commit.message, 'GITRA_STEP02_AUTHORIZED '))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [static, unit-node, auth, worker-a, worker-b, worker-c, fixture, security, task-controls, runtime-free-queues, runtime-free-inline, runtime-paid-queues, runtime-paid-inline]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22.22.0"
+      - name: Bootstrap exact isolated npm resolver
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.22.0
+          dir="$RUNNER_TEMP/final-npm-11.12.1"
+          mkdir -p "$dir/bin"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
+          export NPM_TARBALL="$dir/npm.tgz"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
+          const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
+          if(actual!==expected)throw Error('npm tarball integrity mismatch');
+          console.log('FINAL_NPM_INTEGRITY_PASS '+actual);
+          NODE
+          tar -xzf "$dir/npm.tgz" -C "$dir"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("FINAL_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
+          ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
+          export PATH="$dir/bin:$PATH"
+          test "$(npm --version)" = 11.12.1
+          echo "FINAL_NPM_VERSION $(npm --version)"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+      - name: Recover exact candidate for preliminary or final local qualification
+        id: recover
+        env:
+          ARTIFACT_TOKEN: ${{ github.token }}
+          PREP_ARTIFACT: ${{ needs.prepare-candidate.outputs.artifact }}
+          PREP_DIGEST: ${{ needs.prepare-candidate.outputs.digest }}
+          PREP_TREE: ${{ needs.prepare-candidate.outputs.tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Preliminary evidence is never acceptance. Final recovery uses explicit patch base and trigger.
+          read -r marker artifact digest tree trigger patchBase fixture fixtureDigest review extra <<< "$(git show -s --format=%s "$GITHUB_SHA")"
+          if test "$marker" = GITRA_FINAL_TRANSPORT_CAUSAL; then
+            artifact="$PREP_ARTIFACT"; digest="$PREP_DIGEST"; tree="$PREP_TREE"
+            trigger="$GITHUB_SHA"; patchBase=1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125; fixture=15788045221
+            fixtureDigest=2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc
+            review=0; extra=""; mode=PRELIMINARY
+          else
+            test "$marker" = GITRA_STEP02_AUTHORIZED
+            mode=FINAL_LOCAL
+          fi
+          test -z "$extra"
+          [[ "$artifact" =~ ^[0-9]+$ && "$fixture" =~ ^[0-9]+$ && "$review" =~ ^[0-9]+$ ]]
+          [[ "$digest" =~ ^[0-9a-f]{64}$ && "$fixtureDigest" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$tree" =~ ^[0-9a-f]{40}$ && "$trigger" =~ ^[0-9a-f]{40}$ && "$patchBase" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$trigger" "$GITHUB_SHA"
+          git merge-base --is-ancestor "$patchBase" "$trigger"
+          d="$RUNNER_TEMP/step02"
+          mkdir -p "$d/evidence" "$d/candidate"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/$artifact/zip" -o "$d/candidate.zip"
+          echo "$digest  $d/candidate.zip" | sha256sum -c -
+          unzip -tq "$d/candidate.zip"
+          unzip -q "$d/candidate.zip" -d "$d/candidate"
+          (cd "$d/candidate" && sha256sum -c SHA256SUMS && sha256sum -c BLOBS.SHA256 && sha256sum -c ALL.SHA256)
+          node -e 'const m=require(process.argv[1]);const [base,trigger,tree]=process.argv.slice(2);if(m.patch_base_commit!==base||m.trigger_commit!==trigger||m.candidate_tree!==tree)throw Error("manifest identity mismatch")' "$d/candidate/identity.json" "$patchBase" "$trigger" "$tree"
+          git checkout --detach "$patchBase"
+          test "$(git rev-parse HEAD^{tree})" = "$(node -p 'require(process.argv[1]).patch_base_tree' "$d/candidate/identity.json")"
+          git apply --check --index "$d/candidate/patch.diff"
+          git apply --index "$d/candidate/patch.diff"
+          test "$(git write-tree)" = "$tree"
+          git ls-files -s | cmp "$d/candidate/candidate-index.txt" -
+          git diff --exit-code
+          node -e 'const p=require(process.argv[1]);if(!p.reproduced||!p.non_thin_native_index_verified||p.commit!=="9a2fb147f2c61d0cab52c883e7e26f5b7948e3ed")throw Error("fixture provenance invalid")' "$d/candidate/fixture-provenance.json"
+          lock="$(sha256sum package-lock.json | cut -d' ' -f1)"
+          test "$lock" = "$(node -p 'require(process.argv[1]).lock_sha256' "$d/candidate/identity.json")"
+          test "$(sha256sum "$d/candidate/candidate-index.txt" | cut -d' ' -f1)" = "$(node -p 'require(process.argv[1]).candidate_index_sha256' "$d/candidate/identity.json")"
+          if test "$mode" = FINAL_LOCAL; then
+          audit="$(sha256sum "$d/candidate/current-full.json" | cut -d' ' -f1)"
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==5||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("fixture not accepted")' "$d/candidate/worker-fixture.json"
+          grep -q 'All validations passed.' "$d/candidate/standalone-fixture.log"
+          grep -q 'fixture:post-health' "$d/candidate/worker-fixture.log"
+          if node -e 'process.exit(require(process.argv[1]).metadata.vulnerabilities.total===0?0:1)' "$d/candidate/current-full.json"; then
+           test "$review" = 0
+          else
+           test "$review" != 0
+           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 30 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/pulls/1/reviews/$review" -o "$d/review.json"
+           reviewer="$(node -p 'require(process.argv[1]).user.login' "$d/review.json")"
+           [[ "$reviewer" =~ ^[A-Za-z0-9-]+$ ]]
+           curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 30 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/collaborators/$reviewer/permission" -o "$d/authority.json"
+           node --input-type=module - "$d/review.json" "$tree" "$lock" "$audit" "$d/authority.json" <<'NODE'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          const [file,tree,lock,audit,authority]=process.argv.slice(2);
+          const r=JSON.parse(fs.readFileSync(file,"utf8")),body=r.body??"";
+          assert.ok(["COMMENTED","APPROVED"].includes(r.state));
+          assert.ok(r.user?.login&&!["technicelnurnobi","teamdarkdevil-dev"].includes(r.user.login));
+          assert.ok(["OWNER","MEMBER","COLLABORATOR"].includes(r.author_association),"reviewer must have repository association");
+          const permission=JSON.parse(fs.readFileSync(authority,"utf8"));assert.ok(["admin","maintain","write"].includes(permission.permission)&&permission.user?.login===r.user.login,"actual reviewer authority required");
+          for(const line of ["QA-F03 DISPOSITION: ACCEPT","Candidate tree: "+tree,"Lock SHA256: "+lock,"Audit SHA256: "+audit]) assert.ok(body.split(/\r?\n/).includes(line),line);
+          const expiry=body.match(/^Expires UTC: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m)?.[1];
+          assert.ok(expiry&&Date.parse(expiry)>Date.now());
+          for(const heading of ["Reachability:","Compensating controls:","Risk owner:","Remediation trigger:"])assert.ok(body.split(/\r?\n/).some(line=>line.startsWith(heading)&&line.slice(heading.length).trim().length>=8),heading+" missing substantive content");
+          console.log("INDEPENDENT_DISPOSITION_RECORD_VERIFIED",r.id,r.user.login,expiry);
+          NODE
+          fi
+          fi
+          printf '%s\n' "$mode" > "$d/evidence/qualification-mode.txt"
+          echo "QUALIFICATION_MODE=$mode" >> "$GITHUB_ENV"
+          printf '%s\n' "$tree" > "$d/evidence/candidate-tree.txt"
+          printf '%s\n' "$lock" > "$d/evidence/lock-sha256.txt"
+          echo "STEP02_FIXTURE_ARTIFACT=$fixture" >> "$GITHUB_ENV"
+          echo "STEP02_FIXTURE_ZIP_SHA256=$fixtureDigest" >> "$GITHUB_ENV"
+          echo "STEP02_CANDIDATE_TREE=$tree" >> "$GITHUB_ENV"
+          unset ARTIFACT_TOKEN
+      - name: Locked install
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --strict-peer-deps
+          git diff --exit-code
+          test "$(git write-tree)" = "$STEP02_CANDIDATE_TREE"
+      - name: Format check
+        if: matrix.lane == 'static' && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step02/evidence"
+          set +e
+          npm run format:check > "$d/full-format.log" 2>&1; full=$?
+          set -e
+          cat "$d/full-format.log"
+          ./node_modules/.bin/prettier --check .github/workflows/baseline-qa-01.yml test/scripts/final-production-acceptance.mjs notes/18-FINAL-PRODUCTION-01.md notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md > "$d/scoped-format.log" 2>&1
+          test "$full" -eq 0
+      - name: Typecheck
+        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
+        run: npm run typecheck
+      - name: Free build
+        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
+        run: npm run build
+      - name: Credential-free dry run
+        if: "!cancelled() && matrix.lane == 'static' && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e .env.deploy
+          test -z "${CLOUDFLARE_API_TOKEN:-}"
+          test -z "${CLOUDFLARE_API_KEY:-}"
+          test -z "${CLOUDFLARE_ACCOUNT_ID:-}"
+          npm run build:paid
+          for tier in free paid; do for queues in with-queues no-queues; do npm run cf:auto-deploy -- --dry-run --"$tier" --"$queues"; done; done
+      - name: Unit tests
+        if: matrix.lane == 'unit-node' && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-files 'test/*.test.ts' | grep -v '\.worker\.test\.ts$' | wc -l)" -eq 17
+          npm run test -- --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-unit.json"
+          node -e 'const r=require(process.argv[1]);if(r.numPassedTests<99||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Unit count mismatch");console.log("FINAL_UNIT_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/final-unit.json"
+      - name: Node tests
+        if: "!cancelled() && matrix.lane == 'unit-node' && steps.install.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git ls-files 'test/*.node-test.ts' | LC_ALL=C sort)
+          test "${#files[@]}" -eq 7
+          printf '%s\n' "${files[@]}"
+          ./node_modules/.bin/tsx --test "${files[@]}" | tee "$RUNNER_TEMP/final-node.log"
+          grep -Fx '# tests 44' "$RUNNER_TEMP/final-node.log"
+          grep -Fx '# pass 44' "$RUNNER_TEMP/final-node.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/final-node.log"
+      - name: Auth tests
+        if: matrix.lane == 'auth' && steps.install.outcome == 'success'
+        run: |
+          npm run test:auth -- --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-auth.json"
+          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==3||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Auth count mismatch")' "$RUNNER_TEMP/final-auth.json"
+      - name: General Worker batch
+        if: startsWith(matrix.lane, 'worker-') && steps.install.outcome == 'success'
+        env:
+          LANE: ${{ matrix.lane }}
+          PACK_INDEXER_FIXTURE: "0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t all < <(git ls-files 'test/*.worker.test.ts' | LC_ALL=C sort)
+          test "${#all[@]}" -eq 62
+          mapfile -t general < <(printf '%s\n' "${all[@]}" | grep -vxE 'test/(auth|pack-indexer-fixture)\.worker\.test\.ts')
+          test "${#general[@]}" -eq 60
+          case "$LANE" in
+            worker-a) offset=0 ;;
+            worker-b) offset=20 ;;
+            worker-c) offset=40 ;;
+            *) exit 1 ;;
+          esac
+          batch=("${general[@]:offset:20}")
+          test "${#batch[@]}" -eq 20
+          printf 'BATCH %s\n' "$LANE"
+          printf '%s\n' "${batch[@]}"
+          ./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose --reporter=json --outputFile="$RUNNER_TEMP/final-worker.json" "${batch[@]}"
+          case "$LANE" in worker-a) expected=153 ;; worker-b) expected=97 ;; worker-c) expected=124 ;; esac
+          node -e 'const r=require(process.argv[1]);if(r.numPassedTests!==Number(process.argv[2])||r.numFailedTests!==0||r.numPendingTests!==0)throw Error("Worker count mismatch");console.log("FINAL_WORKER_COUNT "+r.numPassedTests)' "$RUNNER_TEMP/final-worker.json" "$expected"
+      - name: Accepted real fixture independent requalification
+        if: matrix.lane == 'fixture' && steps.install.outcome == 'success'
+        env:
+          ARTIFACT_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step02"
+          mkdir -p uncommitted-fixture
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" "https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/$STEP02_FIXTURE_ARTIFACT/zip" -o "$d/fixture.zip"
+          unset ARTIFACT_TOKEN
+          echo "$STEP02_FIXTURE_ZIP_SHA256  $d/fixture.zip" | sha256sum -c -
+          python - "$d/fixture.zip" <<'PY'
+          import zipfile,sys,pathlib
+          names={'git-v2.52.0-real-history.pack','git-v2.52.0-real-history.idx'}
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           assert set(z.namelist())==names and z.testzip() is None
+           for name in names:
+            dest=pathlib.Path('uncommitted-fixture')/name
+            assert not dest.exists() and not dest.is_symlink()
+            info=z.getinfo(name)
+            assert info.file_size<=(64 if name.endswith('.pack') else 16)*1024**2
+            dest.write_bytes(z.read(name))
+          PY
+          sha256sum -c "$d/candidate/fixture-files.SHA256"
+          export PACK_INDEXER_FIXTURE=alternate
+          export PACK_INDEXER_ALT_PACK_SHA256="$(sha256sum uncommitted-fixture/git-v2.52.0-real-history.pack | cut -d' ' -f1)"
+          export PACK_INDEXER_ALT_IDX_SHA256="$(sha256sum uncommitted-fixture/git-v2.52.0-real-history.idx | cut -d' ' -f1)"
+          ./node_modules/.bin/tsx test/scripts/validate-fixture-indexer.ts > "$d/evidence/standalone-fixture.log" 2>&1
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts -t 'rejects non-fixture service paths without reading them' --reporter=json --outputFile="$d/evidence/confinement.json" > "$d/evidence/confinement.log" 2>&1
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==1||a.numFailedTests!==0)throw Error("independent confinement failed")' "$d/evidence/confinement.json"
+          grep -q 'All validations passed.' "$d/evidence/standalone-fixture.log"
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/pack-indexer-fixture.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/evidence/worker-fixture.json" > "$d/evidence/worker-fixture.log" 2>&1
+          node -e 'const a=require(process.argv[1]);if(a.numPassedTests!==5||a.numFailedTests!==0||a.numPendingTests!==0)throw Error("required fixture failed")' "$d/evidence/worker-fixture.json"
+          grep -q 'fixture:post-health' "$d/evidence/worker-fixture.log"
+          grep -q 'fixture:idle-transport-pass' "$d/evidence/worker-fixture.log"
+          grep -Eq 'Subrequests:[[:space:]]+2630 / 5000 budget' "$d/evidence/standalone-fixture.log"
+          grep -Eq '"msg":"fixture:stats".*"subrequests":2630[,}]' "$d/evidence/worker-fixture.log"
+      - name: Fresh dependency audit against reviewed graph
+        if: matrix.lane == 'security' && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step02"
+          npm ls --all --json > "$d/evidence/peers.json"
+          set +e
+          npm audit --json > "$d/evidence/full-audit.json"; full=$?
+          npm audit --omit=dev --json > "$d/evidence/runtime-audit.json"; prod=$?
+          set -e
+          test "$prod" -eq 0
+          node --input-type=module - "$d/evidence/full-audit.json" "$d/candidate/current-full.json" <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const [fresh,prior]=process.argv.slice(2).map(p=>JSON.parse(fs.readFileSync(p,"utf8")));
+          assert.ok(fresh.metadata?.vulnerabilities&&!fresh.error);
+          if(fresh.metadata.vulnerabilities.total>0){
+           const canonical=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+           assert.equal(canonical(fresh.vulnerabilities),canonical(prior.vulnerabilities),"fresh advisory graph changed; disposition must be reassessed");
+          }
+          NODE
+          echo "FRESH_FULL_AUDIT_EXIT $full"
+          if test "$QUALIFICATION_MODE" = PRELIMINARY; then test "$full" -eq 0; fi
+      - name: Queue handler failure retry and idempotence controls
+        if: matrix.lane == 'task-controls' && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step02/evidence"
+          ./node_modules/.bin/vitest run --config vitest.config.ts test/repository-delete.worker.test.ts test/queue-malformed.worker.test.ts --reporter=verbose --reporter=json --outputFile="$d/task-controls.json" > "$d/task-controls.log" 2>&1
+          node -e 'const r=require(process.argv[1]);const a=r.testResults.flatMap(t=>t.assertionResults);if(r.numPassedTests!==10||r.numFailedTests!==0||r.numPendingTests!==0||!a.some(t=>t.status==="passed"&&t.title.includes("R2 list failure"))||!a.some(t=>t.status==="passed"&&t.title.includes("replay after D1 row")))throw Error("queue fault/replay controls incomplete")' "$d/task-controls.json"
+      - name: Built Worker four-configuration runtime qualification
+        id: runtime
+        if: startsWith(matrix.lane, 'runtime-') && steps.install.outcome == 'success'
+        env:
+          LANE: ${{ matrix.lane }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export EVIDENCE="$RUNNER_TEMP/step02/evidence/runtime"
+          mkdir -p "$EVIDENCE" .wrangler
+          test ! -e .dev.vars
+          test -z "${CLOUDFLARE_API_TOKEN:-}"
+          test -z "${CLOUDFLARE_ACCOUNT_ID:-}"
+          export LANE
+          export RUN_BROWSER=1
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROME_BIN"
+          node --check test/scripts/final-production-acceptance.mjs
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {randomBytes} from "node:crypto";
+          import {parseJsonc,resolveDeployConfig,buildGeneratedWranglerConfig} from "./scripts/cf-auto-deploy-lib.mjs";
+          const tier=process.env.LANE.includes("paid")?"paid":"free";
+          const queue=process.env.LANE.endsWith("queues");
+          const deployConfig=resolveDeployConfig({APP_NAME:"final-local",CLOUDFLARE_TIER:tier,USE_QUEUES:String(queue)});
+          const templateConfig=parseJsonc(fs.readFileSync("wrangler.jsonc","utf8"));
+          const cfg=buildGeneratedWranglerConfig({templateConfig,deployConfig,resources:{d1Name:"final-local-db",d1Id:"00000000-0000-0000-0000-000000000000",kvId:"00000000000000000000000000000000",r2Bucket:"final-local-repo",queueName:"final-local-queue"},configRelativeDir:".wrangler"});
+          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"debug",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
+          fs.writeFileSync(".wrangler/final.local.jsonc",JSON.stringify(cfg),{mode:0o600});
+          console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
+          NODE
+          state="$RUNNER_TEMP/final-local-state"
+          stop_worker() {
+            if test -n "${pid:-}"; then
+              kill -TERM -- "-$pid" 2>/dev/null || true
+              for i in $(seq 1 50); do
+                if ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then break; fi
+                sleep 0.1
+              done
+              if ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then kill -KILL -- "-$pid" 2>/dev/null || true; fi
+              wait "$pid" 2>/dev/null || true
+              for i in $(seq 1 20); do
+                if ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then break; fi
+                sleep 0.1
+              done
+              ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}' || return 1
+              pid=""
+            fi
+            test -z "$(ss -H -ltn 'sport = :38761')" || return 1
+            echo GITRA_LISTENER_AND_GROUP_CLEANUP_PASS
+          }
+          trap 'stop_worker; rm -rf "$state" .wrangler/final.local.jsonc "$RUNNER_TEMP/gitra-v2" "$RUNNER_TEMP/gitra-v0" "$RUNNER_TEMP/gitra-v1"; test ! -e "$state"; echo FINAL_LOCAL_CLEANUP' EXIT
+          WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/final-runtime-build.log" 2>&1
+          mapfile -t configs < <(find dist -type f -name wrangler.json)
+          test "${#configs[@]}" -eq 1
+          printf '%s\n' "${configs[0]}" > "$EVIDENCE/built-config-path.txt"
+          ./node_modules/.bin/wrangler d1 migrations apply DB --local --config .wrangler/final.local.jsonc --persist-to "$state" > "$RUNNER_TEMP/final-local-d1.log" 2>&1
+          setsid ./node_modules/.bin/wrangler dev --local --config "${configs[0]}" --ip 127.0.0.1 --port 38761 --persist-to "$state" > "$RUNNER_TEMP/final-built-worker.log" 2>&1 &
+          pid=$!
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 3 http://127.0.0.1:38761/auth -o /dev/null; then ready=1; break; fi
+            kill -0 "$pid" || break
+            sleep 2
+          done
+          test "$ready" -eq 1
+          export WORKER_LOG="$RUNNER_TEMP/final-built-worker.log"
+          set +e
+          node test/scripts/final-production-acceptance.mjs
+          rc=$?
+          set -e
+          echo "$rc" > "$EVIDENCE/exit.txt"
+          # Export fixed known event labels and HTTP status only, never raw log lines.
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const s=fs.readFileSync(process.env.WORKER_LOG,"utf8");
+          const events=["receive:block-busy","receive:ref-conflict","receive:lease-mismatch","receive:aborted","receive:cache-purge-failed","receive:repo-updated-at-failed","receive:repo-updated-at-touched","receive:finalize-committed","receive:unpack-failed","receive:cleanup-failed","receive:streaming-end","receive:stream-error","worker:unhandled-error","git:ls-refs-load-failed","repo-delete:inline-fallback","route-cache-sync:inline-fallback","queue:maintenance-skipped-no-binding","repo-delete:start","repo-delete:d1-deleted","repo-delete:routes-deleted","repo-delete:do-cleared","repo-delete:end","repo-delete:retry"];
+          const counts=Object.fromEntries(events.map(e=>[e,s.split(e).length-1]));
+          const statuses=[...s.matchAll(/\b(GET|POST)\s+\/founder\/final-repo(?:\.git)?\/(info\/refs|git-upload-pack|git-receive-pack)[^\n]*?\s([1-5][0-9]{2})\b/g)].map(m=>({method:m[1],route:m[2],status:Number(m[3])}));
+          fs.writeFileSync(process.env.EVIDENCE+"/worker-categories.json",JSON.stringify({counts,statuses},null,2));
+          if(counts["receive:ref-conflict"]+counts["receive:block-busy"]<1)throw Error("Missing server-side rejection evidence");
+          NODE
+          if [[ "$LANE" == runtime-* ]]; then
+            stop_worker
+            rm -rf "$state"
+            export EVIDENCE="$EVIDENCE/fault"
+            mkdir -p "$EVIDENCE"
+            export BUILT_CONFIG="${configs[0]}"
+            fault_config="$(node test/scripts/final-production-acceptance.mjs --write-queue-fault-harness)"
+            test -f "$fault_config"
+            export FAULT_CONFIG="$fault_config"
+            node --check "$(dirname "$fault_config")/gitra-local-queue-fault.mjs"
+            ./node_modules/.bin/wrangler d1 migrations apply DB --local --config .wrangler/final.local.jsonc --persist-to "$state" > "$RUNNER_TEMP/final-fault-d1.log" 2>&1
+            export WORKER_LOG="$RUNNER_TEMP/final-fault-worker.log"
+            selected="$(node -p 'require(process.argv[1]).selected' "$RUNNER_TEMP/step02/candidate/causal-selection.json")"
+            [[ "$selected" == wrangler || "$selected" == direct-inline ]]
+            printf "%s\n" "$selected" > "$EVIDENCE/causal-transport.txt"
+            if [[ "$selected" == direct-inline && "$LANE" == *-inline ]]; then
+              export DIRECT_STATE="$state"
+              setsid node test/scripts/final-production-acceptance.mjs --direct-runtime > "$WORKER_LOG" 2>&1 &
+            else
+              setsid ./node_modules/.bin/wrangler dev --local --config "$fault_config" --ip 127.0.0.1 --port 38761 --persist-to "$state" > "$WORKER_LOG" 2>&1 &
+            fi
+            pid=$!
+            ready=0
+            for i in $(seq 1 60); do
+              if curl -fsS --max-time 3 http://127.0.0.1:38761/auth -o /dev/null; then ready=1; break; fi
+              kill -0 "$pid" || break
+              sleep 2
+            done
+            test "$ready" -eq 1
+            set +e
+            node test/scripts/final-production-acceptance.mjs --queue-fault-only
+            fault_rc=$?
+            set -e
+            echo "$fault_rc" > "$EVIDENCE/exit.txt"
+            node --input-type=module <<'NODE'
+            import fs from "node:fs";
+            const rows=[];
+            const stages=new Set(["request-start","do-start","do-end","app-event","application-error","response-ready","response-return"]);
+            const events=new Set(["git:legacy-advertisement","git:legacy-advertisement-failed","git:ls-refs-load-failed","route:resolve-kv-hit","route:resolve-d1-hit","git-acl:pat-rejected","git-acl:private-401-challenge","receive:block-busy","receive:streaming-end"]);
+            const number=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+            const raw=fs.readFileSync(process.env.WORKER_LOG,"utf8").replace(/\x1b\[[0-9;]*[mK]/g,"");
+            for(const m of raw.matchAll(/GITRA_DIAGNOSTIC (\{[^\n]*\})/g)){
+              try{
+                const x=JSON.parse(m[1]);
+                if(!/^[a-f0-9]{24}$/.test(x.id)||!stages.has(x.stage)||!number(x.at,0,Number.MAX_SAFE_INTEGER))continue;
+                const row={id:x.id,stage:x.stage,at:x.at};
+                if(number(x.ms,0,3600000))row.ms=x.ms;
+                if(number(x.status,100,599))row.status=x.status;
+                if(number(x.protocol,0,2))row.protocol=x.protocol;
+                if(["GET","POST"].includes(x.method))row.method=x.method;
+                if(["discovery","upload","receive"].includes(x.route))row.route=x.route;
+                if(["getHeadAndRefs","listRefs","beginReceive"].includes(x.rpc))row.rpc=x.rpc;
+                if(events.has(x.event))row.event=x.event;
+                for(const k of ["ok","requestBodyUsed","hasBody","connectionClose"])if(typeof x[k]==="boolean")row[k]=x[k];
+                rows.push(row);
+              }catch{}
+            }
+            fs.writeFileSync(process.env.EVIDENCE+"/discovery-timeline.json",JSON.stringify(rows.slice(0,2000),null,2));
+            console.log("GITRA_DISCOVERY_TIMELINE_COUNT",rows.length);
+            if(!rows.some(x=>x.stage==="request-start")||!rows.some(x=>x.stage==="do-end")||!rows.some(x=>x.stage==="response-return"))throw Error("diagnostic stages absent");
+          NODE
+            test "$fault_rc" -eq 0 || rc=1
+          fi
+          exit "$rc"
+      - name: Seal exact candidate local evidence only
+        if: "!cancelled() && steps.recover.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/step02"
+          test "$(git write-tree)" = "$STEP02_CANDIDATE_TREE"
+          git diff --exit-code
+          for f in "$RUNNER_TEMP"/final-*.json "$RUNNER_TEMP"/final-node.log; do if [ -f "$f" ]; then cp "$f" "$d/evidence/"; fi; done
+          (cd "$d/evidence" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          echo "LOCAL_QUALIFICATION_ONLY: staging and all remaining external acceptance gates require separately authorized proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qualification-${{ matrix.lane }}
+          path: ${{ runner.temp }}/step02/evidence/
+          if-no-files-found: error
+          retention-days: 30
+
+  prepare-candidate:
+    if: startsWith(github.event.head_commit.message, 'GITRA_FINAL_TRANSPORT_CAUSAL ')
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.upload.outputs.artifact-digest }}
+      tree: ${{ steps.patch.outputs.tree }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22.22.0"
+      - name: Bootstrap exact isolated npm resolver
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.22.0
+          dir="$RUNNER_TEMP/final-npm-11.12.1"
+          mkdir -p "$dir/bin"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
+          export NPM_TARBALL="$dir/npm.tgz"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
+          const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
+          if(actual!==expected)throw Error('npm tarball integrity mismatch');
+          console.log('FINAL_NPM_INTEGRITY_PASS '+actual);
+          NODE
+          tar -xzf "$dir/npm.tgz" -C "$dir"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("FINAL_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
+          ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
+          export PATH="$dir/bin:$PATH"
+          test "$(npm --version)" = 11.12.1
+          echo "FINAL_NPM_VERSION $(npm --version)"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+      - name: Recover exact candidate and original archived real-history fixture
+        id: recover
+        env:
+          ARTIFACT_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD~1)" = 95fc97a60648a6a504d3ab95837fcf92bb634cab
+          test "$(git rev-parse HEAD~1^{tree})" = e664b3614468f32bbc221754eb37c397b31ccc06
+          test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
+          git show "$GITHUB_SHA:.github/workflows/baseline-qa-01.yml" > "$RUNNER_TEMP/qualified-workflow.yml"
+          d="$RUNNER_TEMP/gate-evidence"
+          old="$RUNNER_TEMP/previous-candidate"
+          mkdir -p "$d" "$old" "$RUNNER_TEMP/archived-fixture"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15917941106/zip -o "$RUNNER_TEMP/old.zip"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15788045221/zip -o "$RUNNER_TEMP/fixture.zip"
+          unset ARTIFACT_TOKEN
+          echo "fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641  $RUNNER_TEMP/old.zip" | sha256sum -c -
+          echo "2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc  $RUNNER_TEMP/fixture.zip" | sha256sum -c -
+          unzip -tq "$RUNNER_TEMP/old.zip"
+          unzip -tq "$RUNNER_TEMP/fixture.zip"
+          unzip -q "$RUNNER_TEMP/old.zip" -d "$old"
+          unzip -q "$RUNNER_TEMP/fixture.zip" -d "$RUNNER_TEMP/archived-fixture"
+          (cd "$old" && sha256sum -c SHA256SUMS && sha256sum -c BLOBS.SHA256 && sha256sum -c ALL.SHA256)
+          git checkout --detach 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125
+          test "$(git rev-parse HEAD^{tree})" = eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36
+          git apply --check --index "$old/patch.diff"
+          git apply --index "$old/patch.diff"
+          test "$(git write-tree)" = f8ebead39626dcab577b7447ce7eca22e9f31090
+          git ls-files -s | cmp "$old/candidate-index.txt" -
+          echo "5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197  $old/candidate-index.txt" | sha256sum -c -
+          git diff --exit-code
+          test "$(git rev-parse :package-lock.json)" = 212c487177955a835850dfc423fc3b1588b7766f
+          echo "730ad644c064d4f0cf7a6e02d68da1906ea9346a58a625a113e0654e7ea1c805  package-lock.json" | sha256sum -c -
+          mkdir -p uncommitted-fixture
+          cp "$RUNNER_TEMP/archived-fixture/"git-v2.52.0-real-history.{pack,idx} uncommitted-fixture/
+          printf '%s  %s\n' ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef uncommitted-fixture/git-v2.52.0-real-history.pack 4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2 uncommitted-fixture/git-v2.52.0-real-history.idx > "$d/fixture-files.SHA256"
+          sha256sum -c "$d/fixture-files.SHA256"
+          cp "$old/fixture-provenance.json" "$d/"
+          git verify-pack -v uncommitted-fixture/git-v2.52.0-real-history.idx > "$d/native-verify-pack.txt"
+          echo "PACK_INDEXER_FIXTURE=alternate" >> "$GITHUB_ENV"
+          echo "PACK_INDEXER_ALT_PACK_SHA256=ea55059927ebfe8bd9007699265d54c315b69f34d909c0e59f17a3df9748efef" >> "$GITHUB_ENV"
+          echo "PACK_INDEXER_ALT_IDX_SHA256=4c61809a8e32a535d437ff46de17f3d1ee37c867a02556c4ed337da7ea2c7bb2" >> "$GITHUB_ENV"
+          echo "EXACT_RECOVERY_PASS"
+      - name: Matched transport reproduction and causal gate before sealing
+        id: patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --strict-peer-deps
+          d="$RUNNER_TEMP/gate-evidence"
+          old="$RUNNER_TEMP/previous-candidate"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const p="test/scripts/final-production-acceptance.mjs";
+          let s=fs.readFileSync(p,"utf8");
+          function rep(a,b){assert.equal(s.split(a).length,2,a.slice(0,100));s=s.replace(a,()=>b)}
+          rep("function gitResult(args, token = pat, trace = false, diagnosticId = null) {","function gitOptions(token = pat, trace = false, diagnosticId = null) {");
+          rep('  return spawnSync("git", args, {\n    env: {','  return {\n    env: {');
+          rep('    maxBuffer: 1024 * 1024,\n  });\n}\nfunction git(name','    maxBuffer: 1024 * 1024,\n  };\n}\nfunction gitResult(args,token=pat,trace=false,diagnosticId=null){return spawnSync("git",args,gitOptions(token,trace,diagnosticId))}\nfunction git(name');
+          rep("async function leaseFaultCheck() {","\n// Local qualification only. Keep the original sync path solely for matched red controls.\nfunction groupMembers(group) {\n  const members=[];\n  for(const id of fs.readdirSync(\"/proc\").filter(x=>/^\\d+$/.test(x))){\n    try{\n      const s=fs.readFileSync(\"/proc/\"+id+\"/stat\",\"utf8\");\n      const [state,,pgid]=s.slice(s.lastIndexOf(\")\")+2).split(\" \");\n      if(Number(pgid)===group&&state!==\"Z\")members.push(Number(id));\n    }catch{}\n  }\n  return members;\n}\nfunction stopGroup(group,signal) {\n  if(!group)return;\n  try{process.kill(-group,signal)}catch(e){if(e.code!==\"ESRCH\")throw e}\n}\nasync function superviseGit(args,options) {\n  const started=Date.now();\n  const child=spawn(\"git\",args,{env:options.env,detached:true,stdio:[\"ignore\",\"pipe\",\"pipe\"]});\n  const group=child.pid;\n  const stdout=[],stderr=[];let outSize=0,errSize=0,error=null,timedOut=false,overflow=false;\n  const stop=()=>{stopGroup(group,\"SIGTERM\");return setTimeout(()=>stopGroup(group,\"SIGKILL\"),500)};\n  let escalator;\n  child.stdout.on(\"data\",b=>{outSize+=b.length;if(outSize<=options.maxBuffer)stdout.push(b);else if(!overflow){overflow=true;escalator=stop()}});\n  child.stderr.on(\"data\",b=>{errSize+=b.length;if(errSize<=options.maxBuffer)stderr.push(b);else if(!overflow){overflow=true;escalator=stop()}});\n  const result=await new Promise(resolve=>{\n    child.once(\"error\",e=>{error=e});\n    child.once(\"close\",(status,signal)=>resolve({status,signal}));\n    const deadline=setTimeout(()=>{timedOut=true;escalator=stop()},options.timeout);\n    child.once(\"close\",()=>clearTimeout(deadline));\n  });\n  if(escalator)clearTimeout(escalator);\n  // A reaped git parent does not establish that git-remote-http has exited.\n  const residual=group?groupMembers(group):[];\n  if(residual.length)stopGroup(group,\"SIGTERM\");\n  const end=Date.now()+2000;\n  while(group&&groupMembers(group).length&&Date.now()<end)await delay(50);\n  if(group&&groupMembers(group).length)stopGroup(group,\"SIGKILL\");\n  const hard=Date.now()+1000;\n  while(group&&groupMembers(group).length&&Date.now()<hard)await delay(50);\n  const remaining=group?groupMembers(group).length:0;\n  return {...result,stdout:Buffer.concat(stdout).toString(\"utf8\"),stderr:Buffer.concat(stderr).toString(\"utf8\"),\n    error:timedOut?{code:\"ETIMEDOUT\"}:overflow?{code:\"ENOBUFS\"}:remaining||residual.length?{code:\"DESCENDANT_LIFECYCLE\"}:error,\n    lifecycle:{started,ended:Date.now(),mode:\"async\",residual:residual.length,remaining}};\n}\nasync function leaseResult(args,token=pat,trace=false,id=null) {\n  const options=gitOptions(token,trace,id);\n  if(process.env.GITRA_CAUSAL_MODE===\"sync\"){\n    const started=Date.now(),p=spawnSync(\"git\",args,options);\n    return {...p,lifecycle:{started,ended:Date.now(),mode:\"sync\",residual:null,remaining:null}};\n  }\n  return superviseGit(args,options);\n}\nasync function leaseRead(remote,protocol) {\n  const diagnosticId=randomBytes(12).toString(\"hex\");\n  const p=await leaseResult([\"-c\",\"protocol.version=\"+protocol,\"ls-remote\",remote,\"refs/heads/main\"],pat,true,diagnosticId);\n  const m=/^([a-f0-9]{40})\\s+refs\\/heads\\/main$/m.exec(p.stdout??\"\");\n  return {category:classifyGit(p),oid:m?.[1]??null,exit:p.status,signal:p.signal??null,protocol,\n    diagnosticId,ms:p.lifecycle.ended-p.lifecycle.started,lifecycle:p.lifecycle,trace:nativeDiscoveryTrace(p)};\n}\nasync function leaseGit(name,args) {\n  const p=await leaseResult(args);\n  record(name,classifyGit(p)===\"ok\",{exit:p.status,signal:p.signal??null,category:classifyGit(p),lifecycle:p.lifecycle});\n}\nasync function directRuntime() {\n  assert.equal(process.env.CI,\"true\");\n  assert.ok(!process.env.CLOUDFLARE_API_TOKEN&&!process.env.CLOUDFLARE_ACCOUNT_ID);\n  const config=path.resolve(process.env.FAULT_CONFIG),state=path.resolve(process.env.DIRECT_STATE);\n  assert.ok(state.startsWith(path.resolve(temp)+path.sep));\n  const cfg=JSON.parse(fs.readFileSync(config,\"utf8\"));\n  const {unstable_getMiniflareWorkerOptions}=await import(\"wrangler\");\n  const {Miniflare,Log,LogLevel}=await import(\"miniflare\");\n  const {workerOptions,main,externalWorkers}=unstable_getMiniflareWorkerOptions(config,undefined,{envFiles:[],overrides:{enableContainers:false}});\n  const script=path.resolve(path.dirname(config),main);\n  assert.equal(script,path.resolve(path.dirname(config),cfg.main));\n  assert.ok(fs.existsSync(script)&&externalWorkers.length===0);\n  const mf=new Miniflare({host:\"127.0.0.1\",port:38761,defaultPersistRoot:path.join(state,\"v3\"),\n    log:new Log(LogLevel.INFO),workers:[{...workerOptions,name:cfg.name,modules:true,scriptPath:script,modulesRoot:path.dirname(script)}]});\n  let stopping=false;\n  const stop=async()=>{if(stopping)return;stopping=true;await mf.dispose();process.exitCode=0};\n  process.once(\"SIGTERM\",()=>void stop().catch(()=>{process.exitCode=1}));\n  process.once(\"SIGINT\",()=>void stop().catch(()=>{process.exitCode=1}));\n  const ready=await mf.ready;\n  assert.equal(ready.port,\"38761\");\n  console.log(\"GITRA_DIRECT_LISTENER_READY\");\n}\n"+"\nasync function leaseFaultCheck() {");
+          let a=s.indexOf("async function leaseFaultCheck() {"),b=s.indexOf("async function main() {",a);assert.ok(a>=0&&b>a);
+          let lease=s.slice(a,b);
+          assert.equal((lease.match(/remoteOid\(remote, [012]\)/g)||[]).length,9);
+          lease=lease.replace(/remoteOid\(remote, ([012])\)/g,"await leaseRead(remote, $1)");
+          assert.equal((lease.match(/git\("lease-fault-native-/g)||[]).length,4);
+          lease=lease.replace(/git\("lease-fault-native-/g,'await leaseGit("lease-fault-native-');
+          assert.ok(lease.includes("const blocked = gitResult("));lease=lease.replace("const blocked = gitResult(","const blocked = await leaseResult(");
+          lease=lease.replace("      rejectedId,\n","      rejectedId,\n      rejectedLifecycle:blocked.lifecycle,\n");
+          s=s.slice(0,a)+lease+s.slice(b);
+          rep('  else if (process.argv.includes("--self-test")) await selfTest();','  else if (process.argv.includes("--direct-runtime")) await directRuntime();\n  else if (process.argv.includes("--self-test")) await selfTest();');
+          fs.writeFileSync(p,s);
+          
+          NODE
+          cp "$RUNNER_TEMP/qualified-workflow.yml" .github/workflows/baseline-qa-01.yml
+          ./node_modules/.bin/prettier --write .github/workflows/baseline-qa-01.yml test/scripts/final-production-acceptance.mjs
+          node --check test/scripts/final-production-acceptance.mjs
+          mkdir -p "$d/selftest"; EVIDENCE="$d/selftest" node test/scripts/final-production-acceptance.mjs --self-test
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          for(const [name,version] of Object.entries({wrangler:"4.90.1",miniflare:"4.20260508.0",workerd:"1.20260508.1",undici:"7.24.8"})){
+           const p=JSON.parse(fs.readFileSync("node_modules/"+name+"/package.json","utf8"));assert.equal(p.version,version);console.log("EXACT_INSTALLED_VERSION",name,p.version)
+          }
+          NODE
+          test -z "${CLOUDFLARE_API_TOKEN:-}${CLOUDFLARE_ACCOUNT_ID:-}"
+          test ! -e .dev.vars
+          stop_worker() {
+            if test -n "${pid:-}"; then
+              kill -TERM -- "-$pid" 2>/dev/null || true
+              for i in $(seq 1 50); do
+                if ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then break; fi
+                sleep 0.1
+              done
+              if ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then kill -KILL -- "-$pid" 2>/dev/null || true; fi
+              wait "$pid" 2>/dev/null || true
+              for i in $(seq 1 20); do
+                if ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then break; fi
+                sleep 0.1
+              done
+              ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}' || return 1
+              pid=""
+            fi
+            test -z "$(ss -H -ltn 'sport = :38761')" || return 1
+            echo GITRA_LISTENER_AND_GROUP_CLEANUP_PASS
+          }
+          pid=""
+          state=""
+          cleanup(){ stop_worker || return 1; if test -n "$state"; then rm -rf "$state"; test ! -e "$state"; fi; }
+          trap 'cleanup' EXIT
+          mkdir -p .wrangler "$d/causal"
+          for tier in free paid; do
+            export LANE="runtime-$tier-inline"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {randomBytes} from "node:crypto";
+          import {parseJsonc,resolveDeployConfig,buildGeneratedWranglerConfig} from "./scripts/cf-auto-deploy-lib.mjs";
+          const tier=process.env.LANE.includes("paid")?"paid":"free";
+          const queue=process.env.LANE.endsWith("queues");
+          const deployConfig=resolveDeployConfig({APP_NAME:"final-local",CLOUDFLARE_TIER:tier,USE_QUEUES:String(queue)});
+          const templateConfig=parseJsonc(fs.readFileSync("wrangler.jsonc","utf8"));
+          const cfg=buildGeneratedWranglerConfig({templateConfig,deployConfig,resources:{d1Name:"final-local-db",d1Id:"00000000-0000-0000-0000-000000000000",kvId:"00000000000000000000000000000000",r2Bucket:"final-local-repo",queueName:"final-local-queue"},configRelativeDir:".wrangler"});
+          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"debug",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
+          fs.writeFileSync(".wrangler/final.local.jsonc",JSON.stringify(cfg),{mode:0o600});
+          console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
+          NODE
+            WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/causal-build-$tier.log" 2>&1
+            mapfile -t configs < <(find dist -type f -name wrangler.json)
+            test "${#configs[@]}" -eq 1
+            export BUILT_CONFIG="${configs[0]}"
+            for mode in wrangler-sync wrangler-async direct-sync direct-async; do
+              export EVIDENCE="$d/causal/$tier-$mode"
+              mkdir -p "$EVIDENCE"
+              state="$RUNNER_TEMP/gitra-causal-$tier-$mode"
+              test ! -e "$state"
+              export DIRECT_STATE="$state"
+              fault_config="$(node test/scripts/final-production-acceptance.mjs --write-queue-fault-harness)"
+              export FAULT_CONFIG="$fault_config"
+              node --check "$(dirname "$fault_config")/gitra-local-queue-fault.mjs"
+              ./node_modules/.bin/wrangler d1 migrations apply DB --local --config .wrangler/final.local.jsonc --persist-to "$state" > "$RUNNER_TEMP/causal-d1.log" 2>&1
+              export WORKER_LOG="$RUNNER_TEMP/causal-$tier-$mode.log"
+              test -z "$(ss -H -ltn 'sport = :38761')"
+              if [[ "$mode" == direct-* ]]; then
+                setsid node test/scripts/final-production-acceptance.mjs --direct-runtime > "$WORKER_LOG" 2>&1 &
+              else
+                setsid ./node_modules/.bin/wrangler dev --local --config "$fault_config" --ip 127.0.0.1 --port 38761 --persist-to "$state" > "$WORKER_LOG" 2>&1 &
+              fi
+              pid=$!
+              ready=0
+              for i in $(seq 1 60); do
+                if curl -fsS --max-time 3 http://127.0.0.1:38761/auth -o /dev/null; then ready=1; break; fi
+                kill -0 "$pid" || break
+                sleep 2
+              done
+              if test "$ready" -eq 1; then
+                if [[ "$mode" == *-sync ]]; then export GITRA_CAUSAL_MODE=sync; else export GITRA_CAUSAL_MODE=async; fi
+                # Only TCP states/counts/timestamps; no payload, header, socket owner command line or credentials.
+                (while kill -0 "$pid" 2>/dev/null; do printf '%s ' "$(date +%s%3N)"; ss -H -tn '( sport = :38761 or dport = :38761 )' | awk '{n[$1]++} END {for(s in n)printf "%s:%d ",s,n[s];print ""}'; sleep 0.2; done) > "$EVIDENCE/socket-states.txt" &
+                monitor=$!
+                set +e
+                node test/scripts/final-production-acceptance.mjs --queue-fault-only
+                rc=$?
+                set -e
+                printf '%s\n' "$rc" > "$EVIDENCE/exit.txt"
+                kill "$monitor" 2>/dev/null || true
+                wait "$monitor" 2>/dev/null || true
+              else
+                printf '%s\n' 125 > "$EVIDENCE/exit.txt"
+              fi
+              # Export only validated stage names, request IDs and bounded numeric/boolean values.
+              node --input-type=module <<'NODE'
+              import fs from "node:fs";
+              const stages=new Set(["request-start","do-start","do-end","app-event","application-error","response-ready","response-return"]);
+              const raw=fs.readFileSync(process.env.WORKER_LOG,"utf8").replace(/\x1b\[[0-9;]*[mK]/g,"");
+              const rows=[];
+              for(const m of raw.matchAll(/GITRA_DIAGNOSTIC (\{[^\n]*\})/g)){
+                try{const x=JSON.parse(m[1]);if(!/^[a-f0-9]{24}$/.test(x.id)||!stages.has(x.stage)||!Number.isSafeInteger(x.at))continue;
+                const v={id:x.id,stage:x.stage,at:x.at};for(const k of ["ms","status","protocol"])if(Number.isSafeInteger(x[k]))v[k]=x[k];
+                for(const k of ["ok","requestBodyUsed","hasBody","connectionClose"])if(typeof x[k]==="boolean")v[k]=x[k];
+                if(["GET","POST"].includes(x.method))v.method=x.method;
+                if(["discovery","upload","receive"].includes(x.route))v.route=x.route;
+                if(["getHeadAndRefs","listRefs","beginReceive"].includes(x.rpc))v.rpc=x.rpc;
+                rows.push(v)}catch{}
+              }
+              fs.writeFileSync(process.env.EVIDENCE+"/discovery-timeline.json",JSON.stringify(rows.slice(0,2000),null,2));
+          NODE
+              stop_worker
+              rm -rf "$state"; test ! -e "$state"; state=""
+              printf '%s\n' PASS > "$EVIDENCE/cleanup.txt"
+            done
+          done
+          unset GITRA_CAUSAL_MODE
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const root=process.env.RUNNER_TEMP+"/gate-evidence/causal/";
+          const result=[];
+          for(const tier of ["free","paid"])for(const mode of ["wrangler-sync","wrangler-async","direct-sync","direct-async"]){
+           const d=root+tier+"-"+mode,exit=Number(fs.readFileSync(d+"/exit.txt","utf8")),rows=fs.existsSync(d+"/runtime.json")?JSON.parse(fs.readFileSync(d+"/runtime.json","utf8")):[];
+           const get=n=>rows.find(x=>x.name===n),post=get("lease-fault-ref-unchanged"),read=post?.detail?.reads?.find(x=>x.protocol===0);
+           const busy=get("lease-fault-native-push-busy")?.ok===true&&get("lease-fault-server-busy")?.ok===true;
+           const red=exit!==0&&busy&&post?.ok===false&&read?.category==="timeout"&&post.detail.direct?.oid===post.detail.expected&&post.detail.direct.active===true&&post.detail.reads.filter(x=>x.protocol!==0).every(x=>x.category==="ok"&&x.oid===post.detail.expected);
+           const green=exit===0&&rows.length>=23&&rows.every(x=>x.ok)&&busy&&post?.ok===true&&post?.detail?.evidence?.rendered?.server===true&&post?.detail?.evidence?.rendered?.response===true&&get("lease-fault-native-recovery-fsck")?.ok===true&&get("lease-fault-pat-revoke")?.ok===true;
+           const provenance=JSON.parse(fs.readFileSync(d+"/bundle-provenance.json","utf8"));assert.match(provenance.sha256,/^[0-9a-f]{64}$/);
+           const cleanup=fs.readFileSync(d+"/cleanup.txt","utf8").trim()==="PASS";
+           const timeline=JSON.parse(fs.readFileSync(d+"/discovery-timeline.json","utf8"));
+           const event=timeline.find(x=>x.id===read?.diagnosticId&&x.stage==="request-start");
+           const lifecycle=read?.lifecycle;
+           const nativeLifecycle=rows.flatMap(x=>[x.detail?.lifecycle,x.detail?.rejectedLifecycle,...(x.detail?.reads??[]).map(y=>y.lifecycle)].filter(Boolean));
+           const processClean=mode.endsWith("-async")&&nativeLifecycle.length>0&&nativeLifecycle.every(x=>x.mode==="async"&&x.residual===0&&x.remaining===0);
+           result.push({tier,mode,exit,red,green,cleanup,read,lifecycle,processClean,bundleSHA256:provenance.sha256,arrivalDeltaMs:event&&lifecycle?event.at-lifecycle.started:null});
+          }
+          fs.writeFileSync(root+"../causal-comparison.json",JSON.stringify(result,null,2));
+          assert.ok(result.every(x=>x.cleanup),"cleanup gate");
+          const red=result.filter(x=>x.mode==="wrangler-sync"),corrected=result.filter(x=>x.mode==="wrangler-async"),direct=result.filter(x=>x.mode.startsWith("direct-"));
+          for(const tier of ["free","paid"])assert.equal(new Set(result.filter(x=>x.tier===tier).map(x=>x.bundleSHA256)).size,1,"identical built module per tier");
+          assert.ok(red.every(x=>x.red),"matched original failure not reproduced on both tiers; no causal seal");
+          assert.ok(direct.every(x=>x.green)&&direct.filter(x=>x.mode==="direct-async").every(x=>x.processClean),"direct native runtime equivalence not demonstrated; no causal seal");
+          let selected,cause;
+          if(corrected.every(x=>x.green&&x.processClean)){selected="wrangler";cause="Matched original Wrangler red vs supervised async green; independent direct controls corroborate. Corrective factor is subprocess supervision; exact lower-level mechanism not asserted.";}
+          else if(corrected.every(x=>x.red&&x.processClean)){selected="direct-inline";cause="Both sync/async Wrangler paths reproduce the same native v0 failure in both tiers; both sync/async direct listeners pass all original native controls with identical built module and equivalent configured bindings. Causal owner isolated to Wrangler front-proxy path, precise internal socket mechanism not asserted. Original Wrangler failures retained; full matrix uses direct fault qualification only for Inline, retains normal Wrangler and Queue fault gates. External staging remains mandatory.";}
+          else throw Error("mixed/unproven causal comparison; no candidate seal");
+          fs.writeFileSync(root+"../causal-selection.json",JSON.stringify({selected,cause},null,2));
+          fs.writeFileSync(root+"../causal-scope.txt",cause+"\n");
+          console.log("CAUSAL_SELECTION",selected);
+          NODE
+          cp "$old/ref-loader-red.json" "$old/ref-loader-red.log" "$old/ref-loader-green.json" "$old/ref-loader-green.log" "$d/"
+          cp "$old/ref-loader-evidence-source.txt" "$d/"
+          git add -- .github/workflows/baseline-qa-01.yml test/scripts/final-production-acceptance.mjs
+          git ls-files -s > "$d/candidate-index.txt"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const d=process.env.RUNNER_TEMP;const read=p=>new Map(fs.readFileSync(p,"utf8").trimEnd().split("\n").map(s=>{const [a,b]=s.split("\t");return [b,a]}));
+          const before=read(d+"/previous-candidate/candidate-index.txt"),after=read(d+"/gate-evidence/candidate-index.txt");
+          const allowed=new Set([".github/workflows/baseline-qa-01.yml","test/scripts/final-production-acceptance.mjs"]);
+          assert.equal(before.size,606);assert.equal(after.size,before.size);const changed=[...before].filter(([p,v])=>after.get(p)!==v).map(([p])=>p);
+          assert.equal(changed.length,2);for(const p of changed){assert.ok(allowed.has(p),p);assert.equal(before.get(p).split(" ")[0],after.get(p).split(" ")[0]);}
+          fs.writeFileSync(d+"/gate-evidence/remaining-delta.txt",changed.sort().join("\n")+"\n");
+          NODE
+          git diff --exit-code
+          git write-tree > "$d/tree.txt"
+          echo "tree=$(cat "$d/tree.txt")" >> "$GITHUB_OUTPUT"
+      - name: Preserve independently verified prior fixture evidence
+        env:
+          ARTIFACT_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          mkdir "$RUNNER_TEMP/prior-fixture-evidence"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15804510003/zip -o "$RUNNER_TEMP/prior-fixture.zip"
+          unset ARTIFACT_TOKEN
+          echo "e151b0c3af5781673e7cf80caecfc6a0caffed324a9f91697a2b694bcb7408ba  $RUNNER_TEMP/prior-fixture.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/prior-fixture.zip" -d "$RUNNER_TEMP/prior-fixture-evidence"
+          (cd "$RUNNER_TEMP/prior-fixture-evidence" && sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/prior-fixture-evidence/candidate-tree.txt")" = b001787d3ff76e0bbb4cc9d4654fd8ee3c8e0262
+          cp "$RUNNER_TEMP/prior-fixture-evidence/"{worker-fixture.json,worker-fixture.log,standalone-fixture.log,confinement.json,confinement.log} "$d/"
+          printf '%s\n' 'Historical fixture source: 15804510003 / b001787d3ff76e0bbb4cc9d4654fd8ee3c8e0262. All fixture inputs, pack implementation, configuration and lock protected; final fixture lane remains mandatory.' > "$d/fixture-evidence-source.txt"
+      - name: Exact retained lock fresh audit
+        id: audit
+        if: "!cancelled() && steps.recover.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          test "$(git rev-parse :package-lock.json)" = 212c487177955a835850dfc423fc3b1588b7766f
+          echo "730ad644c064d4f0cf7a6e02d68da1906ea9346a58a625a113e0654e7ea1c805  package-lock.json" | sha256sum -c -
+          set +e
+          npm ls --all --json > "$d/current-peers.json" 2>"$d/current-peers.stderr"; peers=$?
+          npm audit --json > "$d/current-full.json" 2>"$d/current-full.stderr"; full=$?
+          npm audit --omit=dev --json > "$d/current-runtime.json" 2>"$d/current-runtime.stderr"; prod=$?
+          set -e
+          sha256sum package-lock.json > "$d/current-lock-sha256.txt"
+          printf 'peers %s\nfull %s\nruntime %s\n' "$peers" "$full" "$prod" > "$d/current-exits.txt"
+          node -e 'for(const f of process.argv.slice(1)){const a=require(f);if(a.error||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log("CURRENT_AUDIT",a.metadata.vulnerabilities)}' "$d/current-full.json" "$d/current-runtime.json"
+          test "$peers" -eq 0
+          test "$prod" -eq 0
+          if test "$full" -ne 0; then echo "QA_F03_REVIEW_REQUIRED — preliminary evidence only"; fi
+      - name: Export corrected candidate and immutable proof
+        if: "!cancelled() && steps.patch.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          old="$RUNNER_TEMP/previous-candidate"
+          git diff --exit-code
+          git diff --cached --check 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125
+          git write-tree > "$d/tree.txt"
+          printf "%s\n" b001787d3ff76e0bbb4cc9d4654fd8ee3c8e0262 > "$d/fixture-candidate-tree.txt"
+          cp "$old/candidate-index.txt" "$d/recovered-index.txt"
+          git ls-files -s | cmp "$d/candidate-index.txt" -
+          git diff --cached --binary --full-index 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 > "$d/patch.diff"
+          git diff --cached --name-status 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 > "$d/scope.txt"
+          git diff --cached --name-only 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 > "$d/changed-paths.txt"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import assert from "node:assert/strict";
+          import {execFileSync} from "node:child_process";
+          const d=process.env.RUNNER_TEMP+"/gate-evidence",old=process.env.RUNNER_TEMP+"/previous-candidate";
+          const rows=fs.readFileSync(d+"/scope.txt","utf8").trimEnd().split("\n");
+          const allowed=new Set(fs.readFileSync(old+"/changed-paths.txt","utf8").trimEnd().split("\n"));
+          assert.equal(rows.length,allowed.size);
+          for(const row of rows){const [s,p]=row.split("\t");assert.ok(allowed.has(p)&&["M","A"].includes(s),row);const dest=path.join(d,"blobs",p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,execFileSync("git",["show",":"+p],{maxBuffer:4*1024*1024}));}
+          console.log("STEP01_SCOPE",rows.length);
+          NODE
+          node -e 'const fs=require("fs"),c=require("crypto"),h=p=>c.createHash("sha256").update(fs.readFileSync(p)).digest("hex");const d=process.argv[1];fs.writeFileSync(d+"/identity.json",JSON.stringify({patch_base_commit:"1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125",patch_base_tree:"eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36",trigger_commit:process.env.GITHUB_SHA,candidate_tree:fs.readFileSync(d+"/tree.txt","utf8").trim(),candidate_index_sha256:h(d+"/candidate-index.txt"),lock_sha256:h("package-lock.json")},null,2))' "$d"
+          (cd "$d" && sha256sum patch.diff tree.txt candidate-index.txt scope.txt recovered-index.txt identity.json > SHA256SUMS && find blobs -type f -print0 | sort -z | xargs -0 sha256sum > BLOBS.SHA256)
+          echo STEP01_CANDIDATE_TREE "$(cat "$d/tree.txt")"
+      - name: Seal gate evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gate-evidence"
+          find . -type f ! -name ALL.SHA256 -print0 | sort -z | xargs -0 sha256sum > ALL.SHA256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: upload
+        if: always()
+        with:
+          name: consolidated-candidate-evidence
+          path: ${{ runner.temp }}/gate-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  proxy-observation:
+    if: startsWith(github.event.head_commit.message, 'GITRA_STEP01_PROXY_TRACE ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22.22.0"
+      - name: Bootstrap exact isolated npm resolver
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.22.0
+          dir="$RUNNER_TEMP/final-npm-11.12.1"
+          mkdir -p "$dir/bin"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 120 https://registry.npmjs.org/npm/-/npm-11.12.1.tgz -o "$dir/npm.tgz"
+          export NPM_TARBALL="$dir/npm.tgz"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const actual='sha512-'+createHash('sha512').update(fs.readFileSync(process.env.NPM_TARBALL)).digest('base64');
+          const expected='sha512-zcoUuF1kezGSAo0CqtvoLXX3mkRqzuqYdL6Y5tdo8g69NVV3CkjQ6ZBhBgB4d7vGkPcV6TcvLi3GRKPDFX+xTA==';
+          if(actual!==expected)throw Error('npm tarball integrity mismatch');
+          console.log('FINAL_NPM_INTEGRITY_PASS '+actual);
+          NODE
+          tar -xzf "$dir/npm.tgz" -C "$dir"
+          node -e 'const p=require(process.argv[1]);if(p.version!=="11.12.1"||p.engines.node!=="^20.17.0 || >=22.9.0")throw Error("npm metadata mismatch");console.log("FINAL_NPM_ENGINE "+p.engines.node)' "$dir/package/package.json"
+          ln -s "$dir/package/bin/npm-cli.js" "$dir/bin/npm"
+          ln -s "$dir/package/bin/npx-cli.js" "$dir/bin/npx"
+          export PATH="$dir/bin:$PATH"
+          test "$(npm --version)" = 11.12.1
+          echo "FINAL_NPM_VERSION $(npm --version)"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+      - name: Recover exact retained candidate for targeted proxy observation
+        id: recover
+        env:
+          ARTIFACT_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD~1)" = af05d4a56cd22a437d0afd209127f1247c6b822e
+          test "$(git rev-parse HEAD~1^{tree})" = 705a04c2c1eeafdbe7f945447ed58dd23f7229f2
+          test "$(git diff --name-only HEAD~1 HEAD)" = .github/workflows/baseline-qa-01.yml
+          d="$RUNNER_TEMP/gate-evidence"
+          old="$RUNNER_TEMP/previous-candidate"
+          mkdir -p "$d" "$old"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --max-time 180 -H "Authorization: Bearer $ARTIFACT_TOKEN" https://api.github.com/repos/vibtoolshq/Gitra/actions/artifacts/15917941106/zip -o "$RUNNER_TEMP/old.zip"
+          unset ARTIFACT_TOKEN
+          echo "fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641  $RUNNER_TEMP/old.zip" | sha256sum -c -
+          unzip -tq "$RUNNER_TEMP/old.zip"
+          unzip -q "$RUNNER_TEMP/old.zip" -d "$old"
+          (cd "$old" && sha256sum -c SHA256SUMS && sha256sum -c BLOBS.SHA256 && sha256sum -c ALL.SHA256)
+          git checkout --detach 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125
+          test "$(git rev-parse HEAD^{tree})" = eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36
+          git apply --check --index "$old/patch.diff"
+          git apply --index "$old/patch.diff"
+          test "$(git write-tree)" = f8ebead39626dcab577b7447ce7eca22e9f31090
+          git ls-files -s | cmp "$old/candidate-index.txt" -
+          echo "5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197  $old/candidate-index.txt" | sha256sum -c -
+          git diff --exit-code
+          test "$(git rev-parse :package-lock.json)" = 212c487177955a835850dfc423fc3b1588b7766f
+          echo "730ad644c064d4f0cf7a6e02d68da1906ea9346a58a625a113e0654e7ea1c805  package-lock.json" | sha256sum -c -
+          echo "EXACT_RECOVERY_PASS"
+      - name: Bounded exact-module proxy observation and native socket attribution
+        id: observe
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --strict-peer-deps
+          d="$RUNNER_TEMP/gate-evidence"
+          old="$RUNNER_TEMP/previous-candidate"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          const p="test/scripts/final-production-acceptance.mjs";
+          let s=fs.readFileSync(p,"utf8");
+          function rep(a,b){assert.equal(s.split(a).length,2,a.slice(0,100));s=s.replace(a,()=>b)}
+          rep("function gitResult(args, token = pat, trace = false, diagnosticId = null) {","function gitOptions(token = pat, trace = false, diagnosticId = null) {");
+          rep('  return spawnSync("git", args, {\n    env: {','  return {\n    env: {');
+          rep('    maxBuffer: 1024 * 1024,\n  });\n}\nfunction git(name','    maxBuffer: 1024 * 1024,\n  };\n}\nfunction gitResult(args,token=pat,trace=false,diagnosticId=null){return spawnSync("git",args,gitOptions(token,trace,diagnosticId))}\nfunction git(name');
+          rep("async function leaseFaultCheck() {","\n// Local qualification only. Keep the original sync path solely for matched red controls.\nfunction groupMembers(group) {\n  const members=[];\n  for(const id of fs.readdirSync(\"/proc\").filter(x=>/^\\d+$/.test(x))){\n    try{\n      const s=fs.readFileSync(\"/proc/\"+id+\"/stat\",\"utf8\");\n      const [state,,pgid]=s.slice(s.lastIndexOf(\")\")+2).split(\" \");\n      if(Number(pgid)===group&&state!==\"Z\")members.push(Number(id));\n    }catch{}\n  }\n  return members;\n}\nfunction stopGroup(group,signal) {\n  if(!group)return;\n  try{process.kill(-group,signal)}catch(e){if(e.code!==\"ESRCH\")throw e}\n}\nasync function superviseGit(args,options) {\n  const started=Date.now();\n  const child=spawn(\"git\",args,{env:options.env,detached:true,stdio:[\"ignore\",\"pipe\",\"pipe\"]});\n  const group=child.pid;\n  const stdout=[],stderr=[];let outSize=0,errSize=0,error=null,timedOut=false,overflow=false;\n  const stop=()=>{stopGroup(group,\"SIGTERM\");return setTimeout(()=>stopGroup(group,\"SIGKILL\"),500)};\n  let escalator;\n  child.stdout.on(\"data\",b=>{outSize+=b.length;if(outSize<=options.maxBuffer)stdout.push(b);else if(!overflow){overflow=true;escalator=stop()}});\n  child.stderr.on(\"data\",b=>{errSize+=b.length;if(errSize<=options.maxBuffer)stderr.push(b);else if(!overflow){overflow=true;escalator=stop()}});\n  const result=await new Promise(resolve=>{\n    child.once(\"error\",e=>{error=e});\n    child.once(\"close\",(status,signal)=>resolve({status,signal}));\n    const deadline=setTimeout(()=>{timedOut=true;escalator=stop()},options.timeout);\n    child.once(\"close\",()=>clearTimeout(deadline));\n  });\n  if(escalator)clearTimeout(escalator);\n  // A reaped git parent does not establish that git-remote-http has exited.\n  const residual=group?groupMembers(group):[];\n  if(residual.length)stopGroup(group,\"SIGTERM\");\n  const end=Date.now()+2000;\n  while(group&&groupMembers(group).length&&Date.now()<end)await delay(50);\n  if(group&&groupMembers(group).length)stopGroup(group,\"SIGKILL\");\n  const hard=Date.now()+1000;\n  while(group&&groupMembers(group).length&&Date.now()<hard)await delay(50);\n  const remaining=group?groupMembers(group).length:0;\n  return {...result,stdout:Buffer.concat(stdout).toString(\"utf8\"),stderr:Buffer.concat(stderr).toString(\"utf8\"),\n    error:timedOut?{code:\"ETIMEDOUT\"}:overflow?{code:\"ENOBUFS\"}:remaining||residual.length?{code:\"DESCENDANT_LIFECYCLE\"}:error,\n    lifecycle:{started,ended:Date.now(),mode:\"async\",residual:residual.length,remaining}};\n}\nasync function leaseResult(args,token=pat,trace=false,id=null) {\n  const options=gitOptions(token,trace,id);\n  if(process.env.GITRA_CAUSAL_MODE===\"sync\"){\n    const started=Date.now(),p=spawnSync(\"git\",args,options);\n    return {...p,lifecycle:{started,ended:Date.now(),mode:\"sync\",residual:null,remaining:null}};\n  }\n  return superviseGit(args,options);\n}\nasync function leaseRead(remote,protocol) {\n  const diagnosticId=randomBytes(12).toString(\"hex\");\n  const p=await leaseResult([\"-c\",\"protocol.version=\"+protocol,\"ls-remote\",remote,\"refs/heads/main\"],pat,true,diagnosticId);\n  const m=/^([a-f0-9]{40})\\s+refs\\/heads\\/main$/m.exec(p.stdout??\"\");\n  return {category:classifyGit(p),oid:m?.[1]??null,exit:p.status,signal:p.signal??null,protocol,\n    diagnosticId,ms:p.lifecycle.ended-p.lifecycle.started,lifecycle:p.lifecycle,trace:nativeDiscoveryTrace(p)};\n}\nasync function leaseGit(name,args) {\n  const p=await leaseResult(args);\n  record(name,classifyGit(p)===\"ok\",{exit:p.status,signal:p.signal??null,category:classifyGit(p),lifecycle:p.lifecycle});\n}\nasync function directRuntime() {\n  assert.equal(process.env.CI,\"true\");\n  assert.ok(!process.env.CLOUDFLARE_API_TOKEN&&!process.env.CLOUDFLARE_ACCOUNT_ID);\n  const config=path.resolve(process.env.FAULT_CONFIG),state=path.resolve(process.env.DIRECT_STATE);\n  assert.ok(state.startsWith(path.resolve(temp)+path.sep));\n  const cfg=JSON.parse(fs.readFileSync(config,\"utf8\"));\n  const {unstable_getMiniflareWorkerOptions}=await import(\"wrangler\");\n  const {Miniflare,Log,LogLevel}=await import(\"miniflare\");\n  const {workerOptions,main,externalWorkers}=unstable_getMiniflareWorkerOptions(config,undefined,{envFiles:[],overrides:{enableContainers:false}});\n  const script=path.resolve(path.dirname(config),main);\n  assert.equal(script,path.resolve(path.dirname(config),cfg.main));\n  assert.ok(fs.existsSync(script)&&externalWorkers.length===0);\n  const mf=new Miniflare({host:\"127.0.0.1\",port:38761,defaultPersistRoot:path.join(state,\"v3\"),\n    log:new Log(LogLevel.INFO),workers:[{...workerOptions,name:cfg.name,modules:true,scriptPath:script,modulesRoot:path.dirname(script)}]});\n  let stopping=false;\n  const stop=async()=>{if(stopping)return;stopping=true;await mf.dispose();process.exitCode=0};\n  process.once(\"SIGTERM\",()=>void stop().catch(()=>{process.exitCode=1}));\n  process.once(\"SIGINT\",()=>void stop().catch(()=>{process.exitCode=1}));\n  const ready=await mf.ready;\n  assert.equal(ready.port,\"38761\");\n  console.log(\"GITRA_DIRECT_LISTENER_READY\");\n}\n"+"\nasync function leaseFaultCheck() {");
+          let a=s.indexOf("async function leaseFaultCheck() {"),b=s.indexOf("async function main() {",a);assert.ok(a>=0&&b>a);
+          let lease=s.slice(a,b);
+          assert.equal((lease.match(/remoteOid\(remote, [012]\)/g)||[]).length,9);
+          lease=lease.replace(/remoteOid\(remote, ([012])\)/g,"await leaseRead(remote, $1)");
+          assert.equal((lease.match(/git\("lease-fault-native-/g)||[]).length,4);
+          lease=lease.replace(/git\("lease-fault-native-/g,'await leaseGit("lease-fault-native-');
+          assert.ok(lease.includes("const blocked = gitResult("));lease=lease.replace("const blocked = gitResult(","const blocked = await leaseResult(");
+          lease=lease.replace("      rejectedId,\n","      rejectedId,\n      rejectedLifecycle:blocked.lifecycle,\n");
+          s=s.slice(0,a)+lease+s.slice(b);
+          rep('  else if (process.argv.includes("--self-test")) await selfTest();','  else if (process.argv.includes("--direct-runtime")) await directRuntime();\n  else if (process.argv.includes("--self-test")) await selfTest();');
+          fs.writeFileSync(p,s);
+          
+          NODE
+          ./node_modules/.bin/prettier --write test/scripts/final-production-acceptance.mjs
+          node --check test/scripts/final-production-acceptance.mjs
+          mkdir -p "$d/selftest"; EVIDENCE="$d/selftest" node test/scripts/final-production-acceptance.mjs --self-test
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";import assert from "node:assert/strict";
+          for(const [name,version] of Object.entries({wrangler:"4.90.1",miniflare:"4.20260508.0",workerd:"1.20260508.1",undici:"7.24.8"})){
+           const p=JSON.parse(fs.readFileSync("node_modules/"+name+"/package.json","utf8"));assert.equal(p.version,version);console.log("EXACT_INSTALLED_VERSION",name,p.version)
+          }
+          NODE
+          test -z "${CLOUDFLARE_API_TOKEN:-}${CLOUDFLARE_ACCOUNT_ID:-}"
+          test ! -e .dev.vars
+          cat > "$RUNNER_TEMP/gitra-proxy-trace.mjs" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const f='node_modules/wrangler/wrangler-dist/ProxyWorker.js';
+          const original=fs.readFileSync(f,'utf8');
+          const sha=s=>createHash('sha256').update(s).digest('base64');
+          assert.equal(sha(original),'FEUh8fP8LggJlW+odKfZ9MqSftLP+sOYHHFUhOsye4A=');
+          let s=original;
+          function insert(anchor, before){assert.equal(s.split(anchor).length,2,anchor);s=s.replace(anchor,()=>before+anchor)}
+          insert('var ProxyWorker_default = {','function gitraProxyTrace(request, stage, extra = {}) { const id = request.headers.get("X-Gitra-Diagnostic"); if (!/^[a-f0-9]{24}$/.test(id ?? "")) return; console.log("GITRA_PROXY_TRACE " + JSON.stringify({id, stage, at: Date.now(), method: request.method, ...extra})); }\n');
+          insert('    const singleton = env.DURABLE_OBJECT.idFromName("");','    gitraProxyTrace(req, "front-ingress");\n');
+          insert('    const deferred = createDeferred();','    gitraProxyTrace(request, "do-ingress", {ready: this.proxyData !== void 0, queued: this.requestQueue.size});\n');
+          insert('      void fetch(userWorkerUrl, new Request(request, { headers })).then(async (res) => {','      gitraProxyTrace(request, "forward", {port: Number(userWorkerUrl.port), retryQueued: this.requestRetryQueue.size});\n');
+          insert('        res = new Response(res.body, res);','        gitraProxyTrace(request, "forward-response", {status: res.status});\n');
+          insert('        deferredResponse.resolve(res);','        gitraProxyTrace(request, "return", {status: res.status});\n');
+          insert('        const newUserWorkerUrl = this.proxyData && urlFromParts(this.proxyData.userWorkerUrl);','        gitraProxyTrace(request, "forward-error");\n');
+          insert('          this.requestRetryQueue.set(request, deferredResponse);','          gitraProxyTrace(request, "requeue");\n');
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/proxy-original.js',original);
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/proxy-observed.js',s);
+          console.log('PROXY_OBSERVER_ORIGINAL_SHA256',sha(original),'OBSERVED_SHA256',sha(s));
+          NODE
+          node --check "$RUNNER_TEMP/gitra-proxy-trace.mjs"
+          node "$RUNNER_TEMP/gitra-proxy-trace.mjs"
+          node --check "$RUNNER_TEMP/proxy-observed.js"
+          cat > "$RUNNER_TEMP/gitra-sockets.py" <<'PY'
+          import ipaddress,json,os,re,subprocess,sys,time
+          pgid=int(sys.argv[1]); output=sys.argv[2]
+          with open(output,'w',buffering=1) as f:
+              for _ in range(3600):
+                  if not os.path.exists('/proc/'+str(pgid)): break
+                  now=time.time_ns()//1_000_000
+                  result=subprocess.run(['ss','-H','-tnp'],capture_output=True,text=True,timeout=3,check=True)
+                  for line in result.stdout.splitlines():
+                      fields=line.split(None,5)
+                      if len(fields)!=6: continue
+                      state,rq,sq,local,peer,owners=fields
+                      try:
+                          def port(endpoint):
+                              ip,p=endpoint.rsplit(':',1)
+                              addr=ipaddress.ip_address(ip.strip('[]'))
+                              if not (addr.is_loopback or (getattr(addr,'ipv4_mapped',None) and addr.ipv4_mapped.is_loopback)): raise ValueError('non-loopback')
+                              return int(p)
+                          lp,rp=port(local),port(peer)
+                      except ValueError: continue
+                      for name,pid,fd in re.findall(r'\("([^"\n]+)",pid=(\d+),fd=(\d+)\)',owners):
+                          pid=int(pid)
+                          try: own=os.getpgid(pid)==pgid
+                          except ProcessLookupError: continue
+                          if not own and not (name in ('git','git-remote-http','git-remote-https') and 38761 in (lp,rp)): continue
+                          if not re.fullmatch(r'[A-Z-]+',state): continue
+                          f.write(json.dumps(dict(at=now,state=state,recv=int(rq),send=int(sq),localPort=lp,peerPort=rp,pid=pid,fd=int(fd),owner='server' if own else 'native'))+'\n')
+                  time.sleep(.1)
+          PY
+          python3 -m py_compile "$RUNNER_TEMP/gitra-sockets.py"
+          export PROXY_MODULE=node_modules/wrangler/wrangler-dist/ProxyWorker.js
+          cmp "$PROXY_MODULE" "$RUNNER_TEMP/proxy-original.js"
+          sha256sum "$RUNNER_TEMP/proxy-original.js" "$RUNNER_TEMP/proxy-observed.js" > "$d/proxy-module-sha256.txt"
+          # Fresh static evidence for the exact installed Drizzle Kit package, not a new audit or waiver.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'; import path from 'node:path'; import {createHash} from 'node:crypto';
+          const root='node_modules/drizzle-kit', pkg=JSON.parse(fs.readFileSync(root+'/package.json','utf8'));
+          const rows=[];
+          for(const name of fs.readdirSync(root).filter(n=>/\.(?:js|mjs|cjs)$/.test(n))){
+            const f=path.join(root,name), stat=fs.statSync(f);
+            if(!stat.isFile())continue;
+            const raw=fs.readFileSync(f), t=raw.toString('utf8');
+            rows.push({name,bytes:raw.length,sha256:createHash('sha256').update(raw).digest('hex'),legacyLoader:(t.match(/@esbuild-kit|esm-loader/g)||[]).length,tsx:(t.match(/\btsx\b/g)||[]).length});
+          }
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/gate-evidence/drizzle-installed-reference-counts.json',JSON.stringify({version:pkg.version,legacyLoader:pkg.dependencies?.['@esbuild-kit/esm-loader'],files:rows,scope:'top-level distributed JS entry files; not proof of total advisory reachability'},null,2));
+          NODE
+          stop_worker() {
+            if test -n "${pid:-}"; then
+              kill -TERM -- "-$pid" 2>/dev/null || true
+              for i in $(seq 1 50); do
+                if ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then break; fi
+                sleep 0.1
+              done
+              if ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then kill -KILL -- "-$pid" 2>/dev/null || true; fi
+              wait "$pid" 2>/dev/null || true
+              for i in $(seq 1 20); do
+                if ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}'; then break; fi
+                sleep 0.1
+              done
+              ! ps -eo pgid=,stat= | awk -v id="$pid" '$1==id && $2 !~ /^Z/ {found=1} END {exit !found}' || return 1
+              pid=""
+            fi
+            test -z "$(ss -H -ltn 'sport = :38761')" || return 1
+            echo GITRA_LISTENER_AND_GROUP_CLEANUP_PASS
+          }
+          pid=""
+          state=""
+          monitor=""
+          cleanup(){ if test -n "${monitor:-}"; then kill "$monitor" 2>/dev/null || true; wait "$monitor" 2>/dev/null || true; fi; stop_worker || return 1; cp "$RUNNER_TEMP/proxy-original.js" "$PROXY_MODULE"; if test -n "$state"; then rm -rf "$state"; test ! -e "$state"; fi; }
+          trap 'cleanup' EXIT
+          mkdir -p .wrangler "$d/causal"
+          for tier in free; do
+            export LANE="runtime-$tier-inline"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {randomBytes} from "node:crypto";
+          import {parseJsonc,resolveDeployConfig,buildGeneratedWranglerConfig} from "./scripts/cf-auto-deploy-lib.mjs";
+          const tier=process.env.LANE.includes("paid")?"paid":"free";
+          const queue=process.env.LANE.endsWith("queues");
+          const deployConfig=resolveDeployConfig({APP_NAME:"final-local",CLOUDFLARE_TIER:tier,USE_QUEUES:String(queue)});
+          const templateConfig=parseJsonc(fs.readFileSync("wrangler.jsonc","utf8"));
+          const cfg=buildGeneratedWranglerConfig({templateConfig,deployConfig,resources:{d1Name:"final-local-db",d1Id:"00000000-0000-0000-0000-000000000000",kvId:"00000000000000000000000000000000",r2Bucket:"final-local-repo",queueName:"final-local-queue"},configRelativeDir:".wrangler"});
+          cfg.vars={...cfg.vars,AUTH_MODE:"production",LOG_LEVEL:"debug",ADMIN_USERNAME:"admin",ADMIN_PASSWORD:"",SESSION_SECRET:randomBytes(32).toString("hex")};
+          fs.writeFileSync(".wrangler/final.local.jsonc",JSON.stringify(cfg),{mode:0o600});
+          console.log("FINAL_LOCAL_VARIANT",tier,"queues",queue);
+          NODE
+            WRANGLER_CONFIG=./.wrangler/final.local.jsonc npm run build > "$RUNNER_TEMP/causal-build-$tier.log" 2>&1
+            mapfile -t configs < <(find dist -type f -name wrangler.json)
+            test "${#configs[@]}" -eq 1
+            export BUILT_CONFIG="${configs[0]}"
+            for mode in wrangler-control-async wrangler-observed-a-async wrangler-observed-b-async; do
+              export EVIDENCE="$d/causal/$tier-$mode"
+              mkdir -p "$EVIDENCE"
+              state="$RUNNER_TEMP/gitra-causal-$tier-$mode"
+              test ! -e "$state"
+              export DIRECT_STATE="$state"
+              fault_config="$(node test/scripts/final-production-acceptance.mjs --write-queue-fault-harness)"
+              export FAULT_CONFIG="$fault_config"
+              node --check "$(dirname "$fault_config")/gitra-local-queue-fault.mjs"
+              ./node_modules/.bin/wrangler d1 migrations apply DB --local --config .wrangler/final.local.jsonc --persist-to "$state" > "$RUNNER_TEMP/causal-d1.log" 2>&1
+              export WORKER_LOG="$RUNNER_TEMP/causal-$tier-$mode.log"
+              test -z "$(ss -H -ltn 'sport = :38761')"
+              if [[ "$mode" == wrangler-control-async ]]; then
+                cp "$RUNNER_TEMP/proxy-original.js" "$PROXY_MODULE"
+              else
+                cp "$RUNNER_TEMP/proxy-observed.js" "$PROXY_MODULE"
+              fi
+              sha256sum "$PROXY_MODULE" | awk '{print $1}' > "$EVIDENCE/actual-proxy-sha256.txt"
+              setsid ./node_modules/.bin/wrangler dev --local --config "$fault_config" --ip 127.0.0.1 --port 38761 --persist-to "$state" > "$WORKER_LOG" 2>&1 &
+              pid=$!
+              ready=0
+              for i in $(seq 1 60); do
+                if curl -fsS --max-time 3 http://127.0.0.1:38761/auth -o /dev/null; then ready=1; break; fi
+                kill -0 "$pid" || break
+                sleep 2
+              done
+              if test "$ready" -eq 1; then
+                if [[ "$mode" == *-sync ]]; then export GITRA_CAUSAL_MODE=sync; else export GITRA_CAUSAL_MODE=async; fi
+                # Numeric loopback TCP tuples and process/fd ownership only; no payloads, command lines, or auth.
+                python3 "$RUNNER_TEMP/gitra-sockets.py" "$pid" "$EVIDENCE/socket-owners.jsonl" > "$RUNNER_TEMP/socket-sampler.log" 2>&1 &
+                monitor=$!
+                set +e
+                node test/scripts/final-production-acceptance.mjs --queue-fault-only
+                rc=$?
+                set -e
+                printf '%s\n' "$rc" > "$EVIDENCE/exit.txt"
+                kill "$monitor" 2>/dev/null || true
+                wait "$monitor" 2>/dev/null || true
+                monitor=""
+              else
+                printf '%s\n' 125 > "$EVIDENCE/exit.txt"
+              fi
+              # Export only validated stage names, request IDs and bounded numeric/boolean values.
+              node --input-type=module <<'NODE'
+              import fs from "node:fs";
+              const stages=new Set(["request-start","do-start","do-end","app-event","application-error","response-ready","response-return"]);
+              const raw=fs.readFileSync(process.env.WORKER_LOG,"utf8").replace(/\x1b\[[0-9;]*[mK]/g,"");
+              const rows=[];
+              for(const m of raw.matchAll(/GITRA_DIAGNOSTIC (\{[^\n]*\})/g)){
+                try{const x=JSON.parse(m[1]);if(!/^[a-f0-9]{24}$/.test(x.id)||!stages.has(x.stage)||!Number.isSafeInteger(x.at))continue;
+                const v={id:x.id,stage:x.stage,at:x.at};for(const k of ["ms","status","protocol"])if(Number.isSafeInteger(x[k]))v[k]=x[k];
+                for(const k of ["ok","requestBodyUsed","hasBody","connectionClose"])if(typeof x[k]==="boolean")v[k]=x[k];
+                if(["GET","POST"].includes(x.method))v.method=x.method;
+                if(["discovery","upload","receive"].includes(x.route))v.route=x.route;
+                if(["getHeadAndRefs","listRefs","beginReceive"].includes(x.rpc))v.rpc=x.rpc;
+                rows.push(v)}catch{}
+              }
+              fs.writeFileSync(process.env.EVIDENCE+"/discovery-timeline.json",JSON.stringify(rows.slice(0,2000),null,2));
+          const proxyStages=new Set(["front-ingress","do-ingress","forward","forward-response","return","forward-error","requeue"]);
+          const proxy=[];
+          for(const m of raw.matchAll(/GITRA_PROXY_TRACE (\{[^\n]*\})/g)){
+            try {
+              const x=JSON.parse(m[1]);
+              if(!/^[a-f0-9]{24}$/.test(x.id)||!proxyStages.has(x.stage)||!Number.isSafeInteger(x.at)||!["GET","POST"].includes(x.method))continue;
+              const r={id:x.id,stage:x.stage,at:x.at,method:x.method};
+              for(const k of ["queued","port","retryQueued","status"])if(Number.isSafeInteger(x[k]))r[k]=x[k];
+              if(typeof x.ready==="boolean")r.ready=x.ready;
+              proxy.push(r);
+            }catch{}
+          }
+          fs.writeFileSync(process.env.EVIDENCE+"/proxy-timeline.json",JSON.stringify(proxy.slice(0,2000),null,2));
+          NODE
+              stop_worker
+              rm -rf "$state"; test ! -e "$state"; state=""
+              printf '%s\n' PASS > "$EVIDENCE/cleanup.txt"
+            done
+          done
+          unset GITRA_CAUSAL_MODE
+          cp "$RUNNER_TEMP/proxy-original.js" "$PROXY_MODULE"
+          cmp "$RUNNER_TEMP/proxy-original.js" "$PROXY_MODULE"
+          test "$(git write-tree)" = f8ebead39626dcab577b7447ce7eca22e9f31090
+          test "$(git diff --name-only)" = test/scripts/final-production-acceptance.mjs
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const root=process.env.RUNNER_TEMP+'/gate-evidence/causal/';
+          const modes=['wrangler-control-async','wrangler-observed-a-async','wrangler-observed-b-async'];
+          const result=[];
+          for(const mode of modes){
+           const d=root+'free-'+mode, read=(f)=>JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));
+           const rows=fs.existsSync(d+'/runtime.json')?read('runtime.json'):[];
+           const timeline=read('discovery-timeline.json'), proxy=read('proxy-timeline.json');
+           const get=n=>rows.find(x=>x.name===n);
+           const post=get('lease-fault-ref-unchanged')??get('lease-fault-native-push-busy');
+           const v0=post?.detail?.reads?.find(x=>x.protocol===0);
+           const events=id=>proxy.filter(x=>x.id===id);
+           const initial=get('lease-fault-initial-ref')?.detail?.reads??[];
+           const calibration=initial.some(r=>r.category==='ok'&&['front-ingress','do-ingress','forward','forward-response','return'].every(stage=>events(r.diagnosticId).some(x=>x.stage===stage)));
+           const exit=Number(fs.readFileSync(d+'/exit.txt','utf8'));
+           const cleanup=fs.readFileSync(d+'/cleanup.txt','utf8').trim()==='PASS';
+           const sockets=fs.existsSync(d+'/socket-owners.jsonl')?fs.readFileSync(d+'/socket-owners.jsonl','utf8').trim().split('\n').filter(Boolean).map(JSON.parse):[];
+           const start=timeline.find(x=>x.id===v0?.diagnosticId&&x.stage==='request-start');
+           const proxyEvents=events(v0?.diagnosticId);
+           const bundle=read('bundle-provenance.json');
+           const green=exit===0&&rows.length>=23&&rows.every(x=>x.ok)&&get('lease-fault-native-push-busy')?.ok===true&&get('lease-fault-server-busy')?.ok===true&&get('lease-fault-ref-unchanged')?.ok===true&&get('lease-fault-native-recovery-fsck')?.ok===true&&get('lease-fault-pat-revoke')?.ok===true;
+           result.push({mode,exit,rows:rows.length,green,cleanup,calibration,proxyEvents,v0:v0??null,workerArrival:start?.at??null,socketSamples:sockets.length,nativeSocketSamples:sockets.filter(x=>x.owner==='native').length,serverSocketSamples:sockets.filter(x=>x.owner==='server').length,bundleSHA256:bundle.sha256,proxySHA256:fs.readFileSync(d+'/actual-proxy-sha256.txt','utf8').trim()});
+          }
+          fs.writeFileSync(root+'../proxy-comparison.json',JSON.stringify(result,null,2));
+          assert.ok(result.every(x=>x.cleanup),'cleanup');
+          assert.equal(new Set(result.map(x=>x.bundleSHA256)).size,1,'same application module');
+          assert.notEqual(result[0].proxySHA256,result[1].proxySHA256,'observer differs from control');
+          assert.equal(result[1].proxySHA256,result[2].proxySHA256,'same observer module');
+          assert.ok(result.slice(1).every(x=>x.calibration&&x.serverSocketSamples>0),'actual forwarding trace calibration');
+          assert.ok(result.every(x=>x.green),'native assertion failed; retain diagnostic evidence, no candidate seal');
+          console.log('OBSERVATION_COMPLETE_ONLY — no production acceptance or causal correction; absence of timeout is not RCA');
+          NODE
+      - name: Seal diagnostic-only evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gate-evidence"
+          mkdir -p "$d"
+          printf '%s\n' 'Diagnostic only; original retained candidate tree f8ebead39626dcab577b7447ce7eca22e9f31090; no source seal or production qualification.' > "$d/disposition.txt"
+          cd "$d"
+          find . -type f ! -name ALL.SHA256 -print0 | sort -z | xargs -0 sha256sum > ALL.SHA256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: proxy-observation-evidence
+          path: ${{ runner.temp }}/gate-evidence/
+          include-hidden-files: true
+          if-no-files-found: error

@@ -9,7 +9,9 @@ export type RepoAdminNotice = {
 };
 
 export type RepoAdminConfirmRequest =
-  { kind: "clear-compaction" } | { kind: "remove-pack"; packName: string } | { kind: "purge-repo" };
+  | { kind: "clear-compaction" }
+  | { kind: "remove-pack"; packName: string }
+  | { kind: "purge-repo" };
 
 export function useRepoAdminActions(owner: string, repo: string) {
   const [compactionResult, setCompactionResult] = useState<JsonValue | null>(null);

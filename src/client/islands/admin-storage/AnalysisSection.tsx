@@ -34,7 +34,8 @@ type AnalysisSectionProps = {
 };
 
 type AnalysisResponse =
-  { ok: true; report: StorageAnalysisReportData } | { ok: false; reason?: string; error?: string };
+  | { ok: true; report: StorageAnalysisReportData }
+  | { ok: false; reason?: string; error?: string };
 
 function mergeAnalysisReports(
   previous: StorageAnalysisReportData,

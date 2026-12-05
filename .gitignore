@@ -1,6 +1,8 @@
 node_modules/
 .wrangler/
 .dev.vars
+/.env
+/.playwright-cli/
 .env.deploy
 .env.deploy.*
 !.env.deploy.example

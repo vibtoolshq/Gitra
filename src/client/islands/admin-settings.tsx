@@ -17,7 +17,8 @@ export type AdminSettingsIslandProps = {
 };
 
 type SaveSettingsResponse =
-  { ok: true; branding: SiteBrandingConfig } | { ok: false; error?: string; reason?: string };
+  | { ok: true; branding: SiteBrandingConfig }
+  | { ok: false; error?: string; reason?: string };
 
 type UploadAssetResponse =
   | { ok: true; slot: SiteBrandingAssetSlot; url: string; branding: SiteBrandingConfig }

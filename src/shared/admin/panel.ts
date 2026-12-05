@@ -69,7 +69,8 @@ export type AdminUserRoleCounts = {
 };
 
 export type PasswordValidationResult =
-  { ok: true; password: string } | { ok: false; reason: "too-short" | "too-long" };
+  | { ok: true; password: string }
+  | { ok: false; reason: "too-short" | "too-long" };
 
 export const DISPLAY_NAME_MAX_LENGTH = 80;
 export const PASSWORD_MIN_LENGTH = 8;

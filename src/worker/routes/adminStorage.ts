@@ -233,7 +233,9 @@ async function renderAdminStoragePage(
   opts: {
     routePath: string;
     viewName:
-      "system-admin-storage" | "system-admin-storage-files" | "system-admin-storage-analysis";
+      | "system-admin-storage"
+      | "system-admin-storage-files"
+      | "system-admin-storage-analysis";
     section: "accounts" | "files" | "analysis";
     failureBody: string;
   }

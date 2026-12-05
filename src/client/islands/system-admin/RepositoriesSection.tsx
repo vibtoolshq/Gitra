@@ -72,7 +72,8 @@ type PatchRepoResponse =
   | { ok: false; reason: string };
 
 type DeleteRepoResponse =
-  { ok: true; id: string; queued?: boolean } | { ok: false; reason?: string; error?: string };
+  | { ok: true; id: string; queued?: boolean }
+  | { ok: false; reason?: string; error?: string };
 
 export function RepositoriesSection({
   origin,

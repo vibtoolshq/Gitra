@@ -28,7 +28,8 @@ type AccountFormModalProps = {
 };
 
 type AccountMutationResponse =
-  { ok: true; account: StorageAccountSummary } | { ok: false; reason?: string; error?: string };
+  | { ok: true; account: StorageAccountSummary }
+  | { ok: false; reason?: string; error?: string };
 
 type AccountTestResponse =
   | { ok: true; accountId: string | null; result: StorageTestConnectionResult }
