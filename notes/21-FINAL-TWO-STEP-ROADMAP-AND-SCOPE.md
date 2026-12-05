@@ -1,3 +1,110 @@
+# Owner-approved single final causal patch — current Scope Lock
+
+Approved anchor fa8c2c97e575b9697351f5a81455e30e3375bc54 / a1da5f8caa3156ec48c71825aab82654ea0e53db; isolated tree 9e7c1c9bda161b39c30afef2698f780a6af28d4d; artifact 15804400958; archive SHA256 f7007d23ae92ebacbbaa2c5bc14d6d80ffb8c31740c11d8774f5910a110849ed; index SHA256 aaa3b00dafc582a1960106f1578bbda9769c5075b198d9bdb472b99001276dd2. Verified 606 entries, all 42 blob identities and checksum manifests. R01–R04 only. One hosted implementation cycle and exact-candidate matrix, no additional runs under this approval. No dependency change, source correction absent causal reproduction, scope broadening or external mutation. Prior passing evidence retained under original identity. Remaining scope: 15 exact paths:
+
+- `.github/workflows/baseline-qa-01.yml`
+- `test/scripts/final-production-acceptance.mjs`
+- `src/worker/git/core/protocol.ts` — conditional causal evidence only
+- `src/worker/git/receive/streamReceivePack.ts` — conditional causal evidence only
+- `src/worker/routes/git.ts` — conditional causal evidence only
+- `src/worker/do/repo/refs.ts` — conditional causal evidence only
+- `src/worker/do/repo/repoDO.ts` — conditional causal evidence only
+- `test/info-refs.worker.test.ts` — conditional causal evidence only
+- `test/streaming-receive.worker.test.ts` — conditional causal evidence only
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md`
+
+Historical named inventory union (previous 80 plus 0 paths; not authorization):
+
+- `.github/workflows/baseline-qa-01.yml`
+- `.github/workflows/deploy-cloudflare.yml`
+- `AGENTS.md`
+- `README.md`
+- `docs/CLOUDFLARE_DEPLOY.md`
+- `notes/10-PRODUCTION-PHASE-ROADMAP.md`
+- `notes/11-PRODUCTION-PHASE-EXECUTION-LOG.md`
+- `notes/12-PRODUCTION-ERROR-HANDLING-INVENTORY.md`
+- `notes/13-PRODUCTION-ACTUAL-STATUS.md`
+- `notes/16-P03-DEPENDENCY-REMEDIATION.md`
+- `notes/17-P04-ERROR-SECURITY-QUALIFICATION.md`
+- `notes/18-FINAL-PRODUCTION-01.md`
+- `notes/19-FINAL-TWO-STEP-BASELINE.md`
+- `notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md`
+- `notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md`
+- `notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md`
+- `notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md`
+- `notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md`
+- `notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md`
+- `notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md`
+- `package-lock.json`
+- `package.json`
+- `scripts/cf-auto-deploy-lib.mjs`
+- `scripts/cf-auto-deploy.mjs`
+- `src/client/server/error.ts`
+- `src/shared/storage/accounts.ts`
+- `src/worker/auth/gitAuth.ts`
+- `src/worker/auth/origin.ts`
+- `src/worker/auth/rateLimit.ts`
+- `src/worker/common/logger.ts`
+- `src/worker/do/repo/catalog/leases.ts`
+- `src/worker/do/repo/catalog/receive.ts`
+- `src/worker/do/repo/refs.ts`
+- `src/worker/do/repo/repoDO.ts`
+- `src/worker/git/core/protocol.ts`
+- `src/worker/git/operations/fetch/protocol.ts`
+- `src/worker/git/operations/uploadStream/index.ts`
+- `src/worker/git/pack/indexer/resolve/dependencies.ts`
+- `src/worker/git/pack/indexer/resolve/helpers.ts`
+- `src/worker/git/pack/indexer/resolve/index.ts`
+- `src/worker/git/pack/indexer/resolve/materialize.ts`
+- `src/worker/git/pack/indexer/resolve/payloadCache.ts`
+- `src/worker/git/pack/indexer/resolve/reader.ts`
+- `src/worker/git/pack/indexer/types.ts`
+- `src/worker/git/pack/refIndex.ts`
+- `src/worker/git/receive/pipeline.ts`
+- `src/worker/git/receive/request.ts`
+- `src/worker/git/receive/response.ts`
+- `src/worker/git/receive/streamReceivePack.ts`
+- `src/worker/git/receive/support.ts`
+- `src/worker/index.ts`
+- `src/worker/repositories/routeCache.ts`
+- `src/worker/routes/adminStorage.ts`
+- `src/worker/routes/git.ts`
+- `src/worker/storage/client.ts`
+- `src/worker/tasks/repositoryDelete.ts`
+- `test/admin-auth.test.ts`
+- `test/admin-csrf.worker.test.ts`
+- `test/admin-storage.worker.test.ts`
+- `test/auth-production-setup.worker.test.ts`
+- `test/cf-auto-deploy.node-test.ts`
+- `test/error-boundary.worker.test.ts`
+- `test/error-handling.test.ts`
+- `test/fetch-streaming.worker.test.ts`
+- `test/info-refs.worker.test.ts`
+- `test/logger.test.ts`
+- `test/pack-indexer-fixture.worker.test.ts`
+- `test/pack-indexer.resolve.ofs.worker.test.ts`
+- `test/pack-indexer.resolve.ref.worker.test.ts`
+- `test/pack-indexer.scan.worker.test.ts`
+- `test/pack-ref-index.test.ts`
+- `test/receive-adv.worker.test.ts`
+- `test/repository-delete.worker.test.ts`
+- `test/scripts/final-production-acceptance.mjs`
+- `test/scripts/validate-fixture-indexer.ts`
+- `test/storage-accounts.test.ts`
+- `test/streaming-receive.worker.test.ts`
+- `test/tsconfig.json`
+- `vite.config.ts`
+- `vitest.config.ts`
+
+Final acceptance requires independent risk disposition and explicitly authorized disposable staging. No main merge, release, deploy or unqualified publication. Scope lock precedes implementation.
+
+---
+
 # Latest authoritative checkpoint — final defect closure (2026-12-04 UTC)
 
 **NO-GO.** Existing GITRA-FINAL-PRODUCTION-01 remains OPEN. This section supersedes conflicting older status. Owner-approved remaining scope 28 exact paths, recorded at 6ae4f3def81f43ab388a073f6715b03b15d644cf (tree ac6d8d0ef4ebd864073ca5ed1b979208d981bfca). Historical named inventory 80 is not blanket write authorization. Approved baseline 35335049982a2ca0ddea8ce1f889e6073646286f / e89fc0322e7c89e1bdaa7891ca1e18112b3527d6; original isolated tree 933824cfc67f7911c98e2cad0cc9e9d4b60aaecf / artifact 15799760860. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged, PR #1 draft/open. No production deployment, release, merge or candidate publication.
