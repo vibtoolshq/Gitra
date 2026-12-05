@@ -1,3 +1,74 @@
+# Two-patch implementation roadmap and exact scope lock
+
+**2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
+
+## Proposed exact future Scope Lock (not execution approval)
+
+STEP 01 / PATCH 01: 13 executable paths maximum, listed below. First two harness/workflow paths may change only with proven diagnostic need. Next seven source/test paths conditional on reproduced causal ownership, not an instruction to redo existing protocol/C05 fixes. Last four dependency/tooling paths conditional on compatible, peer-clean security remediation; preserve exact lock if no approved alternative. All paths exist on QA except test/scripts/final-production-acceptance.mjs, which exists in retained candidate per prior artifact evidence; recover it rather than invent it.
+
+- .github/workflows/baseline-qa-01.yml
+- test/scripts/final-production-acceptance.mjs
+- src/worker/git/core/protocol.ts
+- src/worker/git/receive/streamReceivePack.ts
+- src/worker/routes/git.ts
+- src/worker/do/repo/refs.ts
+- src/worker/do/repo/repoDO.ts
+- test/info-refs.worker.test.ts
+- test/streaming-receive.worker.test.ts
+- package.json
+- package-lock.json
+- vite.config.ts
+- test/tsconfig.json
+
+STEP 02 / PATCH 02: 5 executable paths maximum; first two for qualified acceptance only, remaining three for proven deployment identity/secret/upgrade safety. No automatic production workflow change or dispatch. Proposed new upgrade-mode behavior must fail before any provisioning, secret generation, migration, or upload on identity mismatch. These three deployment files are a conditional scope amendment to earlier 19-path maximum, subject to owner approval, not an active authorization.
+
+- .github/workflows/baseline-qa-01.yml
+- test/scripts/final-production-acceptance.mjs
+- scripts/cf-auto-deploy.mjs
+- scripts/cf-auto-deploy-lib.mjs
+- test/cf-auto-deploy.node-test.ts
+
+Shared documentation scope (9 exact existing paths, this turn documentation only):
+
+- notes/18-FINAL-PRODUCTION-01.md
+- notes/19-FINAL-TWO-STEP-BASELINE.md
+- notes/20-FINAL-TWO-STEP-FORENSIC-REPORT.md
+- notes/21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md
+- notes/22-FINAL-TWO-STEP-EXECUTION-LOG.md
+- notes/23-FINAL-TWO-STEP-ERROR-HANDLING.md
+- notes/24-FINAL-TWO-STEP-ACTUAL-STATUS.md
+- notes/25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md
+- notes/CURRENT-BASELINE-AUDIT-AND-FREEZE.md
+
+Unique future executable maximum: 16 paths, plus 9 notes. All other paths read-only, including UI/UX, schema/migrations, pack indexer, fixture bytes, auth flows, storage adapters, Wrangler templates, production workflow, original mirror and main. An executable path listed does not mean it needs a change. No wildcard permissions. Candidate replay is separate from new remediation: replay only immutable patch.diff on exact historical patch base, independently validate SHA256, each old/new blob, file/mode inventory and exact 606-entry tree, list each path and reconcile with previously approved scope. The historical 80-path union is not blanket authority. Current connector cannot read ZIP bytes; do not publish any candidate until this entry gate passes. If archive contains unexpected paths or a newly proven owner falls outside these 16, stop that mutation and obtain one consolidated exact amendment, continue independent allowed work. No guessed executable diff. Production source change only on causal proof.
+
+
+## Existing STEP 01 / PATCH 01 — consolidated correction and technical qualification
+
+1. Verify new documentation-only descendant, original base, exact retained archive, index, full patch and fixture before any executable write. Recover candidate privately with checksum and tree proof; do not apply patch on QA HEAD. Produce exact recovered per-path old/new blob ledger, compare all protected entries and reconcile prior authority. Archive recovery failure is a hard stop, not a reason to reconstruct approximately.
+2. Recover F01/C05 existing correction; focused protocol/metadata regression only on new candidate as necessary, not reimplement. Verify valid empty unborn HEAD vs metadata RPC failure, v0/v1/v2 discovery and full native fetch/clone semantics, Vary and no-store behavior, ref/pack integrity.
+3. R01: use already retained diagnostics, inspect actual proxy forwarding, request/body/response lifecycle and native socket ownership with same built-module hash; capture correlation at proxy ingress, forwarding, Worker arrival, response return, client termination. Require real held lease and expected busy 503/Retry-After=10 and valid unchanged refs. Prefer authorized disposable uninstrumented Cloudflare comparison to distinguish hosted vs local failure if exact instrumentation is unavailable. No blind async rewrite, blanket body drain, timeout increase, retry of rejected push, or silent direct Miniflare fallback. If environment-only established, record exact evidence and obtain explicit independent qualification disposition; don't waive local gate. If not reproduced, don't claim fixed. Only modify source/harness with causal red/green proof.
+4. F03: obtain exact archived audit/lock, enumerate advisory/package paths, runtime vs dev and actual reachability. Test only stable compatible secure graph, strict peer resolution, no force npm audit fix, no downgrade/bypass. If graph unavailable, authorized independent reviewer must disposition exact tree/lock/audit, reachability, controls, risk owner, expiry and remediation trigger. Existing comment not approval. Preserve runtime 0; audit after final graph.
+5. F04/F05: retrieve trusted build checkout evidence/lock from owner or independently verifiable source-to-artifact mapping. Never infer commit from current main, Worker ETag or test repository ref. If unavailable, historical source remains UNKNOWN and live audit cannot be asserted clean; record risk and independent release-gate decision, use new exact candidate provenance. No rebuild merely to guess history.
+6. Before dispatch, validate artifact inputs, actual trigger gate, all anchors, syntax and expected test counts. One consolidated hosted cycle; propose at most one evidence-driven focused recovery in STEP 01, with owner approval of budget before execution; no unchanged reruns. Preserve historical successes, require new final candidate exact relevant regression/normal runtime/fixture/Queue/Inline and security evidence. If candidate changes after tests, invalidate affected acceptance. No final seal on failed guard. Freeze corrected qualified candidate and actual diff before STEP 02, no main publication.
+
+Exit: recovered exact tree plus causally justified delta; static/typecheck/build/dry-run, 520 regression baseline and 452 normal runtime preserved, fixture and queue/inline assertions all pass or separately documented mandatory independent disposition where permitted; R01 and QA-F03 closed on evidence, exact new source/build identity established. Stop if mandatory prerequisites unresolved. No promise that two patches guarantee all unknown defects will close.
+
+## Existing STEP 02 / PATCH 02 — deployment safety, hosted acceptance and release preparation
+
+1. Before any Cloudflare write, owner expressly authorizes account, tier/budget, unique disposable Worker/D1/KV/R2/Queue/DO resources, test URL, secret store, backup destination/retention, migration/restore/rollback/cleanup. Correct account access resolved, authority not inferred. No paid resources without consent. Distinct synthetic data only; no production Git mutation. If stage needed for STEP 01 causal comparison, use this same preflight under explicit owner permission, not a third phase.
+2. Compare expected active version, exact account, service, domain, binding identities, queue consumers, DO namespace/class/migrations, existing secret names, workers.dev/preview flags before generating any config. Separate target Worker name from existing resource names; fail closed on mismatch, missing resource/secret, unintended creation/rotation, wrong domain or stale active version. Preserve all metadata; explicit initial install remains unchanged. In upgrade mode require expected resource IDs, no ensure-create fallback. Revalidate before apply. Dry-run must not mutate.
+3. Use test/cf-auto-deploy.node-test.ts to prove initial install vs upgrade behavior, wrong Worker name, explicit resource mapping, wrong account/ID, missing existing secret, stale version, no mutation on failed preflight, repeat deployment, domain/preview preservation. Separate build/upload and migration compatibility; stage prebuilt exact artifact; migration order must be compatible with old/new Worker and approved backup. Stop on any failure; no blind repeat.
+4. Establish consistent backup at agreed quiescent/checkpoint boundary, authorized encryption/retention, count/hash manifests for D1/DO/R2/KV + refs/object catalog and queue/config state; use supported restore procedure in disposable environment. D1 Time Travel not whole-app backup; DO state requires actual supported export/restore evidence. Secret values must stay in authorized store, no logging. Validate restoration including users/auth and native git fsck/refs/object byte hashes, no copy of private live data without express authority. If backup cannot restore DO/repositories, block release. Code rollback and data recovery distinct; never roll back a Worker against incompatible migrated data.
+5. Actual hosted candidate native Git v0/v1/v2 clone/push/fetch/pull, incremental byte equality/fsck, private anonymous/read/write/PAT revoke/RBAC, real controlled lease busy/read/release/recovery, Queue/Inline success/retry/replay, large immutable fixture, browser/a11y and cleanup; no weaker assertions. Preserve Free/Paid and Queue/Inline distinctions; paid hosted execution only within authorized budget. No instrumented local wrapper in live artifact. Record evidence tied to exact artifact, resource identities and timing.
+6. Final exact candidate full mandatory matrix only once after combined changes, plus at most one evidence-driven focused recovery proposed within STEP 02; no existing CI dispatch blindly, no reused stale results. Final freeze, build artifact digest and source identity, security disposition, backup/restore, cleanup and independent review. Stop NO-GO on any unresolved mandatory gate. No automatic merge/deploy/release; separate owner approval for main/production and verify auto-build risk. Rebuild/deploy exact accepted source/artifact only, with pre/post resource identity and smoke/integrity comparison and rollback plan.
+
+Exit: all mandatory technical, security, actual hosted and upgrade/recovery gates satisfied on exact accepted candidate; final decision recorded. Target 2 patches, 0 new phases. No extra cycle without materially new evidence/explicit authorization. Production rebuild is a subsequent separately authorized action, not a guaranteed consequence of two patches.
+
+---
+
+<!-- Preserved previous checkpoint and historical ledger; do not treat older approvals as current. -->
+
 # Latest authoritative checkpoint — final transport causal comparison
 
 **NO-GO. Existing GITRA-FINAL-PRODUCTION-01 remains OPEN.** No new phase, branch, PR, release, deployment or unqualified publication. Current owner approval: maximum 19 exact paths; historical named inventory 80, unchanged. Scope lock 95fc97a60648a6a504d3ab95837fcf92bb634cab / e664b3614468f32bbc221754eb37c397b31ccc06. Starting branch 7ade35c2afac3e475116c3739d8a11e8022619cd / b657e5b51f75d0117bfce367a43ba6ae3f1a8235. Workflow-only trigger a5cb6d7097ee18924a83bb5ca932fa903b63123a / 9ba29056f81fda2baee7bc568b74f50b232e2788. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged; PR #1 open/draft/unmerged; reviews 0.

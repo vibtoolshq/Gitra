@@ -1,3 +1,143 @@
+# Exact patch references and code proof — latest preflight
+
+**2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
+
+## Exact immutable anchors
+
+- Canonical repository: https://github.com/vibtoolshq/Gitra; existing branch qa/baseline-qa-01, draft PR #1 open/unmerged; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 / 99aa57bf45ab39ee5666891423e75b7b7e24a67c.
+- Audited pre-documentation HEAD 64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2; tree 629f1761b55278e73d15a8bc76366a57e03bd5c9; recursive 604 blobs + 76 directories = 680, non-truncated. No application change. The later documentation commit is an evidence-only descendant; verify its SHA/tree and nine-path diff before implementation.
+- Retained isolated tree f8ebead39626dcab577b7447ce7eca22e9f31090; artifact [15917941106](https://github.com/vibtoolshq/Gitra/actions/runs/47484340644/artifacts/15917941106); size 3090555; unexpired through 2027-03-05; API digest sha256:fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641. Index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197 (previous independently verified evidence, not recalculated this turn).
+- Patch base 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 / eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36, freshly read Git object (604 blobs). Original workflow trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 is NOT patch base. Previous verification: 606 candidate index entries, 42 exported Git blobs, 77 checksums. Current GitHub tree API returns 422 for isolated tree; archive binary not exposed by current GitHub connector. Fresh API digest matches, raw archive reconstruction pending before implementation. Never invent postimages or infer exact archive path inventory from blob count.
+- CI 47489109658 skipped (docs-only); 47488637647 failure (diagnostic, not new seal); 47484340644 failure 11/14 (retained tree). Artifact 15919895646 is diagnostic ONLY, not a replacement candidate. Original immutable fixture 15788045221, SHA256 2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc, unchanged.
+
+
+## Fresh code proof — QA branch preimages (not the isolated candidate)
+
+All source excerpts below were read at audited HEAD 64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2; blob IDs are immutable. Exact code for the already-corrected candidate is archived in patch.diff; do not substitute these older preimages for candidate postimages. No new executable patch is claimed for unproven RCA.
+
+### F01 — legacy discovery: protocol.ts
+
+[src/worker/git/core/protocol.ts lines 26–29](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/src/worker/git/core/protocol.ts#L26-L29), blob 1dc578e71b0451599e6c44641840c1d6c2632495:
+
+```ts
+const chunks: Uint8Array[] = [];
+chunks.push(pktLine("version 2\\n"));
+chunks.push(pktLine(`agent=git-on-cloudflare/0.1\\n`));
+chunks.push(pktLine("ls-refs\\n"));
+```
+
+[src/worker/routes/git.ts lines 496–499](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/src/worker/routes/git.ts#L496-L499), blob bf5f82d3b3014c75a88e827a1df5b90a22ca31f5:
+
+```ts
+if (authorized.kind === "response") return authorized.response;
+const { cacheCtx } = authorized;
+return await capabilityAdvertisement(c.env, service, route.doName, cacheCtx);
+```
+
+Prior artifact verification records actual candidate Git-Protocol negotiation v2 -> 2, v1 -> 1, absent -> 0, legacy HEAD/refs and peeled tags, Vary and fail-closed advertisement; recover exact archived delta. Do not author another protocol implementation. Validate actual clone/fetch (not just ls-remote).
+
+### C05 — false-empty metadata response (already corrected in candidate)
+
+[src/worker/routes/git.ts lines 131–149](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/src/worker/routes/git.ts#L131-L149):
+
+```ts
+const result = await getHeadAndRefs(env, route.doName, cacheCtx);
+return { head: result.head, refs: result.refs };
+```
+
+```ts
+const { head, refs } = refsData || { refs: [] };
+```
+
+Prior red/green 47255649125: metadata RPC failure incorrectly returned 200; existing candidate rejects undefined HEAD as 503/no-store, legitimate empty unborn HEAD and recovery pass. This is NOT R01 root cause. Test test/info-refs.worker.test.ts; preserve archived correction.
+
+### F02 / R01 — busy lease behavior (do not replace)
+
+[src/worker/git/receive/streamReceivePack.ts lines 263–273](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/src/worker/git/receive/streamReceivePack.ts#L263-L273), blob 112a31fb6f6045e30ae40fd7a47d60056913b531:
+
+```ts
+const begin = await stub.beginReceive();
+if (!begin.ok) {
+  log.warn("receive:block-busy", { retryAfter: begin.retryAfter, mode: "streaming" });
+  logReceiveEnd(log, 503, { reason: "receive-lease-active" });
+  return new Response("Repository is busy receiving; please retry shortly.\\n", {
+    status: 503,
+    headers: {
+      "Retry-After": String(begin.retryAfter),
+      "Content-Type": "text/plain; charset=utf-8",
+    },
+  });
+}
+```
+
+[src/worker/do/repo/repoDO.ts lines 168–171, 189–192](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/src/worker/do/repo/repoDO.ts#L168-L192), blob 1927f20050be941c14f72634edc723ccf44cbb2a, delegates getHeadAndRefs and beginReceiveLease after ensureAccessAndAlarm. refs.ts blob 65675658b2d8016f879cf72618d423f937d89936. Latest diagnostic actual pre-Worker delay vs fast DO/response, no proven app patch. Conditional proof required before touching these protected-by-default files. Retain limiter, RPC boundaries, tagged unions and 503 semantics.
+
+### F06 — deployment naming/secret/migration preimages
+
+[scripts/cf-auto-deploy-lib.mjs lines 219–235](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/scripts/cf-auto-deploy-lib.mjs#L219-L235), blob e553a6ae28b51512a4a2ac9428f3276e2a0aa624:
+
+```js
+const appName = normalizeAppName(cliFlags.appName || env.APP_NAME || "git-on-cloudflare");
+// Separate existing source excerpts, lines 232–235:
+const d1Name = String(env.CF_D1_NAME || appName).trim();
+const kvTitle = String(env.CF_KV_TITLE || `${appName}-routes`).trim();
+const r2Bucket = normalizeAppName(env.CF_R2_BUCKET || `${appName}-repos`);
+const queueName = normalizeAppName(env.CF_QUEUE_NAME || `${appName}-repo-maint`);
+```
+
+[scripts/cf-auto-deploy.mjs lines 407–418, 447–456](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/scripts/cf-auto-deploy.mjs#L407-L456), blob 40dcfc5e985f1f21ce77abe4acac0312a62aa425: ensureD1/ensureKv/ensureR2/ensureQueue by configured names run before existing secret lookup:
+
+```js
+const existingSecrets = await listWorkerSecretNames(
+  deployConfig.apiToken,
+  accountId,
+  deployConfig.appName
+);
+const secretPlan = planSecretReconciliation({
+  existingRemoteSecretNames: existingSecrets,
+  envSecrets: deployConfig.envSecrets,
+  forceRotate: deployConfig.forceRotateSecrets,
+});
+```
+
+[scripts/cf-auto-deploy-lib.mjs lines 309–375](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/scripts/cf-auto-deploy-lib.mjs#L309-L375) generated name = deployConfig.appName, workers_dev: true; routes only if appDomain provided. [scripts/cf-auto-deploy.mjs lines 475–518](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/scripts/cf-auto-deploy.mjs#L475-L518) remote D1 migrations precede Vite build and Worker deploy; secret file mode 0600 removed in finally. Actual Worker name differs from storage prefix; exact existing identity is independently verified. Risk is supported by source, repeat-deploy defect not yet reproduced. Test existing test/cf-auto-deploy.node-test.ts blob 896a555ad0ffa6661e304b1f95bb0c3df3464284, existing name/secret/initial config controls. Upgrade mode design contract (pseudocode ONLY; not compilable or approved implementation):
+
+```text
+read actual account, active deployment, current bindings, secret names, domain and flags
+compare all against owner-approved expected deployment and exact resource identifiers
+if anything missing, mismatched, stale, or rotation requested: stop before side effects
+use actual Worker identity for secret lookup; use existing resource identities separately
+require verified backup and migration compatibility; stage exact artifact
+recheck expected active version and binding map; only separately approved deployment
+```
+
+### F03 / CI protection
+
+package-lock.json blob 212c487177955a835835850dfc423fc3b1588b7766f, prior verified SHA256 730ad644c064d4f0cf7a6e02d68da1906ea9346a58a625a113e0654e7ea1c805; full audit e46ba650ab1bfac49eed05b1d30acc4240f6b0b39c78d9ab4ecc3bac3bc3b05f; runtime audit 6fee1e5342c9c657dba72162da744c51160945c6a94b5c57db9d521fd7b526c1. No stable new graph proven. Read exact graph, no fabricated dependency versions or advisory mapping.
+
+[baseline-qa-01.yml lines 4–18, 463–465](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/.github/workflows/baseline-qa-01.yml#L4-L18), blob 911a9fea2cfeb61c87d1452b4a64b312e6098dd4: QA push triggers run record, job gates require GITRA_FINAL_TRANSPORT_CAUSAL or GITRA_STEP02_AUTHORIZED commit-message prefixes. Documentation commit deliberately uses neither prefix. [deploy-cloudflare.yml lines 3–5](https://github.com/vibtoolshq/Gitra/blob/64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2/.github/workflows/deploy-cloudflare.yml#L3-L5), blob f0dd08b9b5f1fe99c8baa65af2b2e2bacace3026: workflow_dispatch only. Cloudflare Git auto-build is main only. No dispatch. Existing guard not weakened.
+
+## Exact archived patch recovery commands (planned, not executed)
+
+Use authorized hosted isolated checkout, no local PC build. Extract archive into safe temporary directory after verifying archive digest and rejecting unexpected paths; verify ALL.SHA256 and archive identity/index as recorded; actual artifact filenames and patch path must be read from archive before command. Example commands from exact patch base, with archive path supplied by verified recovery, not branch HEAD:
+
+```sh
+git checkout --detach 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125
+test "$(git rev-parse HEAD^{tree})" = "eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36"
+# PATCH_FILE is the verified absolute path to archived patch.diff.
+git apply --check --index "$PATCH_FILE"
+git apply --index "$PATCH_FILE"
+test "$(git write-tree)" = "f8ebead39626dcab577b7447ce7eca22e9f31090"
+git diff --cached --name-status
+# Compare every changed path, mode and old/new blob to verified archive index.
+```
+
+These commands are planned only, subject to archive format preflight; never run on existing QA checkout or main. No executable delta for unresolved R01/security/upgrade beyond proven anchors is fabricated. Postimages/diffs require controlled reproduction and fresh scope validation before implementation.
+
+---
+
+<!-- Preserved previous checkpoint and historical ledger; do not treat older approvals as current. -->
+
 # Latest authoritative checkpoint — final transport causal comparison
 
 **NO-GO. Existing GITRA-FINAL-PRODUCTION-01 remains OPEN.** No new phase, branch, PR, release, deployment or unqualified publication. Current owner approval: maximum 19 exact paths; historical named inventory 80, unchanged. Scope lock 95fc97a60648a6a504d3ab95837fcf92bb634cab / e664b3614468f32bbc221754eb37c397b31ccc06. Starting branch 7ade35c2afac3e475116c3739d8a11e8022619cd / b657e5b51f75d0117bfce367a43ba6ae3f1a8235. Workflow-only trigger a5cb6d7097ee18924a83bb5ca932fa903b63123a / 9ba29056f81fda2baee7bc568b74f50b232e2788. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged; PR #1 open/draft/unmerged; reviews 0.

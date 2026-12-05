@@ -1,3 +1,24 @@
+# Two-step baseline freeze — latest source/candidate/live anchors
+
+**2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
+
+## Exact immutable anchors
+
+- Canonical repository: https://github.com/vibtoolshq/Gitra; existing branch qa/baseline-qa-01, draft PR #1 open/unmerged; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 / 99aa57bf45ab39ee5666891423e75b7b7e24a67c.
+- Audited pre-documentation HEAD 64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2; tree 629f1761b55278e73d15a8bc76366a57e03bd5c9; recursive 604 blobs + 76 directories = 680, non-truncated. No application change. The later documentation commit is an evidence-only descendant; verify its SHA/tree and nine-path diff before implementation.
+- Retained isolated tree f8ebead39626dcab577b7447ce7eca22e9f31090; artifact [15917941106](https://github.com/vibtoolshq/Gitra/actions/runs/47484340644/artifacts/15917941106); size 3090555; unexpired through 2027-03-05; API digest sha256:fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641. Index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197 (previous independently verified evidence, not recalculated this turn).
+- Patch base 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 / eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36, freshly read Git object (604 blobs). Original workflow trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 is NOT patch base. Previous verification: 606 candidate index entries, 42 exported Git blobs, 77 checksums. Current GitHub tree API returns 422 for isolated tree; archive binary not exposed by current GitHub connector. Fresh API digest matches, raw archive reconstruction pending before implementation. Never invent postimages or infer exact archive path inventory from blob count.
+- CI 47489109658 skipped (docs-only); 47488637647 failure (diagnostic, not new seal); 47484340644 failure 11/14 (retained tree). Artifact 15919895646 is diagnostic ONLY, not a replacement candidate. Original immutable fixture 15788045221, SHA256 2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc, unchanged.
+
+
+## Fresh live identity (read-only Personal-02 audit)
+
+Correct account and Super Administrator membership established in immediately preceding audit; current read-only recheck confirms gitra-staging, active version 503c14db-53bc-43ed-bc9d-210e1b5acdfd (v3), 100% traffic, deployment de9fc35e-3469-47b8-8127-130fc7e2875b, Wrangler, 2026-12-05 06:57:34 UTC. Git connection vibtoolshq/Gitra, main, auto-build enabled, all paths included, Git preview builds disabled. Manual initial build successful; build metadata commit_hash empty and build log lacks checkout SHA. Exact deployed source SHA remains UNKNOWN; main branch is proven, exact commit is not. No blind mapping to main or retained candidate. Domain enabled git.vibtools.io; original production resources verified (D1 DB git-on-cloudflare; R2 REPO_BUCKET git-on-cloudflare-repos; KV ROUTES git-on-cloudflare-routes; REPO_DO RepoDurableObject SQLite; REPO_TASKS_QUEUE git-on-cloudflare-repo-maint, one producer and consumer; ASSETS; existing SESSION_SECRET names-only). Exact resource IDs, account identity and private access details are in owner-controlled audit records, intentionally not copied into public GitHub. Current settings/version resource mapping matched previous audit; D1 bookmark available, NOT complete backup. Free configured, queue enabled, AUTH_MODE production, workers.dev and Worker-level preview URLs enabled; Git preview builds disabled. No API credential values retrieved. No resource/secret/config/DNS changes. Main changes can auto-deploy; existing production workflow is dispatch-only, do not use it for staging.
+
+---
+
+<!-- Preserved previous checkpoint and historical ledger; do not treat older approvals as current. -->
+
 # Latest authoritative checkpoint — final defect closure (2026-12-04 UTC)
 
 **NO-GO.** Existing GITRA-FINAL-PRODUCTION-01 remains OPEN. This section supersedes conflicting older status. Owner-approved remaining scope 28 exact paths, recorded at 6ae4f3def81f43ab388a073f6715b03b15d644cf (tree ac6d8d0ef4ebd864073ca5ed1b979208d981bfca). Historical named inventory 80 is not blanket write authorization. Approved baseline 35335049982a2ca0ddea8ce1f889e6073646286f / e89fc0322e7c89e1bdaa7891ca1e18112b3527d6; original isolated tree 933824cfc67f7911c98e2cad0cc9e9d4b60aaecf / artifact 15799760860. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged, PR #1 draft/open. No production deployment, release, merge or candidate publication.

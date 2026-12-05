@@ -1,3 +1,45 @@
+# Actual implementation status — latest environment reconciliation
+
+**2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
+
+## Actual working vs pending (environment-specific)
+
+| Function | Retained candidate evidence | Existing live evidence |
+| --- | --- | --- |
+| Admin setup/login | Historical auth and normal runtime PASS | Owner reported setup/login working |
+| PAT push, native clone, fsck | Historical built runtime PASS | Owner observed initial + incremental pushes, fresh 6-object clone/fsck PASS |
+| Legacy v0/v1 discovery | Correction retained; fault gates still failed | Observed FAIL, advertises v2; v2 PASS |
+| Metadata RPC failure | C05 controlled red/green PASS | Not independently fault-tested live |
+| Real large pack indexing | Fixture 5/5 + confinement 1/1; 67160 objects, native idx equality, 2630 subrequests per mode | Not qualified live |
+| Queue retry/replay/delete | 60/60 candidate fault checks PASS | Actual producer/consumer bindings verified; hosted fault acceptance pending |
+| Inline concurrent receive | Both lanes 16/18 recorded in full matrix; comparison 7/8 | Not tested under controlled lease live |
+| Browser desktop/mobile/a11y | Historical normal 452/452 includes checks | Full hosted acceptance pending |
+| Security | Runtime 0, full 12 findings, independent disposition open | Historical full 19 findings, runtime split unknown |
+| Deploy bindings | Dry-runs historical PASS | Correct account, current bindings, active version verified |
+| Migration/backup/rollback | Not fully qualified | D1 bookmark available; full restore unknown |
+
+No feature added by documentation turn; no runtime/build/CI acceptance executed. STEP 01 not accepted, STEP 02 not accepted. Preserve all existing features/UI, data, credentials, domain. Record fresh actual outcomes only after executing and reading evidence.
+
+
+## Remaining work inventory (eight work items, not eight confirmed bugs)
+
+| ID | Evidence and classification | Step / disposition |
+| --- | --- | --- |
+| F01 / LIVE-LEGACY | Owner native traces v0/v1 exit 2 and unconditional v2 advert; v2 pass. Confirmed live defect. Candidate already has discovery correction; C05 false-empty ls-refs correction also retained. | STEP 01 recover existing patch, no reimplementation; STEP 02 actual candidate acceptance. |
+| F02 / R01 | 47488637647 Direct 4/4, Wrangler 3/4, 7/8 overall; Free async v0 60020 ms, Worker arrival 10 ms AFTER native exit, DO 1 ms, response 19 ms. Exact forwarding/socket mechanism unproven, not confirmed new app bug. | STEP 01 materially new controlled causal evidence or authorized disposable hosted comparison; fix only proven owner. |
+| F03 / QA-F03 | Candidate full audit 8 high + 4 moderate, runtime 0, strict peers pass; PR reviews 0. Not 12 separate app bugs. | STEP 01 secure compatible graph OR genuine independent, documented risk disposition as required; no self-approval. |
+| F04 / DEP-PROV | Correct account, active version, repo/branch, traffic, bindings verified; exact checkout SHA absent. | STEP 01 recover trusted historical source evidence or explicitly retain UNKNOWN and establish a new exact candidate provenance. No assumption or gate waiver. |
+| F05 / LIVE-AUDIT | Old deployment full audit 19 (13 high/6 moderate); deployed lock/runtime split unknown. | STEP 01 audit exact live graph if recoverable, record actual limitation; candidate audit cannot establish live security. |
+| F06 / DEP-UPGRADE | APP_NAME default differs from real Worker. Source secret lookup uses appName; ensures may create by name; migration precedes deploy. Proven source risk, not reproduced repeat-deploy failure. | STEP 02 fail-closed read-only identity preflight, preserve resources, target exact version, correct only reproduced mismatch. |
+| F07 | D1 bookmark exists; full consistent backup/restore, DO/R2/KV and migration rollback not qualified. | STEP 02 independent disposable restore, migration fail/rollback, integrity verification. |
+| F08 | External candidate staging, final native Git/auth/lease/security/cleanup and exact final matrix not fully qualified. | STEP 02 close mandatory acceptance; no deployment until authorized. |
+
+No additional confirmed application bug count asserted. Existing 520/520 regression, 452/452 normal runtime, 60/60 queue fault, 10/10 task controls (overlap), fixture 5/5 + separate confinement 1/1, native idx equality and 2630 subrequests both modes are historical retained evidence, not fresh results. Never repeat completed patch or old failing comparison unchanged. User OAuth/GCM browser login is deferred feature, out of scope. No demonstrated data loss.
+
+---
+
+<!-- Preserved previous checkpoint and historical ledger; do not treat older approvals as current. -->
+
 # Latest authoritative checkpoint — final transport causal comparison
 
 **NO-GO. Existing GITRA-FINAL-PRODUCTION-01 remains OPEN.** No new phase, branch, PR, release, deployment or unqualified publication. Current owner approval: maximum 19 exact paths; historical named inventory 80, unchanged. Scope lock 95fc97a60648a6a504d3ab95837fcf92bb634cab / e664b3614468f32bbc221754eb37c397b31ccc06. Starting branch 7ade35c2afac3e475116c3739d8a11e8022619cd / b657e5b51f75d0117bfce367a43ba6ae3f1a8235. Workflow-only trigger a5cb6d7097ee18924a83bb5ca932fa903b63123a / 9ba29056f81fda2baee7bc568b74f50b232e2788. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged; PR #1 open/draft/unmerged; reviews 0.

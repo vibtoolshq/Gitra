@@ -1,3 +1,28 @@
+# Error handling inventory — remaining production boundaries
+
+**2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
+
+## Existing error handling inventory and remaining additions
+
+Preserve original [04 error handling inventory](04-ERROR-HANDLING-INVENTORY.md), [12 production inventory](12-PRODUCTION-ERROR-HANDLING-INVENTORY.md) and older ledger below. Their historical line references are not current candidate proof. Current source reread confirms Git lease 503/Retry-After, ls-refs loader error handling, deployment API/child failures and secret-file cleanup; earlier source audits record global 404/5xx safe SSR/JSON fallback, same-origin/CSRF and Zod validation 400, auth/session fail-closed, role guards 401/403, 429 Retry-After, fetch missing sidecars/budget handling, invalid pack/ref and Git report-status, tagged DO RPC outcomes, queue delete 503 before D1 deletion, UI form alert banners, R2 staged cleanup, CLI fail-fast. Keep these behaviors, no broad changes.
+
+| Boundary | Existing / needed | Verification |
+| --- | --- | --- |
+| Git discovery | Retained protocol negotiation, metadata fail-closed C05 correction | Real native v0/v1/v2; legitimate empty repo vs RPC error; no cache poison |
+| Receive lease | Existing 503 Retry-After=10, log receipt, abort on bad ref | Held lease; unchanged refs; release; recovery push/fetch/fsck; don't retry rejected mutation |
+| Transport | Intermittent pre-Worker forwarding delay; exact cause open | Correlated actual client/proxy/Worker timings and socket ownership; no timeout weakening |
+| Dependency/security | Runtime audit 0 on candidate, full 8 high/4 moderate | Fail on undisposed risks, strict peers, independent review; no blind force updates |
+| Upgrade preflight | Existing ensure-create and name-based secrets lookup | Fail before effects on wrong account/Worker/ID/stale version, missing secret/resource, unapproved rotation, domain or flags drift |
+| Migrations/deploy | Existing child failure and secret temp-file cleanup | No migration until backup/compatibility; no upload on failed preflight; sanitized errors, exact failure stage, rollback separately |
+| Backup/restore | D1 bookmark accessible only | Verify consistent resource manifests, restore disposable and integrity; fail if any state unrecoverable |
+| Hosted acceptance | Prior browser/queue/pack evidence preserved | Actual staged auth, native Git, Queue/Inline, cleanup and security gates; no production mutations |
+
+No blanket catch, swallowed unknown errors, weakened checks, new UI error wording, schema change or telemetry data disclosure. Use existing logger, tags and helpers; never log secrets, private repo URLs/content or auth headers. Exact error strings/status for new deployment preflight must be locked after candidate inspection and red tests, not invented as existing behavior.
+
+---
+
+<!-- Preserved previous checkpoint and historical ledger; do not treat older approvals as current. -->
+
 # Latest authoritative checkpoint — final transport causal comparison
 
 **NO-GO. Existing GITRA-FINAL-PRODUCTION-01 remains OPEN.** No new phase, branch, PR, release, deployment or unqualified publication. Current owner approval: maximum 19 exact paths; historical named inventory 80, unchanged. Scope lock 95fc97a60648a6a504d3ab95837fcf92bb634cab / e664b3614468f32bbc221754eb37c397b31ccc06. Starting branch 7ade35c2afac3e475116c3739d8a11e8022619cd / b657e5b51f75d0117bfce367a43ba6ae3f1a8235. Workflow-only trigger a5cb6d7097ee18924a83bb5ca932fa903b63123a / 9ba29056f81fda2baee7bc568b74f50b232e2788. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged; PR #1 open/draft/unmerged; reviews 0.

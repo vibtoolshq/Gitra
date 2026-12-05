@@ -1,3 +1,44 @@
+# Current baseline audit and freeze — documentation-only continuation
+
+**2026-12-05 — owner-requested documentation-only continuation plan. PRODUCTION NO-GO.** This section supersedes conflicting current-state claims below, not historical evidence or approvals. Existing FINAL-PRODUCTION-01 STEP 01/02 only; 0/2 final steps accepted. No executable work authorized by this record. Prior one-run allowance consumed. Source/candidate/live identities are distinct. No main merge or deployment.
+
+## Exact immutable anchors
+
+- Canonical repository: https://github.com/vibtoolshq/Gitra; existing branch qa/baseline-qa-01, draft PR #1 open/unmerged; main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 / 99aa57bf45ab39ee5666891423e75b7b7e24a67c.
+- Audited pre-documentation HEAD 64a7ffc2aba9b1e07a5cdcd2c0dfe2527d6ebeb2; tree 629f1761b55278e73d15a8bc76366a57e03bd5c9; recursive 604 blobs + 76 directories = 680, non-truncated. No application change. The later documentation commit is an evidence-only descendant; verify its SHA/tree and nine-path diff before implementation.
+- Retained isolated tree f8ebead39626dcab577b7447ce7eca22e9f31090; artifact [15917941106](https://github.com/vibtoolshq/Gitra/actions/runs/47484340644/artifacts/15917941106); size 3090555; unexpired through 2027-03-05; API digest sha256:fb527e17df8a87fb4bdc1a991b11af9bd3c5ed51f19376ba2a5d07e3c1d1e641. Index SHA256 5e7496ee391423dab585e253efddd749326106bfa6e4e5261d3d523606c3d197 (previous independently verified evidence, not recalculated this turn).
+- Patch base 1d0cbd5be5b8afc99b5f099b9ffdc3e6cf7af125 / eda45c4db7cdaf0d4cf2e0bc6bb4faa773f47f36, freshly read Git object (604 blobs). Original workflow trigger 1ea2a264dbf2fc399d25e35dcb47ad1469eb8dd0 is NOT patch base. Previous verification: 606 candidate index entries, 42 exported Git blobs, 77 checksums. Current GitHub tree API returns 422 for isolated tree; archive binary not exposed by current GitHub connector. Fresh API digest matches, raw archive reconstruction pending before implementation. Never invent postimages or infer exact archive path inventory from blob count.
+- CI 47489109658 skipped (docs-only); 47488637647 failure (diagnostic, not new seal); 47484340644 failure 11/14 (retained tree). Artifact 15919895646 is diagnostic ONLY, not a replacement candidate. Original immutable fixture 15788045221, SHA256 2fce71e883874f57fba439611a83c2b44b418d1f07f69ae309ae91f303b1afdc, unchanged.
+
+
+## Fresh live identity (read-only Personal-02 audit)
+
+Correct account and Super Administrator membership established in immediately preceding audit; current read-only recheck confirms gitra-staging, active version 503c14db-53bc-43ed-bc9d-210e1b5acdfd (v3), 100% traffic, deployment de9fc35e-3469-47b8-8127-130fc7e2875b, Wrangler, 2026-12-05 06:57:34 UTC. Git connection vibtoolshq/Gitra, main, auto-build enabled, all paths included, Git preview builds disabled. Manual initial build successful; build metadata commit_hash empty and build log lacks checkout SHA. Exact deployed source SHA remains UNKNOWN; main branch is proven, exact commit is not. No blind mapping to main or retained candidate. Domain enabled git.vibtools.io; original production resources verified (D1 DB git-on-cloudflare; R2 REPO_BUCKET git-on-cloudflare-repos; KV ROUTES git-on-cloudflare-routes; REPO_DO RepoDurableObject SQLite; REPO_TASKS_QUEUE git-on-cloudflare-repo-maint, one producer and consumer; ASSETS; existing SESSION_SECRET names-only). Exact resource IDs, account identity and private access details are in owner-controlled audit records, intentionally not copied into public GitHub. Current settings/version resource mapping matched previous audit; D1 bookmark available, NOT complete backup. Free configured, queue enabled, AUTH_MODE production, workers.dev and Worker-level preview URLs enabled; Git preview builds disabled. No API credential values retrieved. No resource/secret/config/DNS changes. Main changes can auto-deploy; existing production workflow is dispatch-only, do not use it for staging.
+
+
+## Resume order and owner decision
+
+Read [baseline](19-FINAL-TWO-STEP-BASELINE.md), [forensic report](20-FINAL-TWO-STEP-FORENSIC-REPORT.md), [roadmap and Scope Lock](21-FINAL-TWO-STEP-ROADMAP-AND-SCOPE.md), [execution log](22-FINAL-TWO-STEP-EXECUTION-LOG.md), [error handling](23-FINAL-TWO-STEP-ERROR-HANDLING.md), [actual status](24-FINAL-TWO-STEP-ACTUAL-STATUS.md), [code evidence](25-FINAL-TWO-STEP-EXACT-PATCH-REFERENCE.md), [current freeze](CURRENT-BASELINE-AUDIT-AND-FREEZE.md). Exact two-patch target, no additional phase. First owner-approved STEP 01 only after read-only candidate archive verification. Proposed executable scope, recovery budget and external staging authority remain unapproved. All historical approvals retained as evidence, not revived.
+
+Suggested next approval (owner must substitute verified documentation commit/tree from final readback, and grant only STEP 01):
+
+```text
+APPROVED — GITRA-FINAL-PRODUCTION-01 / EXISTING STEP 01 / PATCH 01
+Use the verified latest documentation-only QA HEAD/tree and exact retained artifact 15917941106.
+Follow notes/19–25 and CURRENT-BASELINE-AUDIT-AND-FREEZE.md.
+First recover exact archived candidate and validate path/blob/mode inventory.
+Authorize only the 13 conditional executable paths and 9 documentation paths listed in note 21.
+One consolidated hosted qualification + at most one materially evidence-driven focused recovery.
+No speculative source fix, no completed fix reimplementation, no new phase/branch/PR,
+no paid resources, no live mutation, no main merge, no security bypass.
+External disposable staging requires explicit target/budget/backup/cleanup authority.
+Stop if mandatory gate remains unresolved; record real evidence.
+```
+
+---
+
+<!-- Preserved previous checkpoint and historical ledger; do not treat older approvals as current. -->
+
 # Latest authoritative checkpoint — final transport causal comparison
 
 **NO-GO. Existing GITRA-FINAL-PRODUCTION-01 remains OPEN.** No new phase, branch, PR, release, deployment or unqualified publication. Current owner approval: maximum 19 exact paths; historical named inventory 80, unchanged. Scope lock 95fc97a60648a6a504d3ab95837fcf92bb634cab / e664b3614468f32bbc221754eb37c397b31ccc06. Starting branch 7ade35c2afac3e475116c3739d8a11e8022619cd / b657e5b51f75d0117bfce367a43ba6ae3f1a8235. Workflow-only trigger a5cb6d7097ee18924a83bb5ca932fa903b63123a / 9ba29056f81fda2baee7bc568b74f50b232e2788. Main a14fa71f3b9a603a4e79fd76b08d666ecbebf114 unchanged; PR #1 open/draft/unmerged; reviews 0.
